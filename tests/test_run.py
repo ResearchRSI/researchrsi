@@ -118,6 +118,25 @@ class TestRunner(unittest.TestCase):
         self.assertIn("--agent labcrew:scientist", args)
         self.assertIn("--output-format stream-json", args)
 
+    def test_until_stops_at_the_stage(self):
+        self.state(stage="evaluate", seq=10)
+        rc = self.go([{"state": {"stage": "review", "seq": 40}}, {"state": {"stage": "meta", "seq": 50}}],
+                     "--until", "review")
+        self.assertEqual(rc, 0)
+        self.assertEqual(self.calls(), 1)
+        with open(self.plan + ".prompt0") as f:
+            self.assertIn("ends at stage review", f.read())
+
+    def test_until_already_reached_runs_nothing(self):
+        self.state(stage="meta", seq=10)
+        self.assertEqual(self.go([{"state": {"stage": "audit", "seq": 20}}], "--until", "review"), 0)
+        self.assertFalse(os.path.exists(self.plan + ".n"))
+
+    def test_until_env(self):
+        self.assertEqual(R.session_env("draft")["GS_UNTIL"], "draft")
+        os.environ["GS_UNTIL"] = "review"
+        self.assertNotIn("GS_UNTIL", R.session_env())
+
     def test_env_of_the_session(self):
         with open(os.path.join(self.tmp, "envcheck.py"), "w") as f:
             f.write("#!%s\nimport os, json\nprint(json.dumps({'type': 'result', 'is_error': False, 'result': "

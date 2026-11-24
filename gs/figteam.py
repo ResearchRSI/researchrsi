@@ -22,7 +22,7 @@ method figure, the main result, the ablation, and a diagnostic or qualitative fi
 .py that writes tables/<id>.tex).
 
 A critique (figures/critique/<id>.json, by the visual critic) scores a rendered figure from 1 to 5 on message,
-legibility, layout, contrast and style, lists issues with a severity and a fix, and gives pass or fail. Pass needs
+legibility, layout, contrast, style and honesty, lists issues with a severity and a fix, and gives pass or fail. Pass needs
 every score at least 4 and no major issue. `record` stores it with the SHA-256 of the figure it judged, so a figure
 edited after its pass needs a new critique. A figure gets at most three rounds per plan entry; after a third fail
 the planner changes the entry (its form or message), which starts the count again. The id `pages` is the critique
@@ -48,7 +48,7 @@ REQUIRED_ROLES = ("teaser", "method", "main_result", "ablation")
 ONE_OF_ROLES = ("diagnostic", "qualitative")
 KINDS = {"diagram": ("diagrammer", ".tex", ".pdf"), "plot": ("plotter", ".py", ".pdf"),
          "image": ("plotter", ".py", ".pdf"), "table": ("table-setter", ".py", ".tex")}
-SCORES = ("message", "legibility", "layout", "contrast", "style")
+SCORES = ("message", "legibility", "layout", "contrast", "style", "honesty")
 PASS_SCORE = 4
 MAX_ROUNDS = 3
 PAGES = "pages"

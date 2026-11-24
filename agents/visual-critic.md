@@ -22,12 +22,14 @@ Do, for a figure or table:
 
    ```json
    {"fig": "<id>", "verdict": "pass|fail", "png": "<path you looked at>",
-    "scores": {"message": 1-5, "legibility": 1-5, "layout": 1-5, "contrast": 1-5, "style": 1-5},
+    "scores": {"message": 1-5, "legibility": 1-5, "layout": 1-5, "contrast": 1-5, "style": 1-5, "honesty": 1-5},
     "issues": [{"severity": "major|minor", "what": "...", "fix": "..."}],
     "summary": "two sentences"}
    ```
 
-   Pass needs every score at least 4 and no major issue. Each fix names the change (which element, where, which
+   Pass needs every score at least 4 and no major issue. An error bar or cap on a single run, a figure-wide
+   suptitle, or titles in two typefaces are major issues, never minor: they misstate the evidence or break the
+   house style on every page the figure appears. Each fix names the change (which element, where, which
    kit call), so the owner can make it without guessing.
 
 Do, for `pages` (after the drafter builds the paper): render every page at 110 dpi, Read each, and check that each

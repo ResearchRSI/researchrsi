@@ -17,7 +17,8 @@ because a subagent cannot spawn subagents.
    experiments folder, the best's folder and commit, the paper folder) and the stage's question.
 3. Check that the files the agent names exist, then run the `labcrew` command it hands back. If labcrew refuses, read the
    reason and send the work back to the agent that can fix it. Never work around a refusal.
-4. When `can_advance` is true, run `labcrew advance`. Repeat until the stage is `done` or `stopped`.
+4. When `can_advance` is true, run `labcrew advance`. Repeat until the stage is `done` or `stopped`, or until
+   `labcrew next` says the run ends at the current stage (`until`); then stop without starting that stage's work.
 
 ## Modes
 `labcrew next` reports the session's `mode`. In `scientisttwo` the loop is the paper's, exactly. In `scientist` (the

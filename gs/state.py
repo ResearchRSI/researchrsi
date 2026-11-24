@@ -1041,8 +1041,9 @@ def next_data(d, st, cfg):
         "problems": P,
         "warnings": W,
         "budget": {"used_h": round(st["budget"]["used_h"], 4), "cap_h": cfg["budget_h"]},
-        "can_advance": stage not in S.TERMINAL and not P and not G,
-        "stop_allowed": stage in S.TERMINAL,
+        "can_advance": stage not in S.TERMINAL and not P and not G and not S.until_reached(stage),
+        "stop_allowed": stage in S.TERMINAL or S.until_reached(stage),
+        "until": S.until_stage(),
     }
 
 
@@ -1087,6 +1088,8 @@ def render_next(n):
                     L.append(f"    fix: {x['fix']}")
     b = n["budget"]
     L.append(f"budget: {b['used_h']:.1f}/{b['cap_h']} h")
+    if n.get("until") and n["stage"] not in S.TERMINAL and S.until_reached(n["stage"], n["until"]):
+        L.append(f"this run ends at stage {n['until']}: it is reached, so stop here and do not start its work")
     L.append(f"can advance: {'yes' if n['can_advance'] else 'no'}; stop allowed: {'yes' if n['stop_allowed'] else 'no'}")
     return "\n".join(L)
 
@@ -1257,6 +1260,10 @@ def enter_ablate(st):
 
 def cmd_advance(a):
     d, st, cfg = load(a.session)
+    if st["stage"] not in S.TERMINAL and S.until_reached(st["stage"]):
+        print(f"this run ends at stage {S.until_stage()} (labcrew run --until); not advancing from {st['stage']}. "
+              "Stop here.")
+        return 0
     P, G, W = problems_for(d, st, cfg)
     if P:
         print("problems:\n  " + "\n  ".join(x["text"] for x in P))

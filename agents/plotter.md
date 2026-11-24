@@ -26,7 +26,9 @@ Do:
    style.save(fig, "<paper>/figures/<id>")
    ```
 
-   The title states the message. Axis labels name the quantity and its unit or direction ("Objective (lower is
+   The title states the message, in words (digits switch the title's typeface; numbers go in the caption). One
+   kit title per panel; no `fig.suptitle` or `ax.set_title`. Error bars only on cells with two or more runs;
+   `charts.grouped_bars` leaves single runs plain, and the caption says which bars are single runs. Axis labels name the quantity and its unit or direction ("Objective (lower is
    better)"). Small values are scaled into readable units in the label ("x 10^-3"), never shown as 0.0021.
 2. Run it: `labcrew fig plot <source_file> --python <python>`. Read the PNG. Fix clipped or overlapping text, a legend
    on the data, empty space, unreadable sizes, and colors that do not match the registry. Repeat until clean (at

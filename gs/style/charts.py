@@ -30,6 +30,7 @@ def fmt_num(v, decimals=2):
 def grouped_bars(ax, groups, methods, values, colors, ours=None, decimals=None, bar_width=None, show_seeds=True,
                  errors="sd", ylabel=None, value_labels=False, ylim=None, hatch_reference=()):
     """Bars of the mean per (group, method), sd (or 95% CI with errors="ci95") error bars, and one dot per seed.
+    A cell with a single value (one run) gets a plain bar with no error bar; say so in the caption.
 
     values: {method: [per-group list of per-seed values]} (a per-group scalar is one seed).
     A bar whose mean is near zero still gets its value written, so no bar reads as missing."""
@@ -50,8 +51,11 @@ def grouped_bars(ax, groups, methods, values, colors, ours=None, decimals=None, 
         is_ours = (m == ours)
         bars = ax.bar(x + off, means, bw * 0.88, color=S.fill_of(c) if not is_ours else c,
                       edgecolor=c, linewidth=0.8, zorder=2, hatch="////" if m in hatch_reference else None)
-        ax.errorbar(x + off, means, yerr=err, fmt="none", ecolor=S.INK if is_ours else S.text_color(c),
-                    elinewidth=0.7, capsize=1.6, capthick=0.7, zorder=4)
+        multi = np.array([len(p) > 1 for p in per])   # a single run has no spread: no error bar, not a zero one
+        if multi.any():
+            ax.errorbar((x + off)[multi], means[multi], yerr=err[multi], fmt="none",
+                        ecolor=S.INK if is_ours else S.text_color(c), elinewidth=0.7, capsize=1.6, capthick=0.7,
+                        zorder=4)
         if show_seeds:
             for i, p in enumerate(per):
                 if len(p) > 1:

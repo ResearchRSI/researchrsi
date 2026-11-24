@@ -9,6 +9,23 @@ PLUGIN = "labcrew"
 STAGES = ("framing", "limitations", "seeds", "debate", "baseline", "evaluate", "refine", "select", "ablate", "draft", "review",
           "meta", "audit", "done", "stopped")
 TERMINAL = ("done", "stopped")
+
+
+def until_stage():
+    """The stage a bounded run ends at (`labcrew run --until`, passed down as GS_UNTIL), or None."""
+    import os
+    u = (os.environ.get("GS_UNTIL") or "").strip()
+    return u if u in STAGES and u not in TERMINAL else None
+
+
+def until_reached(stage, until=None):
+    """True once a bounded run has reached its end stage: the loop stops there, before that stage's work."""
+    until = until or until_stage()
+    if not until or stage not in STAGES:
+        return False
+    return stage in TERMINAL or STAGES.index(stage) >= STAGES.index(until)
+
+
 RUN_STAGES = ("baseline", "evaluate", "ablate", "review", "meta")   # stages that launch experiment runs
 
 ORCHESTRATOR = "scientist"

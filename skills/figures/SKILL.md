@@ -63,8 +63,14 @@ Scores from 1 to 5; a pass needs every score at least 4 and no major issue.
 - contrast: text at least 4.5 to 1 on its background, our method stands out, colors distinguishable in grayscale
   by position or marker.
 - style: the house palette, fonts and forms; same method, same color as every other figure; no placeholders.
-An issue is major when it hides or misstates the message, makes text unreadable, overlaps, or breaks the palette;
-minor otherwise. Every issue carries a concrete fix ("move the legend above the axes with charts.header").
+  Titles come from the kit (`charts.header`, `style.title`), one per panel, and every title of a figure is in one
+  typeface: keep digits out of titles (a title with a digit switches face), and put numbers in the caption. No
+  figure-wide suptitle over panel titles, no `ax.set_title` beside kit titles.
+- honesty: an error bar only where there are at least two runs or seeds, and the caption names what it is (sd,
+  95% CI); a single run (a sealed test score) is a plain bar with no error bar or cap, and the caption says it
+  is one run. Axes do not start at a value that inflates a small gap without a visible break.
+An issue is major when it hides or misstates the message, makes text unreadable, overlaps, breaks the palette, or
+breaks an honesty or title rule above; minor otherwise. Every issue carries a concrete fix ("move the legend above the axes with charts.header").
 
 ## Rules
 1. Every number drawn comes from a result file named in the plan's sources; nothing is typed in a script.

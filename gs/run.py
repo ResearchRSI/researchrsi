@@ -1,13 +1,14 @@
 """Headless runner: `labcrew run` drives the scientist with `claude -p` until the loop is done or stopped.
 
   labcrew run [--dir .] [--model sonnet] [--max-sessions 8] [--session-timeout-h 8] [--wait-on-limit]
-         [--prompt-file problem.txt] [--prompt-extra "..."] [--dry-run]
+         [--prompt-file problem.txt] [--prompt-extra "..."] [--until STAGE] [--dry-run]
 
 Each session is one `claude -p --agent labcrew:scientist` process with stream-json output. All state is on
 disk, so when a session ends while the stage is not terminal (a timeout, a crash, a model that stopped early), the
 next session resumes from `labcrew next`. The runner stops when:
 
   the stage is done or stopped                          exit 0
+  the loop reached the --until stage                    exit 0 (the Stop hook and `labcrew advance` hold it there)
   the usage limit was hit, without --wait-on-limit      exit 3 (with it: sleep until the reset time, then resume)
   two sessions in a row made no progress (state seq)    exit 4
   --max-sessions sessions ran                           exit 5
@@ -26,6 +27,7 @@ import sys
 import time
 
 from . import sessiondir as SD
+from . import stages as S
 
 PLUGIN_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AGENT = "labcrew:scientist"
@@ -183,15 +185,18 @@ def build_command(a):
     return cmd
 
 
-def session_env():
+def session_env(until=None):
     env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
     env["CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS"] = "0"
     bindir = os.path.join(PLUGIN_ROOT, "bin")   # agents call `labcrew`; put this plugin's launcher first on PATH
     env["PATH"] = bindir + os.pathsep + env.get("PATH", "")
+    env.pop("GS_UNTIL", None)
+    if until:   # the Stop hook, `labcrew next` and `labcrew advance` read it, so the session ends at that stage
+        env["GS_UNTIL"] = until
     return env
 
 
-def run_session(cmd, prompt, cwd, out_dir, timeout_s):
+def run_session(cmd, prompt, cwd, out_dir, timeout_s, until=None):
     """Run one claude -p session; returns (outcome, return code, seconds). Outcome: ended, timeout or error."""
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "prompt.txt"), "w", encoding="utf-8") as f:
@@ -200,7 +205,7 @@ def run_session(cmd, prompt, cwd, out_dir, timeout_s):
     with open(os.path.join(out_dir, "session.jsonl"), "w", encoding="utf-8") as out, \
             open(os.path.join(out_dir, "stderr.txt"), "w", encoding="utf-8") as err:
         try:
-            p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=out, stderr=err, cwd=cwd, env=session_env(),
+            p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=out, stderr=err, cwd=cwd, env=session_env(until),
                                  text=True, start_new_session=(os.name != "nt"))
         except OSError as e:
             err.write(f"labcrew run: could not start {cmd[0]}: {e}\n")
@@ -306,7 +311,8 @@ def run(a):
     if a.dry_run:
         print(" ".join(_q(x) for x in cmd))
         print(f"cwd: {root}")
-        print("env: CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0, ANTHROPIC_API_KEY removed")
+        print("env: CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0, ANTHROPIC_API_KEY removed"
+              + (f", GS_UNTIL={a.until}" if a.until else ""))
         return EXIT_DONE
     first_prompt = START_PROMPT
     if a.prompt_file:
@@ -320,17 +326,23 @@ def run(a):
         if st.get("stage") in TERMINAL:
             say(f"the loop is {st['stage']}")
             return EXIT_DONE
+        if a.until and S.until_reached(st.get("stage"), a.until):
+            say(f"the loop reached stage {st['stage']} (--until {a.until})")
+            return EXIT_DONE
         if sessions >= a.max_sessions:
             say(f"stopping after {sessions} sessions (--max-sessions); the loop is at stage {st.get('stage')}")
             return EXIT_MAX
         n = next_index(runs_dir)
         resumed = bool(st) or bool(summary["sessions"])
         prompt = (RESUME_PROMPT if resumed else first_prompt) + (("\n\n" + a.prompt_extra) if a.prompt_extra else "")
+        if a.until:
+            prompt += (f"\n\nThis run ends at stage {a.until}: when `labcrew next` reports that stage, stop without "
+                       "starting its work.")
         before = progress_key(st)
         out_dir = os.path.join(runs_dir, str(n))
         say(f"session {n}: start at stage {before[0] or '(no session yet)'}")
         started = NOW()
-        outcome, rc, secs = run_session(cmd, prompt, root, out_dir, a.session_timeout_h * 3600)
+        outcome, rc, secs = run_session(cmd, prompt, root, out_dir, a.session_timeout_h * 3600, a.until)
         final, usage = parse_session(os.path.join(out_dir, "session.jsonl"))
         lim = limit_text(final, os.path.join(out_dir, "stderr.txt"))
         after_st = read_state(root)
@@ -346,8 +358,9 @@ def run(a):
         save_summary(summary_path, summary)
         say(f"session {n}: {rec['outcome']} after {secs / 60:.0f} min; stage {before[0]} -> {after[0]}, seq "
             f"{before[1]} -> {after[1]}; {usage_line(usage)}")
-        if after[0] in TERMINAL:
-            say(f"the loop is {after[0]}; total {usage_line(summary['total'])}")
+        if after[0] in TERMINAL or (a.until and S.until_reached(after[0], a.until)):
+            say(f"the loop is {'at ' + after[0] if after[0] not in TERMINAL else after[0]}; "
+                f"total {usage_line(summary['total'])}")
             return EXIT_DONE
         if lim:
             reset = reset_time(lim)
@@ -401,6 +414,8 @@ def add_parsers(sub):
                    help="tools the unattended session may use without approval (the plugin's hooks still guard "
                         "every call); empty string to pass none")
     p.add_argument("--max-turns", type=int, default=None)
+    p.add_argument("--until", choices=[x for x in S.STAGES if x not in S.TERMINAL], metavar="STAGE",
+                   help="end the run when the loop reaches STAGE, before its work (e.g. --until review)")
     p.add_argument("--claude", default=os.environ.get("GS_CLAUDE", "claude"), help="the claude executable")
     p.add_argument("--claude-arg", action="append", help="extra argument for claude (repeatable)")
     p.add_argument("--dry-run", action="store_true", help="print the command and exit")

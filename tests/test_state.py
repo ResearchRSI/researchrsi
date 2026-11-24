@@ -1062,6 +1062,40 @@ class Review(Base):
         self.assertEqual(p.state()["stage"], "meta")
 
 
+class Until(Base):
+    """`labcrew run --until STAGE` passes GS_UNTIL down; next, advance and the Stop hook hold the loop there."""
+
+    def setUp(self):
+        super().setUp()
+        self.init()
+        self.p.fill_card()
+        s = self.p.state()
+        s["stage"] = "audit"
+        self.p.set_state(s)
+
+    def test_next_allows_stop_and_advance_holds(self):
+        self.p.env["GS_UNTIL"] = "review"
+        n = json.loads(self.p.gs("next", "--json").stdout)
+        self.assertTrue(n["stop_allowed"])
+        self.assertFalse(n["can_advance"])
+        self.assertEqual(n["until"], "review")
+        r = self.p.gs("advance")
+        self.assertIn("not advancing", r.out)
+        self.assertEqual(self.p.state()["stage"], "audit")
+
+    def test_not_reached_changes_nothing(self):
+        self.p.env["GS_UNTIL"] = "done"   # a terminal stage is not a valid end stage: ignored
+        n = json.loads(self.p.gs("next", "--json").stdout)
+        self.assertFalse(n["stop_allowed"])
+        self.assertIsNone(n["until"])
+
+    def test_reached_is_by_stage_order(self):
+        self.assertTrue(stages.until_reached("meta", "review"))
+        self.assertTrue(stages.until_reached("review", "review"))
+        self.assertFalse(stages.until_reached("ablate", "review"))
+        self.assertFalse(stages.until_reached("ablate", None))
+
+
 class Audit(Base):
     def setUp(self):
         super().setUp()
