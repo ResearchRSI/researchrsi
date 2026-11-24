@@ -370,7 +370,16 @@ function tree() {
     cols[k].push(i);
   });
   keys.sort(function (a, b) { return (a === "pool" ? 1e9 : a) - (b === "pool" ? 1e9 : b); });
-  var colW = 190, rowH = 78, padX = 70, padY = 46;
+  // a tall column (a seed pool of 8) wraps into sub-columns of at most 4, labelled once
+  var MAXR = 4, k2 = [], c2 = {}, label = {};
+  keys.forEach(function (k) {
+    for (var j = 0; j * MAXR < cols[k].length; j++) {
+      var kk = k + "#" + j; k2.push(kk); c2[kk] = cols[k].slice(j * MAXR, (j + 1) * MAXR);
+      label[kk] = j === 0 ? (k === "pool" ? "SEED POOL" : "ROUND " + k) : "";
+    }
+  });
+  keys = k2; cols = c2;
+  var colW = 150, rowH = 78, padX = 70, padY = 46;
   var maxRows = Math.max.apply(null, keys.map(function (k) { return cols[k].length; }));
   var W = padX * 2 + colW * Math.max(0, keys.length - 1), H = padY + rowH * Math.max(1, maxRows) + 10;
   W = Math.max(W, 520);
@@ -384,14 +393,17 @@ function tree() {
   keys.forEach(function (k) {
     var x = pos[cols[k][0].id][0];
     s += '<text x="' + x + '" y="20" text-anchor="middle" font-size="12" fill="var(--muted)" font-family="var(--sans)" letter-spacing="1">' +
-      (k === "pool" ? "SEED POOL" : "ROUND " + k) + "</text>";
+      label[k] + "</text>";
   });
   ideas.forEach(function (i) {
     (i.parents || []).forEach(function (p) {
       if (!pos[p] || !pos[i.id]) return;
       var a = pos[p], b = pos[i.id], mx = (a[0] + b[0]) / 2;
       var good = /=Good/.test(String((i.evolved_from || []).join ? (i.evolved_from || []).join(";") : i.evolved_from));
-      s += '<path d="M' + (a[0] + 20) + " " + a[1] + " C" + mx + " " + a[1] + " " + mx + " " + b[1] + " " + (b[0] - 20) + " " + b[1] +
+      var d = Math.abs(a[0] - b[0]) < 5   // same column (a merged idea next to its parents): a bow out to the right
+        ? "M" + (a[0] + 20) + " " + a[1] + " C" + (a[0] + 75) + " " + a[1] + " " + (b[0] + 75) + " " + b[1] + " " + (b[0] + 20) + " " + b[1]
+        : "M" + (a[0] + 20) + " " + a[1] + " C" + mx + " " + a[1] + " " + mx + " " + b[1] + " " + (b[0] - 20) + " " + b[1];
+      s += '<path d="' + d +
         '" fill="none" stroke="var(--accent2)" stroke-width="1.6" stroke-opacity="' + (good ? 0.95 : 0.7) + '"/>';
     });
   });
@@ -412,7 +424,7 @@ function tree() {
 function ideaCard(i) {
   var st = ideaStatus(i), h = '<div class="idea' + (i.best ? " best" : "") + (i.dropped ? " dropped" : "") + '">';
   h += '<div class="hd"><span class="id">' + esc(i.id) + "</span>" + (i.best ? chip("best", "best") : "") +
-    '<span style="margin-left:auto" class="row">' + chip(i.source, "ghost") + (i.stance ? chip(i.stance, "soft") : "") + "</span></div>";
+    '<span style="margin-left:auto" class="row">' + chip(i.source, "ghost") + (i.stance && i.stance !== i.source ? chip(i.stance, "soft") : "") + "</span></div>";
   if (i.title) h += '<div class="tt">' + esc(i.title) + "</div>";
   h += '<div class="kv">';
   if (isNum(i.round)) h += '<span class="k">Round</span><span class="v">' + i.round + "</span>";
@@ -442,7 +454,7 @@ function ideasPanel() {
   ideas.sort(function (a, b) { return (b.best ? 1 : 0) - (a.best ? 1 : 0); });
   var good = ideas.filter(function (i) { return ideaStatus(i) === "Good"; }).length;
   return '<section class="panel" style="margin-bottom:18px"><h2>Ideas and their lineage</h2><div class="sub">' +
-    ideas.length + " ideas, " + good + " validated as Good. Columns are evaluation rounds; a line joins an evolved idea to the traces it learned from; the purple ring marks the selected best.</div>" +
+    ideas.length + " ideas, " + good + " validated as Good. Columns are evaluation rounds; a line joins an evolved or merged idea to the ideas it came from; the purple ring marks the selected best.</div>" +
     '<div class="tree">' + tree() + '</div><div class="ideas">' + ideas.map(ideaCard).join("") + "</div>" +
     '<div class="legend"><span><i style="background:var(--hunter)"></i>Good</span><span><i style="background:var(--brass)"></i>Engineer</span>' +
     '<span><i style="background:var(--oxblood)"></i>Bad</span><span><i style="background:var(--muted)"></i>pending</span></div></section>';
@@ -475,9 +487,12 @@ function tournamentPanel() {
     right += '<div class="debate"><div class="vs"><span class="chip ghost">' + (isNum(d.round) ? "Round " + d.round : esc(d.id || "")) +
       '</span><span class="side ' + (aw ? "win" : d.winner ? "lose" : "") + '">' + esc(d.a) + '</span><span style="color:var(--muted);font-weight:400">vs</span><span class="side ' +
       (bw ? "win" : d.winner ? "lose" : "") + '">' + esc(d.b) + "</span>" + (d.winner ? '<span style="margin-left:auto">' + chip("winner " + d.winner, "soft") + "</span>" : "") + "</div>";
-    if (d.verdict || d.reason) right += "<p>" + esc(d.verdict || d.reason) + "</p>";
-    if (d.synthesis) right += '<p style="font-family:var(--serif)"><span style="color:var(--muted)">Synthesis: </span>' + esc(d.synthesis) + "</p>";
-    if (d.transcript && LIVE) right += '<p style="font-size:12px">' + link(d.transcript, "Transcript") + "</p>";
+    var why = d.reason || "";
+    if (why.length > 240) right += "<details><summary>" + esc(why.slice(0, 220).replace(/\s+\S*$/, "")) + " \u2026</summary><p>" + esc(why) + "</p></details>";
+    else if (why) right += "<p>" + esc(why) + "</p>";
+    if (d.synthesis || d.synthesis_title) right += '<p style="font-family:var(--serif)"><span style="color:var(--muted)">Merged idea' +
+      (d.synthesis ? " " + esc(d.synthesis) : "") + ": </span>" + esc(d.synthesis_title || "") + "</p>";
+    if (LIVE && (d.transcript || d.verdict)) right += '<p style="font-size:12px">' + link(d.transcript || d.verdict, "Transcript and verdict") + "</p>";
     right += "</div>";
   });
   right += "</div></section>";

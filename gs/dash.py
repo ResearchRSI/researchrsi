@@ -264,7 +264,8 @@ def ideas_view(root, st):
             "id": iid, "source": x.get("source"), "round": x.get("round"),
             "stance": x.get("stance") or card_field(root, x.get("card"), "stance"),
             "novelty": num(x.get("novelty_score")), "elo": num(ratings.get(iid)),
-            "parents": parents_of(x.get("evolved_from")), "evolved_from": x.get("evolved_from"),
+            "parents": parents_of(x.get("evolved_from")) or list((x.get("synthesized_from") or {}).get("ideas") or []),
+            "evolved_from": x.get("evolved_from"),
             "subset": phase_view(root, labels.get("subset")), "full": phase_view(root, labels.get("full")),
             "reason": x.get("reason"), "title": card_title(root, x.get("card")), "card": x.get("card"),
             "dropped": bool(x.get("dropped")), "best": iid == best, "hypotheses": hyps, "seq": x.get("seq"),
@@ -480,7 +481,7 @@ def stages_view(st):
     return out
 
 
-def tournament_view(st, ideas):
+def tournament_view(st, ideas, root=None):
     t = st.get("tournament")
     if not isinstance(t, dict):
         return None
@@ -489,8 +490,15 @@ def tournament_view(st, ideas):
     for d in t.get("debates") or []:
         if not isinstance(d, dict):
             continue
-        debates.append({k: d.get(k) for k in ("id", "round", "a", "b", "winner", "verdict", "synthesis",
-                                                "transcript", "reason")})
+        x = {k: d.get(k) for k in ("id", "round", "a", "b", "winner", "verdict", "synthesis", "transcript", "reason")}
+        if root and d.get("verdict") and not x.get("reason"):
+            v = read_json(os.path.join(root, d["verdict"]), {}) if not os.path.isabs(d["verdict"]) else {}
+            if isinstance(v, dict):   # the referee's reason, and the merged idea it proposed (by title)
+                x["reason"] = v.get("reason") if isinstance(v.get("reason"), str) else None
+                syn = v.get("synthesis")
+                if isinstance(syn, dict) and syn.get("title"):
+                    x["synthesis_title"] = str(syn["title"])[:200]
+        debates.append(x)
     ratings = t.get("ratings") or {}
     ladder = sorted(({"id": k, "elo": num(v), "title": titles.get(k)} for k, v in ratings.items() if num(v) is not None),
                     key=lambda r: -r["elo"])
@@ -545,7 +553,7 @@ def build_view(start, inline=False, now=None):
         "has_activity": bool(runs),
         "ideas": ideas,
         "best": {"idea": best.get("idea"), "experiments": best.get("experiments"), "version": best.get("version")},
-        "tournament": tournament_view(st, ideas),
+        "tournament": tournament_view(st, ideas, root),
         "notebook": notebook[::-1],
         "experiments": experiments_view(root, st, ideas),
         "review": review_view(st, cfg),
