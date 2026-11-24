@@ -337,7 +337,8 @@ SPEC = {
     "stopped": {
         "agents": (),
         "question": "-",
-        "do": "Stopped; the log says why.",
+        "do": "Stopped; the log says why. Once a person has fixed the cause, `labcrew resume --reason \"...\"` reopens "
+              "the stage it stopped in. The scientist never resumes a session it stopped itself.",
         "commands": ("labcrew status",),
         "must_produce": (),
     },

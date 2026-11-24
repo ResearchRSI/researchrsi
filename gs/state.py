@@ -1959,9 +1959,38 @@ def cmd_log(a):
 def cmd_stop(a):
     d, st, cfg = load(a.session)
     log(d, st, f"stopped: {a.reason}")
+    if st["stage"] not in S.TERMINAL:
+        st["stopped_from"] = st["stage"]
     st["stage"] = "stopped"
     save(d, st)
     print("stopped")
+    return 0
+
+
+def stopped_from(st):
+    """The stage a stopped session was in: recorded by `labcrew stop`, else the stage of the last stop line."""
+    if st.get("stopped_from"):
+        return st["stopped_from"]
+    for e in reversed(st.get("log", [])):
+        if str(e.get("text", "")).startswith("stopped:") and e.get("stage") not in S.TERMINAL:
+            return e.get("stage")
+    return None
+
+
+def cmd_resume(a):
+    d, st, cfg = load(a.session)
+    if st["stage"] != "stopped":
+        die(f"the session is at {st['stage']}, not stopped")
+    if not a.reason.strip():
+        die("--reason is required: what changed since the stop")
+    back = stopped_from(st)
+    if back not in S.STAGES or back in S.TERMINAL:
+        die("cannot tell which stage the session stopped in")
+    st["stage"] = back
+    st.pop("stopped_from", None)
+    log(d, st, f"resumed at {back}: {a.reason.strip()}")
+    save(d, st)
+    print(f"resumed at {back}")
     return 0
 
 
@@ -2065,4 +2094,6 @@ def add_parsers(sub):
     p = add("log", cmd_log, "append a line to the log")
     p.add_argument("text")
     p = add("stop", cmd_stop, "end the session with a reason")
+    p.add_argument("--reason", required=True)
+    p = add("resume", cmd_resume, "reopen a stopped session at the stage it stopped in, once the cause is fixed")
     p.add_argument("--reason", required=True)

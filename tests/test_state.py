@@ -1405,3 +1405,32 @@ class FullSetReference(unittest.TestCase):
         st = self.st({"accuracy_mean": 0.99, "split": "test", "source": "paper Table 1"})
         comp = {"metric": "accuracy_mean", "candidate_mean": 0.5, "baseline_runs": [], "candidate_runs": []}
         state.beat_reported_sota(self.cfg, st, comp, "c.json")
+
+
+class Resume(Base):
+    """`labcrew stop` remembers the stage; `labcrew resume` reopens it once a person fixed the cause."""
+
+    def setUp(self):
+        super().setUp()
+        self.init()
+        self.p.fill_card()
+        s = self.p.state()
+        s["stage"] = "audit"
+        self.p.set_state(s)
+
+    def test_stop_then_resume(self):
+        self.assertEqual(self.p.gs("stop", "--reason", "the audit tool cannot pass").returncode, 0)
+        self.assertEqual(self.p.state()["stage"], "stopped")
+        r = self.p.gs("resume", "--reason", "the audit tool was fixed")
+        self.assertEqual(r.returncode, 0, r.out)
+        self.assertEqual(self.p.state()["stage"], "audit")
+        self.assertNotIn("stopped_from", self.p.state())
+        self.refused(self.p.gs("resume", "--reason", "again"), "not stopped")
+
+    def test_resume_reads_the_log_of_an_older_stop(self):
+        self.assertEqual(self.p.gs("stop", "--reason", "x").returncode, 0)
+        s = self.p.state()
+        s.pop("stopped_from")
+        self.p.set_state(s)
+        self.assertEqual(self.p.gs("resume", "--reason", "fixed").returncode, 0)
+        self.assertEqual(self.p.state()["stage"], "audit")

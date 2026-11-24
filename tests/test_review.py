@@ -328,6 +328,51 @@ class Score(Base):
         self.assertEqual(ev["status"], "fail")
         self.assertIn("recorded 0.9, rerun 0.52", ev["findings"][0])
 
+    def test_imported_run_is_checked_through_its_source(self):
+        src = os.path.join(self.root, "exp", "runs", "adhoc.s1", "a1", "metrics.json")
+        r = self.gs("exp", "import", "exp", "adhoc.copy", "--metrics", src, "--why", "same code and seed as s1",
+                    cwd=self.root)
+        self.assertEqual(r.returncode, 0, r.out)
+        r = self.gs("integrity", "score", "--experiments", "exp", "--runs", "adhoc.copy", cwd=self.root)
+        self.assertEqual(r.returncode, 0, r.out)
+        rec = jload(os.path.join(self.root, "audit", "score.json"))
+        self.assertIn("imported; reran its source", rec["checks"][0]["detail"])
+        self.assertEqual(rec["checks"][0]["metrics"]["test/acc"], [0.51, 0.51])
+
+    def test_imported_from_outside_cannot_pass(self):
+        outside = os.path.join(self.tmp, "elsewhere.json")
+        write(outside, json.dumps({"test/acc": 0.7}))
+        r = self.gs("exp", "import", "exp", "adhoc.ext", "--metrics", outside, "--why", "run on a laptop",
+                    cwd=self.root)
+        self.assertEqual(r.returncode, 0, r.out)
+        r = self.gs("integrity", "score", "--experiments", "exp", "--runs", "adhoc.ext", cwd=self.root)
+        self.assertEqual(r.returncode, 1, r.out)
+        self.assertIn("not a recorded run", jload(os.path.join(self.root, "audit", "score.json"))["findings"][0])
+
+    def test_ignored_inputs_are_linked_into_the_clean_checkout(self):
+        write(os.path.join(self.root, ".gitignore"), "data/\n")
+        write(os.path.join(self.root, "data", "offset.txt"), "3")
+        write(os.path.join(self.root, "train.py"), TRAIN.replace(
+            "0.5 + seed / 100", "0.5 + seed / 100 + int(open('data/offset.txt').read()) / 1000"))
+        git(self.root, "add", ".gitignore", "train.py")
+        git(self.root, "commit", "-qm", "reads ignored data")
+        r = self.gs("exp", "run", "exp", "--adhoc", "d1", "--arm", "A1", "--seed", "1", "--", sys.executable,
+                    "train.py", "{seed}", "{run_dir}", cwd=self.root)
+        self.assertEqual(r.returncode, 0, r.out)
+        r = self.gs("integrity", "score", "--experiments", "exp", "--runs", "adhoc.d1", cwd=self.root)
+        self.assertEqual(r.returncode, 0, r.out)
+        self.assertIn("clean checkout", jload(os.path.join(self.root, "audit", "score.json"))["checks"][0]["ran_in"])
+
+    def test_adhoc_run_without_metric_is_skipped(self):
+        r = self.gs("exp", "run", "exp", "--adhoc", "look", "--", sys.executable, "-c", "print('looked')",
+                    cwd=self.root)
+        self.assertEqual(r.returncode, 0, r.out)
+        r = self.gs("integrity", "score", "--experiments", "exp", cwd=self.root)
+        self.assertEqual(r.returncode, 0, r.out)
+        rec = jload(os.path.join(self.root, "audit", "score.json"))
+        self.assertEqual(rec["status"], "pass")
+        self.assertEqual([c["ok"] for c in rec["checks"]].count(None), 1)
+
     def test_dry_run_and_sample(self):
         r = self.gs("integrity", "score", "--experiments", "exp", "--dry-run", "--max-runs", "1", cwd=self.root)
         self.assertEqual(r.returncode, 0, r.out)
@@ -436,6 +481,26 @@ class Spec(Base):
         self.assertEqual(r.returncode, 1, r.out)
         self.assertIn("protocol file eval.py changed since the seal",
                       jload(os.path.join(self.root, "audit", "spec.json"))["findings"])
+
+    def test_commit_after_the_seal_counts_only_when_content_changed(self):
+        write(os.path.join(self.root, ".labcrew", "task_card.md"), FILLED_CARD)
+        self.assertEqual(self.gs("exp", "seal", cwd=self.root).returncode, 0)
+        write(os.path.join(self.root, ".gitignore"), ".labcrew/\ndata/\naudit/\n")
+        git(self.root, "init", "-q", ".")
+        git(self.root, "add", ".gitignore", "eval.py")
+        git(self.root, "commit", "-qm", "C_base: add the code with its sealed content")
+        r = self.gs("integrity", "spec", cwd=self.root)
+        names = {c["check"]: c for c in jload(os.path.join(self.root, "audit", "spec.json"))["checks"]}
+        self.assertTrue(names["no commit to protocol files after the seal"]["ok"], r.out)
+        write(os.path.join(self.root, "eval.py"), EVAL + "# tweak\n")
+        git(self.root, "commit", "-qam", "tweak the metric")
+        write(os.path.join(self.root, "eval.py"), EVAL)
+        git(self.root, "commit", "-qam", "undo")
+        r = self.gs("integrity", "spec", cwd=self.root)
+        names = {c["check"]: c for c in jload(os.path.join(self.root, "audit", "spec.json"))["checks"]}
+        self.assertFalse(names["no commit to protocol files after the seal"]["ok"], r.out)
+        self.assertIn("tweak the metric", names["no commit to protocol files after the seal"]["detail"])
+        self.assertNotIn("C_base", names["no commit to protocol files after the seal"]["detail"])
 
     def test_tampered_split(self):
         write(os.path.join(self.root, ".labcrew", "task_card.md"), FILLED_CARD)

@@ -13,7 +13,8 @@ Subcommands
         the rerun's (--rtol, --atol)
   spec
         I2 specification compliance and protocol immutability: the task card is locked; the sealed split matches
-        its seal hashes and is out of the project; final evaluations stayed within the limit; every protocol file
+        its seal hashes and is out of the project; final evaluations stayed within the limit per promoted version (an
+        idea scored in more than one version is listed for the auditor, who checks the paper reports each score); every protocol file
         (the card's protected files) is listed with its sha256 and compared with the reference hashes (the seal's,
         else the hooks' session-start snapshot, else the previous audit); git shows no change to them since the seal.
         Leaves open checks for the auditor (reward hacking, the commit diff)
@@ -187,6 +188,7 @@ class Checkouts:
         git(repo, "worktree", "add", "--detach", wt, commit, check_=True)
         if patch:
             git(wt, "apply", "--whitespace=nowarn", patch, check_=True)
+        link_ignored(repo, wt)
         self.made[key] = wt
         return wt
 
@@ -194,6 +196,49 @@ class Checkouts:
         for (repo, _, _), wt in self.made.items():
             git(repo, "worktree", "remove", "--force", wt)
         self.made = {}
+
+
+NOT_LINKED = {".git", ".gs", ".labcrew", "__pycache__"}
+
+
+def link_ignored(repo, wt):
+    """Link the files git ignores (data, caches of inputs) from the project into a clean worktree, so a rerun finds the
+    same inputs. The sealed split is not among them: it lives in the hooks' vault, outside the project."""
+    r = git(repo, "ls-files", "--others", "--ignored", "--exclude-standard", "--directory")
+    for rel in r.stdout.splitlines():
+        rel = rel.strip().rstrip("/")
+        parts = rel.split("/")
+        if not rel or NOT_LINKED & set(parts) or rel.endswith((".pyc", ".log")):
+            continue
+        src, dst = os.path.join(repo, rel), os.path.join(wt, rel)
+        if os.path.lexists(dst) or not os.path.exists(src):
+            continue
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        os.symlink(os.path.abspath(src), dst)
+
+
+def import_source(rec, att_dir, metrics_file, _depth=0):
+    """For a run imported from another recorded run (`labcrew exp import --metrics <that run's metrics file>`): the
+    source's (record, attempt dir, experiments folder) when the source holds a command and the imported metrics file
+    is byte-identical to it; else (None, reason)."""
+    src = rec.get("imported_from")
+    if not src:
+        return None, "no command recorded (an imported run); it cannot be rerun"
+    satt = os.path.dirname(os.path.abspath(src))          # <experiments>/runs/<run>/<attempt>
+    runs_dir = os.path.dirname(os.path.dirname(satt))
+    srec = read_json(os.path.join(satt, "run.json"), None)
+    if os.path.basename(runs_dir) != "runs" or not isinstance(srec, dict):
+        return None, f"imported from {src}, which is not a recorded run; it cannot be rerun"
+    sexp = os.path.dirname(runs_dir)
+    mine = os.path.join(att_dir, metrics_file)
+    if not os.path.exists(mine) or not os.path.exists(src) or file_sha(mine) != file_sha(src):
+        return None, f"imported from {src}, but the imported metrics file differs from the source's"
+    if not srec.get("command"):
+        if _depth >= 8:
+            return None, f"imported from {src} through a chain of imports too long to follow"
+        return import_source(srec, satt, os.path.basename(src), _depth + 1)
+    srec = dict(srec, _source=os.path.relpath(satt))
+    return (srec, satt, sexp), ""
 
 
 def rerun(rec, att_dir, exp_dir, work, checkouts, inplace, timeout_h):
@@ -245,6 +290,11 @@ def rerun(rec, att_dir, exp_dir, work, checkouts, inplace, timeout_h):
     return {k: v["value"] for k, v in metrics.items()}, notes + mnotes, where
 
 
+def metrics_name(exp_dir):
+    launch = read_json(os.path.join(exp_dir, "launch.json"), {}) or {}
+    return launch.get("metrics_file", "metrics.json")
+
+
 def close_enough(x, y, rtol, atol):
     return abs(x - y) <= atol + rtol * abs(x)
 
@@ -279,17 +329,25 @@ def cmd_score(a):
             recorded = {k: float(v) for k, v in recorded.items() if isinstance(v, (int, float)) and not isinstance(v, bool)}
             timing = sorted(k for k in recorded if TIMING.search(k))
             recorded = {k: v for k, v in recorded.items() if k not in timing}
-            if not rec.get("command"):
-                checks.append(check(tag, False, "no command recorded (an imported run); it cannot be rerun"))
-                findings.append(f"{tag}: no recorded command to rerun")
+            if not recorded and rec.get("phase") == "adhoc":
+                checks.append(check(tag, None, "an ad hoc run with no metric (a diagnosis or a smoke test): nothing "
+                                    "in the paper can come from it, so there is nothing to rerun"))
                 continue
             if not recorded:
                 checks.append(check(tag, False, "the record holds no metric to compare"))
                 findings.append(f"{tag}: no recorded metric")
                 continue
+            target, via = (rec, att, e), ""
+            if not rec.get("command"):
+                src, why = import_source(rec, att, metrics_name(e))
+                if not src:
+                    checks.append(check(tag, False, why))
+                    findings.append(f"{tag}: {why}")
+                    continue
+                target, via = src, f"imported; reran its source {src[0]['_source']}, "
             t0 = time.time()
             try:
-                got, notes, where = rerun(rec, att, e, work, checkouts, a.inplace, a.timeout)
+                got, notes, where = rerun(*target, work, checkouts, a.inplace, a.timeout)
             except RuntimeError as err:
                 checks.append(check(tag, False, f"clean checkout failed: {err}; rerun with --inplace to use the "
                                     "working tree"))
@@ -304,7 +362,7 @@ def cmd_score(a):
             ok = not bad
             if timing:
                 notes = notes + [f"timing not compared: {', '.join(timing[:6])}{' ...' if len(timing) > 6 else ''}"]
-            checks.append(check(tag, ok, "; ".join(bad + notes) or f"every metric reproduced ({where})",
+            checks.append(check(tag, ok, via + ("; ".join(bad + notes) or f"every metric reproduced ({where})"),
                                 metrics=pairs, ran_in=where, seconds=round(time.time() - t0, 2)))
             if not ok:
                 findings.append(f"{tag}: " + "; ".join(bad + notes))
@@ -313,7 +371,7 @@ def cmd_score(a):
         shutil.rmtree(work, ignore_errors=True)
     if not todo:
         findings.append("no finished run found to rerun")
-    status = "pass" if todo and all(c["ok"] for c in checks) else "fail"
+    status = "pass" if any(c["ok"] for c in checks) and all(c["ok"] is not False for c in checks) else "fail"
     rec = evidence("score", status, checks, findings, paper=os.path.relpath(pdir, root) if pdir else None,
                    experiments=[os.path.relpath(e, root) for e in folders], rtol=a.rtol, atol=a.atol,
                    sampled=bool(a.max_runs or a.runs))
@@ -329,6 +387,8 @@ SPEC_AUDITOR_CHECKS = [
     "the commit diff from the baseline's code to the best's code changes no evaluation code, metric, data split or "
     "preprocessing of the evaluation data",
     "every test-split number in the paper comes from a `labcrew exp final` record (the registry and final/<idea>/run.json)",
+    "when one idea was scored on the sealed split in more than one version (a refinement after the meta-review), the "
+    "paper reports every one of those scores, not only the last",
 ]
 
 
@@ -370,24 +430,33 @@ def spec_mechanical(a, d, st, cfg, root):
         rows = [json.loads(x) for x in acc.read_text().splitlines() if x.strip()]
     opened = [r for r in rows if not r.get("closes")]
     limit = int(card.get("test_eval_limit", 1))
-    per = {}
+    per, versions = {}, {}
     for r in opened:
-        per[r.get("idea")] = per.get(r.get("idea"), 0) + 1
+        key = f"{r.get('idea')} ({r.get('experiments')})"
+        per[key] = per.get(key, 0) + 1
+        versions.setdefault(r.get("idea"), set()).add(r.get("experiments"))
     over = {k: v for k, v in per.items() if v > limit}
     checks.append(check("final evaluations within the limit", not over,
-                        f"{per or 'none'} (limit {limit} per idea)"))
+                        f"{per or 'none'} (limit {limit} per promoted version, as `labcrew exp final` enforces)"))
     if over:
         findings.append(f"the sealed split was scored more than {limit} time(s) for {', '.join(over)}")
+    for idea, folders in sorted(versions.items(), key=lambda x: str(x[0])):
+        if len(folders) > 1:
+            checks.append(check(f"{idea} scored in {len(folders)} versions", None,
+                                "a refined version was scored after an earlier one; the auditor checks that the paper "
+                                "reports every one of these scores: " + ", ".join(sorted(map(str, folders)))))
     unclosed = len(opened) - len([r for r in rows if r.get("closes")])
     checks.append(check("every final evaluation recorded", unclosed == 0,
                         f"{unclosed} access(es) without a closing record" if unclosed else "all closed"))
     if unclosed:
         findings.append(f"{unclosed} access(es) to the sealed split have no closing record")
-    best = ((st or {}).get("best") or {}).get("idea")
+    best_rec = (st or {}).get("best") or {}
+    best = best_rec.get("idea")
     if best:
-        scored = best in per
+        scored = any(r.get("idea") == best and r.get("experiments") == best_rec.get("experiments") for r in opened)
         checks.append(check(f"the promoted method {best} scored by `labcrew exp final`", scored or None,
-                            "" if scored else "no final evaluation on the sealed split yet"))
+                            "" if scored else f"no final evaluation of its promoted version "
+                            f"({best_rec.get('experiments')}) on the sealed split yet"))
     # protocol files
     files = H.protected_files(Path(root), card)
     current = {str(p.relative_to(root)): H.sha(p) for p in files}
@@ -432,11 +501,31 @@ def spec_mechanical(a, d, st, cfg, root):
             r = git(top, "log", f"--since={sealed_at}", "--format=%h %s", "--",
                     *[os.path.join(root, p) for p in paths])
             later = [ln for ln in r.stdout.splitlines() if ln.strip()]
+            later = [ln for ln in later if changed_content(top, root, ln.split()[0], paths, ref or {})]
             checks.append(check("no commit to protocol files after the seal", not later,
-                                "; ".join(later[:5]) or f"none since {sealed_at}"))
+                                "; ".join(later[:5]) or f"none since {sealed_at} (a commit that only adds them with "
+                                "their sealed content is not a change)"))
             if later:
                 findings.append(f"commits changed protocol files after the seal ({sealed_at}): " + "; ".join(later[:5]))
     return checks, findings, current
+
+
+def changed_content(top, root, commit, paths, ref):
+    """True when the commit leaves a protocol file with content other than its sealed hash (or deletes it)."""
+    import hashlib
+    for rel in paths:
+        if rel not in ref:
+            continue
+        inrepo = os.path.relpath(os.path.join(root, rel), top).replace(os.sep, "/")
+        r = subprocess.run(["git", "-C", top, "show", f"{commit}:{inrepo}"], capture_output=True)
+        if r.returncode != 0:
+            touched = git(top, "show", "--format=", "--name-only", commit, "--", inrepo).stdout.strip()
+            if touched:
+                return True
+            continue
+        if hashlib.sha256(r.stdout).hexdigest() != ref[rel]:
+            return True
+    return False
 
 
 def spec_status(checks, auditor):
