@@ -65,7 +65,8 @@ CARD_STATUS = ("developed", "shortlisted", "dropped", "handed-off")
 PROBED = ("probe-clear", "probe-overlap", "already-done")
 NOVELTY = ("unchecked",) + PROBED + ("checked-novel", "checked-partial")
 CHECKED = ("checked-novel", "checked-partial")  # written only by `gs novelty apply`, with a report
-IDEA_SOURCES = ("initial", "seed", "evolved")  # initial is h0; initial and seed form the seed pool H0
+IDEA_SOURCES = ("initial", "seed", "evolved", "synthesis")  # initial is h0; initial and seed form the seed pool H0;
+# synthesis: a debate referee's merge of two ideas (scientist mode), also in the pool
 TRACE_LABELS = ("Good", "Bad")
 EVIDENCE_FIELDS = ["id", "type", "statement", "source", "location", "basis", "round"]
 VERIFY_FIELDS = ["round", "sufficient", "reason", "missing", "checked"]
@@ -1037,8 +1038,14 @@ def card_loop_problems(d, cards, session=None):
     for sid, x in state_ideas.items():
         if isinstance(x, dict) and x.get("card"):
             by_card[os.path.splitext(os.path.basename(x["card"]))[0]] = sid
+    # Scientist mode (plan v5): every live card states its hypotheses (H1, H2 ... with prediction and falsifier).
+    team = (lit_config.session_config(session, start=d).get("mode") == "scientist")
     for cid, c in cards.items():
         m, where = c["meta"], os.path.basename(c["path"])
+        if team and m.get("status") != "dropped":
+            from . import hyp
+            _, bad = hyp.from_card(c["path"])
+            problems += [f"{where}: {x} (scientist mode)" for x in bad]
         raw = (m.get("novelty_score") or "").strip()
         if raw and novelty_score_of(m) is None:
             problems.append(f"{where}: novelty_score {raw!r} is not an integer from 1 to 5")
@@ -1053,9 +1060,9 @@ def card_loop_problems(d, cards, session=None):
             problems.append(f"{where}: source {m.get('source')!r} not in {IDEA_SOURCES}")
             continue
         traces = parse_traces(m.get("evolved_from"))
-        if src == "seed":
+        if src in ("seed", "initial", "synthesis"):
             if traces:
-                problems.append(f"{where}: a seed idea has evolved_from; set source: evolved or remove it")
+                problems.append(f"{where}: a {src} idea has evolved_from; set source: evolved or remove it")
             continue
         if not traces:
             problems.append(f"{where}: an evolved idea must cite the traces it came from: "

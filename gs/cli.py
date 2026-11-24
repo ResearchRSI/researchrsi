@@ -28,6 +28,9 @@ def build_parser():
     __import__("gs.paper_integrity").paper_integrity.add_parsers(sub)  # P5: gs integrity (I1-I4 audit evidence)
     __import__("gs.dash").dash.add_parsers(sub)  # v5 WS3: gs dash (live dashboard, --once snapshot)
     __import__("gs.run").run.add_parsers(sub)  # v5 WS3: gs run (headless scientist sessions with resume)
+    __import__("gs.debate").debate.add_parsers(sub)  # v5: gs tourney (pair, status), gs debate (record)
+    __import__("gs.hyp").hyp.add_parsers(sub)  # v5: gs hyp (list, set)
+    __import__("gs.notebook").notebook.add_parsers(sub)  # v5: gs note (add, list)
     return ap
 
 

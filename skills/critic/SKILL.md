@@ -36,6 +36,17 @@ refinement up to a fixed number of rounds. You are the critic of one stage.
 - For the gain against a reference: `gs stats compare --runs <A> <B> --metric <m> --out compare.json` (or
   `--baseline ... --candidate ...` for several seeds). It writes the gain, its interval and `strictly_superior`.
 
+## The research team (scientist mode)
+- Hypotheses: every idea card states H1, H2 ... with a prediction and a falsifier. The analyst records each as
+  supported, refuted or open with its evidence (`gs hyp set`); judge the idea against its own predictions, not
+  only the headline gain.
+- Lab notebook: `gs note list` (rendered to research/notebook.md) holds what earlier runs taught. Read it before
+  judging. When your verdict teaches something that holds beyond this idea, add it:
+  `gs note add --kind finding|failure|mechanism|question --text "..." [--idea <id>] --evidence <file> --author <you>`.
+  A finding or a mechanism names the file that shows it.
+- Debates: a referee scores two ideas on expected_gain, mechanism, feasibility, novelty and risk, 1 to 5 each, and
+  names the idea a careful lab would run first.
+
 ## Verdict file
 A JSON file at the path your prompt names, with at least the verdict, the reason in two to four sentences, the
 evidence files, and the feedback for the next agent.
