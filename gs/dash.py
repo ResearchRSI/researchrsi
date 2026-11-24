@@ -261,7 +261,8 @@ def ideas_view(root, st):
                 hyps.append({k: h.get(k) for k in ("id", "statement", "prediction", "falsifier", "status", "evidence",
                                                    "reason")})
         out.append({
-            "id": iid, "source": x.get("source"), "stance": x.get("stance"), "round": x.get("round"),
+            "id": iid, "source": x.get("source"), "round": x.get("round"),
+            "stance": x.get("stance") or card_field(root, x.get("card"), "stance"),
             "novelty": num(x.get("novelty_score")), "elo": num(ratings.get(iid)),
             "parents": parents_of(x.get("evolved_from")), "evolved_from": x.get("evolved_from"),
             "subset": phase_view(root, labels.get("subset")), "full": phase_view(root, labels.get("full")),
@@ -271,6 +272,19 @@ def ideas_view(root, st):
         })
     out.sort(key=lambda i: (i["round"] if isinstance(i["round"], int) else 99, i["seq"] or 0))
     return out
+
+
+def card_field(root, card, key):
+    """One front-matter field of an idea card (`stance:` from a proposer), or None."""
+    if not card:
+        return None
+    try:
+        with open(os.path.join(root, card), encoding="utf-8") as f:
+            text = f.read(6000)
+    except OSError:
+        return None
+    m = re.search(r"^" + re.escape(key) + r":\s*(.+)$", text, re.M)
+    return m.group(1).strip().strip("\"'")[:40] if m else None
 
 
 def card_title(root, card):
