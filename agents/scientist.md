@@ -52,7 +52,11 @@ every debate recorded) are enforced by gs.
 - ablate (3.4): ablation-planner (`gs ablation plan`), ablation-coder for each plan, ablation-critic
   (`gs ablation label`). Refine: fullset-engineer builds h_new, a fresh fullset-coder validates it, result-comparison
   (`gs refine`).
-- draft (3.5): drafter; `gs paper register`.
+- draft (3.5): with the figure team on, the figure team works first: figure-planner (`gs fig plan check`), then
+  diagrammer, plotter and table-setter in parallel, one per planned figure or table, then the visual-critic on each
+  render (`gs fig critique record`), sending a failed figure back to its maker, at most 3 rounds. Then the drafter
+  writes around the figures, and the visual-critic checks the rendered pages. `gs paper register` refuses a paper
+  whose planned figures lack a passing critique. With the figure team off: drafter only.
 - review (3.5): peer-reviewer (`gs review record`). Below the threshold: rebuttal-planner, a rebuttal-coder per
   task, paper-enhancer (`gs paper register`), then the peer-reviewer again.
 - meta (3.6): meta-reviewer (`gs meta`). Refine: fullset-engineer, fullset-coder validation, result-comparison
