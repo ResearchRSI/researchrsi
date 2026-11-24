@@ -26,6 +26,8 @@ def build_parser():
     __import__("gs.rebuttal").rebuttal.add_parsers(sub)  # P5: gs rebuttal (plan, check)
     __import__("gs.figcheck").figcheck.add_parsers(sub)  # P5: gs fig (check; tikz from gs/tikzbuild.py)
     __import__("gs.paper_integrity").paper_integrity.add_parsers(sub)  # P5: gs integrity (I1-I4 audit evidence)
+    __import__("gs.dash").dash.add_parsers(sub)  # v5 WS3: gs dash (live dashboard, --once snapshot)
+    __import__("gs.run").run.add_parsers(sub)  # v5 WS3: gs run (headless scientist sessions with resume)
     return ap
 
 
