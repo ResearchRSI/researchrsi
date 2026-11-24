@@ -344,7 +344,7 @@ function activity() {
       var l = 100 * (r.t0 - t0) / span, w = Math.max(0.6, 100 * ((r.t1 || r.t0) - r.t0) / span);
       right += '<div class="nm" title="' + esc(r.description) + '">' + esc(r.agent) + '</div><div class="tr" title="' +
         esc(r.description) + '"><i style="left:' + l.toFixed(2) + "%;width:" + Math.min(w, 100 - l).toFixed(2) +
-        "%;background:" + f[1] + '"></i></div><div class="du">' + esc(fmtDur(r.seconds)) + "</div>";
+        "%;background:" + f[1] + '"></i></div><div class="du">' + esc(fmtDur(r.seconds) + (r.cut ? " (cut)" : "")) + "</div>";
     });
     right += '</div><div class="legend">';
     Object.keys(fams).forEach(function (k) { right += '<span><i style="background:' + fams[k] + '"></i>' + esc(k) + "</span>"; });

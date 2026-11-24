@@ -288,5 +288,17 @@ class TestServer(Tmp):
         self.assertEqual(get("/nothing")[0], 404)
 
 
+
+class CutRuns(unittest.TestCase):
+    def test_open_run_closes_at_its_session_end(self):
+        recs = [{"t": 100.0, "event": "start", "id": "a", "agent": "plotter", "description": "x"},
+                {"t": 500.0, "event": "start", "id": "b", "agent": "drafter", "description": "y"}]
+        runs = dash.pair_activity(recs, now=1000.0, ends=[300.0])
+        self.assertFalse(runs[0]["running"])
+        self.assertTrue(runs[0]["cut"])
+        self.assertEqual(runs[0]["seconds"], 200.0)
+        self.assertTrue(runs[1]["running"])   # started after the last session end: still at work
+
+
 if __name__ == "__main__":
     unittest.main()

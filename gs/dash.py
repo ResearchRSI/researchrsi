@@ -145,8 +145,20 @@ def safe_path(root, relpath, sealed):
 
 # ---------------------------------------------------------------- activity
 
-def pair_activity(records, now=None):
-    """Pair the activity hook's records into runs: [{agent, description, background, t0, t1, seconds, running}]."""
+def session_ends(session):
+    """End times of the runner's finished sessions (runs/summary.json), oldest first."""
+    s = read_json(os.path.join(session, "runs", "summary.json"), {}) or {}
+    ends = []
+    for x in s.get("sessions") or []:
+        if isinstance(x, dict) and isinstance(x.get("started"), (int, float)) and isinstance(x.get("seconds"), (int, float)):
+            ends.append(x["started"] + x["seconds"])
+    return sorted(ends)
+
+
+def pair_activity(records, now=None, ends=()):
+    """Pair the activity hook's records into runs: [{agent, description, background, t0, t1, seconds, running, cut}].
+    A run still open when its session ended (`ends`, from the runner; a timeout kills subagents without a stop
+    record) is closed at that end and marked cut."""
     now = now or time.time()
     runs, by_id, by_agent_id = [], {}, {}
 
@@ -196,12 +208,17 @@ def pair_activity(records, now=None):
                 continue
             if r["t1"] is None:
                 r["t1"] = t
+    for r in runs:
+        if r["t1"] is None:
+            e = next((e for e in ends if e >= r["t0"] and e <= now), None)
+            if e is not None:
+                r["t1"], r["cut"] = e, True
     out = []
     for r in runs:
         end = r["t1"] if r["t1"] is not None else now
         out.append({"agent": r["agent"], "description": r["description"], "background": r["background"],
                     "t0": r["t0"], "t1": r["t1"], "seconds": round(max(0.0, end - r["t0"]), 1),
-                    "running": r["t1"] is None})
+                    "running": r["t1"] is None, "cut": bool(r.get("cut"))})
     return out
 
 
@@ -525,7 +542,7 @@ def build_view(start, inline=False, now=None):
     cfg = read_json(os.path.join(session, "config.json"), {}) or {}
     sealed = sealed_paths(root, session)
     ideas = ideas_view(root, st)
-    runs = pair_activity(read_jsonl(os.path.join(session, "activity.jsonl")), now)
+    runs = pair_activity(read_jsonl(os.path.join(session, "activity.jsonl")), now, session_ends(session))
     notebook = read_jsonl(os.path.join(session, "notebook.jsonl"))[-NOTEBOOK_MAX:]
     finals = []
     for r in read_jsonl(os.path.join(session, "final.jsonl")):
