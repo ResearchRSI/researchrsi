@@ -1,0 +1,5 @@
+id,name,role,what,differs_from,tuning,source,needs
+A1,gated,proposed,baseline with gates,,4 random trials over lr and wd,,
+A2,base,baseline,the baseline,,same as A1,toy,
+A5,no gate,ablation,gates fixed to 1,A1: gates fixed to 1,none: A1's selected configuration,,
+A7,probe,variant,linear probe on the gated model,A1: probe on its checkpoint,none: fixed probe,,A1

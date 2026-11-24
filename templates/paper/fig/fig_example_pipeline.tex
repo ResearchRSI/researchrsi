@@ -1,0 +1,16 @@
+% An example method diagram for `gs fig tikz`: data, a reused encoder, the proposed component, and the output.
+\documentclass[tikz,border=3pt]{standalone}
+\input{preamble}
+\begin{document}
+\begin{tikzpicture}[node distance=6mm and 8mm]
+  \node[data] (x) {Input};
+  \node[base, right=of x] (enc) {Encoder};
+  \node[ours, right=of enc] (mod) {Proposed\\module};
+  \node[output, right=of mod] (y) {Prediction};
+  \node[loss, below=of mod] (l) {Loss};
+  \draw[flow] (x) -- (enc);
+  \draw[flowours] (enc) -- (mod);
+  \draw[flow] (mod) -- (y);
+  \draw[flow] (y) |- (l);
+\end{tikzpicture}
+\end{document}

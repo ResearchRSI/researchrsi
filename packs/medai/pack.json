@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "name": "medai",
+  "description": "Medical imaging and clinical prediction: a clinical task card and a clinical reviewer persona.",
+  "required_sections": ["Clinical task card"],
+  "reviewer_personas": ["clinical", "reproducibility"],
+  "task_card": "task_card.md"
+}

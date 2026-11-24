@@ -1,0 +1,21 @@
+{
+  "when": "2026-10-20 10:00",
+  "results_sha": "deadbeef0000",
+  "spec_sha": "cafebabe0000",
+  "claims": {
+    "C0": {"verdict": "supports", "rows": 1, "supports": 1, "against": 0, "needed": 1, "status": "confirmatory"},
+    "C1": {"verdict": "supports", "rows": 1, "supports": 1, "against": 0, "needed": 1, "status": "confirmatory"},
+    "C2": {"verdict": "inconclusive", "rows": 1, "supports": 0, "against": 0, "needed": 1, "status": "exploratory"}
+  },
+  "results": [
+    {"claim": "C0", "data": "D1", "arm": "A2", "against": "", "metric": "test/acc", "mean": 80.6, "mean_against": null,
+     "std": 0.7, "n": 5, "diff": 0.6, "gain": 0.6, "lo": -0.3, "hi": 1.5, "p": null, "p_adj": null, "in_family": false,
+     "verdict": "supports", "status": "confirmatory"},
+    {"claim": "C1", "data": "D1", "arm": "A1", "against": "A2", "metric": "test/acc", "mean": 84.5, "mean_against": 80.6,
+     "std": 0.5, "n": 5, "diff": 3.9, "gain": 3.9, "lo": 3.1, "hi": 4.7, "p": 0.00012, "p_adj": 0.00012, "in_family": true,
+     "verdict": "supports", "status": "confirmatory"},
+    {"claim": "C2", "data": "D1", "arm": "A1", "against": "A5", "metric": "test/acc", "mean": 84.5, "mean_against": 83.1,
+     "std": 0.5, "n": 3, "diff": 1.4, "gain": 1.4, "lo": -0.2, "hi": 3.0, "p": 0.07, "p_adj": 0.07, "in_family": false,
+     "verdict": "inconclusive", "status": "exploratory"}
+  ]
+}

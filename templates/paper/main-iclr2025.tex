@@ -1,0 +1,45 @@
+% @@NAME@@: manuscript in the ICLR 2025 format. Created by `gs paper init` on @@DATE@@.
+% The style files come unmodified from the official template (gs paper kit --fetch iclr2025).
+\documentclass{article}
+\usepackage{iclr2025_conference,times}
+\input{mode}        % \iclrfinalcopy in final mode; rewritten by `gs paper build --mode`
+\usepackage{amsmath,amssymb,amsthm}
+\input{math_commands.tex}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xspace}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{url}
+
+% ---- paper macros
+\newcommand{\paper}{@@NAME@@\xspace}       % the method's name
+\newcommand{\quoted}[1]{#1}                 % a number quoted from another paper; `gs paper check` audits it apart
+\newcommand{\TODO}[1]{\textcolor{red}{[TODO: #1]}}
+\providecommand{\src}[1]{}                  % PaperAnchor: the recipe key of the number before it
+\providecommand{\val}[2][1]{}               % PaperAnchor: a number filled in from its recipe
+
+\title{@@TITLE@@}
+
+% Authors stay hidden in the submitted version, as long as \iclrfinalcopy is off.
+\author{Anonymous authors\\
+Paper under double-blind review}
+
+\begin{document}
+\maketitle
+\input{sections/0_abstract}
+\input{sections/1_introduction}
+\input{sections/2_related}
+\input{sections/3_method}
+\input{sections/4_experiments}
+\input{sections/5_ablations}
+\input{sections/6_limitations}
+\input{sections/7_conclusion}
+
+\bibliography{references}
+\bibliographystyle{@@BIBSTYLE@@}
+
+\appendix
+\input{sections/A_appendix}
+\end{document}

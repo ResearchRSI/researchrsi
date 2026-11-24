@@ -1,0 +1,2 @@
+{"full": ["breast_cancer", "wine", "digits", "synthetic"], "subset": ["breast_cancer", "synthetic"],
+ "primary_metric": "accuracy_mean", "higher_is_better": true}

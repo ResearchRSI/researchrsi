@@ -1,0 +1,42 @@
+% @@NAME@@: manuscript in a plain article layout (offline fallback, not a venue format). Created by `gs paper init`
+% on @@DATE@@.
+\documentclass[11pt]{article}
+\usepackage{gs-article}
+\input{mode}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xspace}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{url}
+
+% ---- paper macros
+\newcommand{\paper}{@@NAME@@\xspace}
+\newcommand{\quoted}[1]{#1}
+\newcommand{\TODO}[1]{\textcolor{red}{[TODO: #1]}}
+\providecommand{\src}[1]{}
+\providecommand{\val}[2][1]{}
+
+\title{@@TITLE@@}
+\author{Anonymous authors}
+\date{}
+
+\begin{document}
+\maketitle
+\input{sections/0_abstract}
+\input{sections/1_introduction}
+\input{sections/2_related}
+\input{sections/3_method}
+\input{sections/4_experiments}
+\input{sections/5_ablations}
+\input{sections/6_limitations}
+\input{sections/7_conclusion}
+
+\bibliography{references}
+\bibliographystyle{@@BIBSTYLE@@}
+
+\appendix
+\input{sections/A_appendix}
+\end{document}

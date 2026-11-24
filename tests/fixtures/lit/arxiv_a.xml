@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom">
+  <opensearch:totalResults>1</opensearch:totalResults>
+  <entry>
+    <id>http://arxiv.org/abs/2301.00001v1</id>
+    <published>2023-01-02T00:00:00Z</published>
+    <title>Conformal Prediction with Universal Portfolios</title>
+    <summary>We combine online conformal prediction with universal portfolio algorithms.</summary>
+    <author><name>Ada Lovelace</name></author>
+  </entry>
+</feed>

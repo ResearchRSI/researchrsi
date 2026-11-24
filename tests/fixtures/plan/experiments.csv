@@ -1,0 +1,5 @@
+id,kind,claims,question,arms,data,metric,seeds,trials,hours,hours_basis,priority,after
+E1,sanity,,does the pipeline run and overfit,A2,D1,train loss,1,0,0.001,guess,must,
+E2,reproduction,C0,does the baseline reach its number,A2,D1,test/acc,3,4,0.001,guess,must,E1
+E3,main,C1,does the gate help,A1;A2,D1;D2,test/acc,3,4,0.001,guess,must,E2
+E4,ablation,C2,is the gain from the gate,A1;A5;A7,D1,test/acc,3,4,0.001,guess,should,E3

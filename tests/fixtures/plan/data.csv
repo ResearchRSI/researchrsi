@@ -1,0 +1,3 @@
+id,name,setting,version,role,fit,select,test,test_n,access,notes
+D1,toy-a,,v1,main,train,val,test,1000,generated,no overlap by construction
+D2,toy-b,,v1,stress,train,val,test,1000,generated,no overlap by construction

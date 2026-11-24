@@ -1,0 +1,4 @@
+id,kind,claim,metric,direction,arm,against,data,effect,unit,noise,noise_source,rule,if_fails
+C0,reproduction,the baseline reaches its reported accuracy,test/acc,within,A2,,D1,2.0,seeds,0.5,assumed: toy fixture,"within 2.0 of the reported 80.0 supports; outside after 3 seeds: stop and debug",debug the pipeline
+C1,main,the gate improves the baseline,test/acc,higher,A1,A2,D1,3.0,seeds,0.5,assumed: toy fixture,"gain >= 3.0 with the 95% interval above 0 supports; below 1.0 counts against; between is inconclusive",report a negative result
+C2,mechanism,the gain comes from the gate,test/acc,higher,A1,A5,D1,3.0,seeds,0.5,assumed: toy fixture,"A1 above A5 by 3.0 or more supports; under 1.0 counts against; between is inconclusive",claim only the gain

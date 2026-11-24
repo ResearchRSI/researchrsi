@@ -1,0 +1,71 @@
+{
+ "meta": {
+  "count": 1,
+  "next_cursor": null
+ },
+ "results": [
+  {
+   "id": "https://openalex.org/W111",
+   "doi": "https://doi.org/10.1234/cpup.2023",
+   "display_name": "Conformal Prediction with Universal Portfolios",
+   "publication_year": 2023,
+   "publication_date": "2023-07-01",
+   "cited_by_count": 10,
+   "is_retracted": false,
+   "ids": {
+    "openalex": "https://openalex.org/W111",
+    "doi": "https://doi.org/10.1234/cpup.2023"
+   },
+   "primary_location": {
+    "source": {
+     "display_name": "International Conference on Machine Learning"
+    },
+    "landing_page_url": "https://doi.org/10.1234/cpup.2023"
+   },
+   "best_oa_location": null,
+   "locations": [],
+   "authorships": [
+    {
+     "author": {
+      "display_name": "Ada Lovelace"
+     }
+    },
+    {
+     "author": {
+      "display_name": "Alan Turing"
+     }
+    }
+   ],
+   "abstract_inverted_index": {
+    "We": [
+     0
+    ],
+    "combine": [
+     1
+    ],
+    "online": [
+     2
+    ],
+    "conformal": [
+     3
+    ],
+    "prediction": [
+     4
+    ],
+    "with": [
+     5
+    ],
+    "universal": [
+     6
+    ],
+    "portfolio": [
+     7
+    ],
+    "algorithms": [
+     8
+    ]
+   },
+   "type": "article"
+  }
+ ]
+}

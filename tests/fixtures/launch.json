@@ -1,0 +1,24 @@
+{
+  "repo": "..",
+  "cwd": "..",
+  "seeds": [11, 22, 33],
+  "tune_seed": 1000,
+  "devices": 1,
+  "probe": ["{python}", "-c", "print('toy==1.0')"],
+  "require": {"final": ["test/acc"], "tune": []},
+  "select_metric": "select/acc",
+  "select_mode": "max",
+  "search": "random",
+  "search_seed": 0,
+  "spaces": {"A1": {"lr": ["log", 1e-5, 1e-1], "wd": ["choice", 0, 0.01, 0.1]}, "A2": "A1"},
+  "config_from": {"A5": "A1", "A7": "A1"},
+  "commands": [
+    {"arm": "*", "command": ["{python}", "toy.py", "--arm", "{arm}", "--data", "{data}", "--seed", "{seed}",
+                              "--lr", "{cfg.lr}", "--wd", "{cfg.wd}", "--phase", "{phase}", "--out", "{run_dir}"]},
+    {"experiment": "E1", "command": ["{python}", "toy.py", "--arm", "{arm}", "--data", "{data}", "--seed", "{seed}",
+                                     "--out", "{run_dir}"]},
+    {"arm": "A7", "command": ["{python}", "toy.py", "--arm", "{arm}", "--data", "{data}", "--seed", "{seed}",
+                              "--lr", "{cfg.lr}", "--out", "{run_dir}", "--upstream", "{upstream_dir}"]}
+  ],
+  "data": {"D1": {"path": "../toy.py"}, "D2": {"path": "../toy.py"}}
+}

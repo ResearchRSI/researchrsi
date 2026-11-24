@@ -1,0 +1,30 @@
+{
+ "paperId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+ "title": "Conformal Prediction with Universal Portfolios",
+ "year": 2023,
+ "authors": [
+  {
+   "name": "Ada Lovelace"
+  },
+  {
+   "name": "Alan Turing"
+  }
+ ],
+ "venue": "ICML",
+ "publicationVenue": {
+  "name": "International Conference on Machine Learning"
+ },
+ "journal": null,
+ "publicationTypes": [
+  "Conference"
+ ],
+ "publicationDate": "2023-01-02",
+ "externalIds": {
+  "DOI": "10.1234/cpup.2023",
+  "ArXiv": "2301.00001"
+ },
+ "citationCount": 12,
+ "abstract": "We combine online conformal prediction with universal portfolio algorithms to keep coverage under distribution shift without a learning rate.",
+ "url": "https://www.semanticscholar.org/paper/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+ "openAccessPdf": null
+}

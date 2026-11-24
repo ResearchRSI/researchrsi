@@ -1,0 +1,20 @@
+{
+  "alpha": 0.05,
+  "family": ["C1"],
+  "decimals": 1,
+  "labels": {"test/acc": "Test accuracy (%)"},
+  "claims": [
+    {"id": "C0", "kind": "reproduction", "experiment": "E2", "metric": "test/acc", "arm": "A2", "against": "", "data": ["D1"],
+     "design": "one-sample", "test": "none", "interval": "t", "level": 0.95, "direction": "within", "reported": 80.0,
+     "reported_runs": null, "supports": "abs(diff) <= 2.0", "against_rule": "abs(diff) > 2.0", "failures": null,
+     "rule_text": "within 2.0 of the reported 80.0 supports"},
+    {"id": "C1", "kind": "main", "experiment": "E3", "metric": "test/acc", "arm": "A1", "against": "A2", "data": ["D1"],
+     "design": "two-sample", "test": "welch", "interval": "t", "level": 0.95, "direction": "higher",
+     "supports": "gain >= 3.0 and lo > 0", "against_rule": "hi < 1.0", "failures": null,
+     "rule_text": "gain >= 3.0 with the 95% interval above 0 supports; below 1.0 counts against"},
+    {"id": "C2", "kind": "mechanism", "experiment": "E4", "metric": "test/acc", "arm": "A1", "against": "A5", "data": ["D1"],
+     "design": "two-sample", "test": "welch", "interval": "t", "level": 0.95, "direction": "higher",
+     "supports": "gain >= 3.0 and lo > 0", "against_rule": "hi < 1.0", "failures": null,
+     "rule_text": "A1 above A5 by 3.0 or more supports; under 1.0 counts against"}
+  ]
+}

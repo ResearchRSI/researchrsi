@@ -1,0 +1,38 @@
+{
+  "name": "gated-scientist",
+  "version": "0.1.0",
+  "description": "A research loop for Claude Code that seals the test set before the agent acts and recomputes the rest: a stage machine with gates, budgets and evidence files, enforced by hooks.",
+  "keywords": [
+    "research",
+    "machine-learning",
+    "agents",
+    "evaluation",
+    "reproducibility"
+  ],
+  "userConfig": {
+    "mode": {
+      "type": "string",
+      "title": "Enforcement mode",
+      "description": "feedback: tell the agent about a broken rule after the action and never block (default). gate: deny the action before it happens, revert shell writes to evidence files, and block Stop while the loop is unfinished. log: only record. off: do nothing.",
+      "options": [
+        "off",
+        "log",
+        "feedback",
+        "gate"
+      ],
+      "default": "feedback"
+    },
+    "max_stop_blocks": {
+      "type": "number",
+      "title": "Stop blocks (gate mode)",
+      "description": "How many times the gate may keep a session from ending before the loop reaches done or is stopped with a reason.",
+      "default": 3,
+      "min": 0,
+      "max": 20
+    }
+  },
+  "author": {
+    "name": "The gated-scientist authors"
+  },
+  "license": "MIT"
+}

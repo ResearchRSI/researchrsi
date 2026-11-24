@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom">
+  <opensearch:totalResults>2</opensearch:totalResults>
+  <entry>
+    <id>http://arxiv.org/abs/2205.12345v2</id>
+    <published>2022-05-20T00:00:00Z</published>
+    <title>Online Conformal Inference under Distribution Shift</title>
+    <summary>Adaptive conformal inference keeps long-run coverage when the data distribution shifts.</summary>
+    <author><name>Grace Hopper</name></author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2310.11111v1</id>
+    <published>2023-10-02T00:00:00Z</published>
+    <title>Portfolio Theory for Prediction Sets</title>
+    <summary>We study how sets of predictions can be allocated like a portfolio of assets.</summary>
+    <author><name>Edsger Dijkstra</name></author>
+  </entry>
+</feed>

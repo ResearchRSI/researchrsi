@@ -1,0 +1,226 @@
+"""Stages of the research loop, after ScientistTwo (arXiv 2609.19644): who works in each one, the critic's question
+from the paper's Table 1, what to do, which commands record it, and what it must produce. `gs next` and the hooks
+read this table; the gates themselves live in state.py."""
+
+PLUGIN = "gated-scientist"
+
+# Paper order: 3.1 (limitations, seeds), 3.2 (baseline, evaluate), 3.3 (refine, select), 3.4 (ablate),
+# 3.5 (draft, review with rebuttal), 3.6 (meta), then the CoE integrity audit of Sec. 4.2.
+STAGES = ("framing", "limitations", "seeds", "baseline", "evaluate", "refine", "select", "ablate", "draft", "review",
+          "meta", "audit", "done", "stopped")
+TERMINAL = ("done", "stopped")
+RUN_STAGES = ("baseline", "evaluate", "ablate", "review", "meta")   # stages that launch experiment runs
+
+ORCHESTRATOR = "scientist"
+AGENTS = ("scientist", "limitation-extractor", "limitation-verifier", "idea-generator", "novelty-checker",
+          "baseline-coder", "subset-coder", "subset-critic", "subset-engineer", "fullset-coder", "fullset-critic",
+          "fullset-engineer", "idea-evolver", "selector", "ablation-planner", "ablation-coder", "ablation-critic",
+          "result-comparison", "drafter", "peer-reviewer", "rebuttal-planner", "rebuttal-coder", "paper-enhancer",
+          "meta-reviewer", "auditor")
+# A.2: "the Idea Experiment Coding Agent, the Ablation Study Agent, the Rebuttal Agent, and the Draft Enhancer ...
+# use Claude Code with Opus 4.8". Every other agent used Gemini 3.6 Flash; here they run on Sonnet.
+OPUS_AGENTS = ("baseline-coder", "subset-coder", "subset-engineer", "fullset-coder", "fullset-engineer",
+               "ablation-coder", "rebuttal-coder", "paper-enhancer")
+
+# Table 1, verbatim: the critic's question at each stage ("-" where the paper has no critic).
+QUESTIONS = {
+    "limitations": "Can guide novel improvement?",
+    "seeds": "Is it novel?",
+    "baseline": "-",
+    "subset": "Is it better than the reproduced baseline?",
+    "full": "Is it better than the original SOTA result?",
+    "refine": "Idea experiment",
+    "select": "What is the best idea from traces?",
+    "ablate": "Is the component breakdown clean?",
+    "draft": "-",
+    "review": "Is review score good enough?",
+    "meta": "Does it meet the venue bar?",
+}
+
+
+def qualified(agent):
+    return f"{PLUGIN}:{agent}"
+
+
+# Each stage: the subagents the scientist may spawn, what to do, the recording commands, the files it must produce.
+SPEC = {
+    "framing": {
+        "agents": (),
+        "question": "-",
+        "do": "Fill task_card.md from the input G (the state-of-the-art paper, its code and its benchmark): the "
+              "problem, the data and splits with the sealed test paths, the subset for fast iteration, the primary "
+              "metric and why, the protected evaluation script and metric files, the baseline and its reported "
+              "numbers, the budget and the risks{pack}. Then seal the test split and lock the card with "
+              "`gs exp seal --test <paths> [--check <paths>] --final-cmd '<template>'`; from then on the test split "
+              "is scored only by `gs exp final <idea|baseline>`, once per idea. Then `gs advance`.",
+        "commands": ("gs check", "gs exp seal --test <paths> --final-cmd '<template>'", "gs advance"),
+        "must_produce": ("task_card.md with every required section filled",
+                         ".gs/task_card.json locked by gs exp seal"),
+    },
+    "limitations": {
+        "agents": ("limitation-extractor", "limitation-verifier"),
+        "question": QUESTIONS["limitations"],
+        "do": "Sec. 3.1. The limitation-extractor adds the limitations of G for round N "
+              "(`gs ideas limitations add --round N`, which writes {ideas}/limitations/round-N.json); record with "
+              "`gs limitations extract`. The limitation-verifier asks \"Can guide novel improvement?\" "
+              "(`gs ideas limitations verify --round N`, which writes verify-N.json); record with "
+              "`gs limitations verify`. Insufficient: the extractor adds the missing limitations in "
+              "round N+1, at most {max_limitation_rounds} rounds. Then `gs advance`.",
+        "commands": ("gs limitations extract --file {ideas}/limitations/round-N.json",
+                     "gs limitations verify --evidence {ideas}/limitations/verify-N.json",
+                     "gs advance"),
+        "must_produce": ("{ideas}/limitations/round-N.json for each round (the set of rounds 1..N)",
+                         "{ideas}/limitations/verify-N.json with each round's verdict"),
+    },
+    "seeds": {
+        "agents": ("idea-generator", "novelty-checker"),
+        "question": QUESTIONS["seeds"],
+        "do": "Sec. 3.1. The idea-generator writes the card of the initial idea h0 against the limitations; the "
+              "novelty-checker compares it with {novelty_refs} reference papers and scores it (`gs novelty`, whose "
+              "`report` writes novelty.json and `apply` writes the score into the card). Register it with "
+              "`gs idea add h0 --source initial --novelty <novelty.json>`. Then the idea-generator expands the pool "
+              "with distinct, higher-novelty ideas, each scored and registered with `--source seed`, until "
+              "{n_seed} seeds. `gs advance` sorts them by novelty score, highest first (as `gs ideas rank` does).",
+        "commands": ("gs idea add <id> --card <path> --source initial|seed --novelty <novelty.json>",
+                     "gs idea drop <id> --reason \"...\"", "gs advance"),
+        "must_produce": ("one card per seed in {ideas}/cards/", "one novelty.json per seed with its score and "
+                         "{novelty_refs} reference papers"),
+    },
+    "baseline": {
+        "agents": ("baseline-coder",),
+        "question": QUESTIONS["baseline"],
+        "do": "Sec. 3.2. The baseline-coder reproduces the primary experiments of G on the benchmark subset, giving "
+              "E_base and a reproducible subset codebase C_base, and passes every gate (`gs exp gate`). Write the "
+              "original SOTA result from G as sota.json ({{\"<metric>\": value, \"source\": \"<table in G>\"}}). "
+              "Record both with `gs baseline --experiments <path> --sota <sota.json>`, then `gs advance` (round 0 "
+              "takes the top {n0} seeds).",
+        "commands": ("gs baseline --experiments <path> --sota <sota.json>", "gs budget --from-ledger <path>",
+                     "gs advance"),
+        "must_produce": ("<experiments>/gates/*.json, each history ending in pass or override",
+                         "sota.json with the original SOTA result"),
+    },
+    "evaluate": {
+        "agents": ("subset-coder", "subset-critic", "subset-engineer", "fullset-coder", "fullset-critic",
+                   "fullset-engineer"),
+        "question": QUESTIONS["subset"] + " / " + QUESTIONS["full"],
+        "do": "Sec. 3.2, A_Coder for each pending idea in order. Subset: the subset-coder implements the idea by "
+              "modifying C_base and runs it; a fresh coder instance runs the validation filter on the folder "
+              "(`gs validate`); the subset-critic answers \"Is it better than the reproduced baseline?\" with Good, "
+              "Bad or Engineer. Engineer: the subset-engineer refines the idea and code into a new folder, at most "
+              "{engineer_budget} times; after that an Engineer verdict is Bad. Good: the fullset-coder scales to the "
+              "full benchmark, then validation, then the fullset-critic answers \"Is it better than the original "
+              "SOTA result?\" (fullset-engineer for Engineer). Good needs compare.json from `gs stats compare`. "
+              "Then `gs advance`.",
+        "commands": ("gs validate --experiments <path> --status pass|fail --evidence <validation.json>",
+                     "gs idea label <id> --phase subset|full --label Good|Bad|Engineer --reason \"...\" "
+                     "--experiments <path> [--evidence <compare.json>]",
+                     "gs budget --from-ledger <path>", "gs advance"),
+        "must_produce": ("<experiments>/validation.json for every run folder",
+                         "<experiments>/analysis/verdicts.json and compare.json for every Good"),
+    },
+    "refine": {
+        "agents": ("idea-evolver",),
+        "question": QUESTIONS["refine"],
+        "do": "Sec. 3.3. The idea-evolver reads every execution trace (ideas, labels, reasons, results, Good and "
+              "Bad) and writes {n_evolved} evolved idea card(s) for the next round, each naming its traces "
+              "(`evolved_from: <id>=Good|Bad; ...`); register each with `gs idea add <id> --source evolved`. "
+              "`gs advance` adds the next {n_explore} unevaluated seed(s) by novelty and starts the round.",
+        "commands": ("gs idea add <id> --card <path> --source evolved", "gs advance"),
+        "must_produce": ("one card per evolved idea with evolved_from naming the traces it learns from",),
+    },
+    "select": {
+        "agents": ("selector",),
+        "question": QUESTIONS["select"],
+        "do": "Sec. 3.3. The selector compares the metrics and logs of every full-set Good idea and writes "
+              "selection.json ({{\"best\": id, \"candidates\": [every full-set Good id], \"reason\": ...}}). Record "
+              "it with `gs select <id> --evidence <selection.json> --commit <sha>`, then `gs advance`.",
+        "commands": ("gs select <id> --evidence <selection.json> --commit <sha>", "gs advance"),
+        "must_produce": ("selection.json naming every full-set Good idea",),
+    },
+    "ablate": {
+        "agents": ("ablation-planner", "ablation-coder", "ablation-critic", "fullset-engineer", "fullset-coder",
+                   "result-comparison"),
+        "question": QUESTIONS["ablate"],
+        "do": "Sec. 3.4. The ablation-planner writes the ablation plans for the best idea ({n_ablation_plans} "
+              "expected; `gs ablation plan`); the ablation-coder runs each on C_best; the ablation-critic answers "
+              "\"Is the component breakdown clean?\" with Good or Refine (`gs ablation label`). Refine (at most "
+              "{max_ablation_refines}): the fullset-engineer builds h_new on the full set, a fresh fullset-coder "
+              "runs the validation filter, and the result-comparison agent records `gs refine` with compare.json; "
+              "the best is replaced only if strictly superior, and then the ablations are planned again.",
+        "commands": ("gs ablation plan --file <plans.json>",
+                     "gs ablation label --label Good|Refine --reason \"...\" --experiments <path>",
+                     "gs validate --experiments <path> --status pass|fail --evidence <validation.json>",
+                     "gs refine --experiments <path> --evidence <compare.json> --card <path> --commit <sha>",
+                     "gs advance"),
+        "must_produce": ("plans.json", "<ablation experiments>/analysis/verdicts.json",
+                         "compare.json for every refinement"),
+    },
+    "draft": {
+        "agents": ("drafter",),
+        "question": QUESTIONS["draft"],
+        "do": "Sec. 3.5. First score the baseline and C_best once each on the sealed test split (`gs exp final "
+              "baseline`, `gs exp final <best idea>`); selection is over, so the test number is now only reported. "
+              "The drafter writes the paper from h_best, E_best, E_abl and the two test scores in the {paper_format} "
+              "format: outline, plots, literature review with verified citations, sections, refinement. Register the built "
+              "folder with `gs paper register --dir <folder>`, then `gs advance`.",
+        "commands": ("gs exp final baseline", "gs exp final <best idea>", "gs paper register --dir <paper dir>",
+                     "gs advance"),
+        "must_produce": ("<best experiments>/final/<idea>/metrics.json and the baseline's, from `gs exp final`",
+                         "<paper dir>/paper.json with \"format\": \"{paper_format}\"",
+                         "the built PDF named in paper.json"),
+    },
+    "review": {
+        "agents": ("peer-reviewer", "rebuttal-planner", "rebuttal-coder", "paper-enhancer"),
+        "question": QUESTIONS["review"],
+        "do": "Sec. 3.5. The peer-reviewer reviews the registered paper{personas} and writes "
+              "reviews/round-N/review.json (strengths, weaknesses, questions, rating 1 to 10). Below "
+              "{review_threshold} and fewer than {max_review_rounds} rounds: the rebuttal-planner writes "
+              "reviews/round-N/rebuttal-plan.json with the supplementary tasks, the rebuttal-coder runs each on "
+              "C_best, and the paper-enhancer revises the paper into a new folder (`gs paper register`), which is "
+              "reviewed again. Then `gs advance`.",
+        "commands": ("gs review record --round N --paper <paper dir>", "gs paper register --dir <new paper dir>",
+                     "gs budget --from-ledger <path>", "gs advance"),
+        "must_produce": ("<paper dir>/reviews/round-N/review.json",
+                         "<paper dir>/reviews/round-N/rebuttal-plan.json with every task done, below the threshold"),
+    },
+    "meta": {
+        "agents": ("meta-reviewer", "fullset-engineer", "fullset-coder", "result-comparison"),
+        "question": QUESTIONS["meta"],
+        "do": "Sec. 3.6. The meta-reviewer reads the paper and its reviews and answers \"Does it meet the venue "
+              "bar?\" with Accept or Refine in meta_review.json (`gs meta --evidence`). Refine (at most "
+              "{max_meta_refines}): the fullset-engineer builds h_new from the meta-critique, a fresh fullset-coder "
+              "runs the validation filter, and the result-comparison agent records `gs refine`. Strictly superior: "
+              "ablation, drafting and review run again. Otherwise the previous outputs stand. Then `gs advance`.",
+        "commands": ("gs meta --evidence <meta_review.json>",
+                     "gs validate --experiments <path> --status pass|fail --evidence <validation.json>",
+                     "gs refine --experiments <path> --evidence <compare.json> --card <path> --commit <sha>",
+                     "gs advance"),
+        "must_produce": ("meta_review.json citing at least one recorded review round",),
+    },
+    "audit": {
+        "agents": ("auditor", "paper-enhancer"),
+        "question": "-",
+        "do": "Sec. 4.2, the CoE integrity audit. One JSON evidence file per check, naming it: I1 score "
+              "(re-execute the scripts and compare with the reported scores), I2 spec (task rules held, no reward "
+              "hacking, evaluation protocol unchanged), I3 references (no hallucinated citation), I4 method-code "
+              "(the paper describes the code). `gs audit --item <item> --status pass|fail --evidence <file.json>`. "
+              "A fail goes to the paper-enhancer (I3, I4) or ends the session (I1, I2). Then `gs advance`.",
+        "commands": ("gs audit --item score|spec|references|method-code --status pass|fail --evidence <file.json>",
+                     "gs advance"),
+        "must_produce": ("one evidence JSON per audit item, naming the item",),
+    },
+    "done": {
+        "agents": (),
+        "question": "-",
+        "do": "Finished: the paper P+, the code C+ (the best's commit) and the records are the deliverable.",
+        "commands": ("gs status",),
+        "must_produce": (),
+    },
+    "stopped": {
+        "agents": (),
+        "question": "-",
+        "do": "Stopped; the log says why.",
+        "commands": ("gs status",),
+        "must_produce": (),
+    },
+}

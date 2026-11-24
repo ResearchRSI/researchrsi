@@ -1,0 +1,12 @@
+{
+  "description": "Medical imaging venues that `gs cite` adds to its built-in list when this pack is active.",
+  "venues": {
+    "MICCAI": "\\bmiccai\\b|medical image computing and computer.assisted",
+    "TMI": "\\btmi\\b|transactions on medical imaging",
+    "MedIA": "medical image analysis",
+    "ISBI": "\\bisbi\\b|international symposium on biomedical imaging",
+    "MIDL": "\\bmidl\\b|medical imaging with deep learning"
+  },
+  "journals": ["TMI", "MedIA"],
+  "booktitles": {}
+}

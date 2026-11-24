@@ -1,0 +1,11 @@
+{
+  "description": "gated-scientist integrity hooks: sealed test split, script-written evidence, protected evaluation protocol, and the research loop's Stop check. Active only where .gs/task_card.json exists.",
+  "hooks": {
+    "SessionStart": [{"hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/gs/hooks/dispatch.py\" start", "timeout": 300}]}],
+    "PreToolUse": [{"matcher": "Read|Grep|Glob|Edit|MultiEdit|Write|NotebookEdit|Bash",
+      "hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/gs/hooks/dispatch.py\" pre", "timeout": 900}]}],
+    "PostToolUse": [{"matcher": "Edit|MultiEdit|Write|NotebookEdit|Bash",
+      "hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/gs/hooks/dispatch.py\" post", "timeout": 900}]}],
+    "Stop": [{"hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/gs/hooks/dispatch.py\" stop", "timeout": 900}]}]
+  }
+}
