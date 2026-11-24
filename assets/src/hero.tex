@@ -1,0 +1,166 @@
+% README hero: the four ScientistAI teams from a state-of-the-art paper to a reviewed paper, joined by the record
+% that gs keeps. Build: bin/gs fig tikz assets/src/hero.tex --out assets --dpi <about 2400 px wide>.
+\documentclass[tikz,border=6pt]{standalone}
+\input{preamble}
+\input{icons}
+
+% Larger type than a paper figure: the hero is shown at about 1000 px wide on GitHub.
+\renewcommand{\gslabelfont}{\fontsize{9.6}{11.6}\selectfont}
+\renewcommand{\gsnotefont}{\fontsize{8.8}{10.4}\selectfont}
+\renewcommand{\gstitlefont}{\fontsize{10.4}{12.4}\selectfont\gsdisplay}
+\renewcommand{\gsnumfont}{\fontsize{8.6}{9}\selectfont\bfseries}
+
+\tikzset{
+  every node/.style={font=\gslabelfont, text=gsink},
+  hero step/.style={gs step, minimum size=5.4mm},
+  % one agent (or a small group of agents) as a card with a team-colored edge and a colored stripe on the left
+  hero agent/.style={rounded corners=2.5pt, fill=white, draw=#1, line width=0.7pt, align=center,
+                     text width=4.12cm, inner xsep=4pt, inner ysep=2.6pt, minimum height=6.4mm,
+                     execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000},
+                     font=\gslabelfont, text=gsink},
+  hero sub/.style={font=\gsnotefont, text=gsmuted},
+  hero arrow/.style={gs arrow ours, line width=1.7pt},
+  hero io/.style={gs note, align=center, anchor=north, font=\gslabelfont, text=gsinksoft},
+}
+% \heroagent{name}{color}{anchor point}{text}: a card hanging below the point
+\newcommand{\heroagent}[4]{\node[hero agent=#2, anchor=north] (#1) at #3 {#4};}
+
+% ---- icons drawn for this figure, in the same line weight as icons.tex
+\tikzset{
+  % a code card: a window with a title bar and angle brackets
+  pics/hero code/.style={code={
+    \draw[gs icon line, fill=white, rounded corners=1.5pt] (-0.40,-0.32) rectangle (0.40,0.32);
+    \fill[gsicfill, rounded corners=1.5pt] (-0.39,0.20) rectangle (0.39,0.31);
+    \draw[gs icon line] (-0.40,0.19) -- (0.40,0.19);
+    \foreach \x in {-0.32,-0.24,-0.16} {\fill[gsic] (\x,0.255) circle (0.025);}
+    \draw[gsic, line width=1.0pt, line cap=round, line join=round] (-0.10,0.08) -- (-0.22,-0.05) -- (-0.10,-0.18);
+    \draw[gsic, line width=1.0pt, line cap=round, line join=round] (0.10,0.08) -- (0.22,-0.05) -- (0.10,-0.18);
+    \draw[gsic!70!white, line width=0.9pt, line cap=round] (0.04,0.10) -- (-0.04,-0.20);
+  }},
+  % a ladder: two rails, rungs, and a marker climbing it
+  pics/hero ladder/.style={code={
+    \draw[gs icon line, line width=1.0pt] (-0.18,-0.40) -- (-0.18,0.40) (0.18,-0.40) -- (0.18,0.40);
+    \foreach \y in {-0.27,-0.09,0.09,0.27} {\draw[gs icon line] (-0.18,\y) -- (0.18,\y);}
+    \fill[gsic] (0,0.18) circle (0.06);
+    \draw[gsic, line width=0.8pt, -{Stealth[length=1.2mm, width=1.2mm]}] (0.30,-0.22) -- (0.30,0.30);
+  }},
+  % a figure sheet: a page holding a small plot
+  pics/hero figure/.style={code={
+    \draw[gs icon line, fill=white, rounded corners=1.5pt] (-0.40,-0.32) rectangle (0.40,0.32);
+    \draw[gsic, line width=0.6pt] (-0.28,-0.20) -- (0.30,-0.20) (-0.28,-0.20) -- (-0.28,0.22);
+    \draw[gsic, line width=1.0pt, line cap=round, line join=round] (-0.22,-0.10) -- (-0.06,0.04) -- (0.06,-0.03) -- (0.24,0.17);
+    \fill[gsicfill] (-0.20,-0.18) rectangle (0.26,-0.14);
+  }},
+}
+
+\begin{document}
+\begin{tikzpicture}[x=1cm, y=1cm]
+  % ---- geometry: input column, four team panels, output column
+  \def\top{8.2}\def\bot{1.3}
+  \def\pw{4.75}\def\gap{0.62}
+  \def\iow{2.3}
+  \pgfmathsetmacro\xa{\iow+\gap}            % panel 1 left
+  \pgfmathsetmacro\xb{\xa+\pw+\gap}         % panel 2 left
+  \pgfmathsetmacro\xc{\xb+\pw+\gap}         % panel 3 left
+  \pgfmathsetmacro\xd{\xc+\pw+\gap}         % panel 4 left
+  \pgfmathsetmacro\xo{\xd+\pw+\gap}         % output left
+  \pgfmathsetmacro\xend{\xo+\iow}
+  \pgfmathsetmacro\ph{\top-\bot}
+  \def\hy{7.72}     % header line
+  \def\iy{6.82}     % icon row
+  \def\ty{6.08}     % top of the first agent card
+  \def\my{4.6}      % height of the flow arrows
+
+  % ---- input
+  \draw[gs panel plain] (0,\bot) rectangle (\iow,\top);
+  \node[gs title, anchor=base west] at (0.24,\hy-0.13) {\gstitle{Input}};
+  \pic[gs icon=gsinksoft, scale=0.95] at (\iow/2,6.55) {gs document};
+  \node[hero io] at (\iow/2,5.98) {SOTA paper};
+  \pic[gs icon=gsinksoft, scale=0.95] at (\iow/2,4.70) {hero code};
+  \node[hero io] at (\iow/2,4.22) {Code};
+  \pic[gs icon=gsinksoft, scale=0.95] at (\iow/2,2.95) {gs dataset};
+  \node[hero io] at (\iow/2,2.47) {Benchmark};
+
+  % ---- 1. read the field (navy)
+  \draw[gs panel] (\xa,\bot) rectangle ++(\pw,\ph);
+  \node[hero step] at (\xa+0.42,\hy) {1};
+  \node[gs title, anchor=base west] at (\xa+0.78,\hy-0.13) {\gstitle{Read the field}};
+  \pic[gs icon=gsnavy, scale=0.9] at (\xa+\pw/2-1.05,\iy) {gs document};
+  \pic[gs icon=gsnavy, scale=0.9] at (\xa+\pw/2,\iy) {gs magnifier};
+  \pic[gs icon=gsnavy, scale=0.9] at (\xa+\pw/2+1.05,\iy) {gs checklist};
+  \heroagent{a1}{gsnavy}{(\xa+\pw/2,\ty)}{Limitation extractor}
+  \heroagent{a2}{gsnavy}{($(a1.south)+(0,-0.16)$)}{Limitation verifier}
+  \heroagent{a3}{gsnavy}{($(a2.south)+(0,-0.16)$)}{Literature and\\novelty checker}
+
+  % ---- 2. argue the ideas (brass); the versus motif and the ladder in the icon row
+  \draw[gs panel] (\xb,\bot) rectangle ++(\pw,\ph);
+  \node[hero step] at (\xb+0.42,\hy) {2};
+  \node[gs title, anchor=base west] at (\xb+0.78,\hy-0.13) {\gstitle{Argue the ideas}};
+  \pic[gs icon=gsbrass, scale=0.82] at (\xb+\pw/2-1.25,\iy) {gs agent};
+  \node[text=gsbrasstext] at (\xb+\pw/2-0.62,\iy-0.06) {vs};
+  \pic[gs icon=gsinksoft, scale=0.82] at (\xb+\pw/2,\iy) {gs agent};
+  \pic[gs icon=gsbrass, scale=0.9] at (\xb+\pw/2+1.15,\iy) {hero ladder};
+  \heroagent{b1}{gsbrass}{(\xb+\pw/2,\ty)}{Stance proposers\\{\gsnotefont\color{gsmuted}theorist, empiricist,\\[-1pt]domain expert,\\[-1pt]contrarian, cross-field}}
+  \heroagent{b2}{gsbrass}{($(b1.south)+(0,-0.16)$)}{Advocate vs skeptic}
+  \heroagent{b3}{gsbrass}{($(b2.south)+(0,-0.16)$)}{Referee}
+  \heroagent{b4}{gsbrass}{($(b3.south)+(0,-0.16)$)}{Elo ladder}
+
+  % ---- 3. test hypotheses (hunter)
+  \draw[gs panel] (\xc,\bot) rectangle ++(\pw,\ph);
+  \node[hero step] at (\xc+0.42,\hy) {3};
+  \node[gs title, anchor=base west] at (\xc+0.78,\hy-0.13) {\gstitle{Test hypotheses}};
+  \pic[gs icon=gshunter, scale=0.9] at (\xc+\pw/2-1.05,\iy) {gs flask};
+  \pic[gs icon=gshunter, scale=0.9] at (\xc+\pw/2,\iy) {hero code};
+  \pic[gs icon=gshunter, scale=0.9] at (\xc+\pw/2+1.05,\iy) {gs chart};
+  \heroagent{c1}{gshunter}{(\xc+\pw/2,\ty)}{Experiment designer}
+  \heroagent{c2}{gshunter}{($(c1.south)+(0,-0.16)$)}{Coders\\{\gsnotefont\color{gsmuted}subset, then full set}}
+  \heroagent{c3}{gshunter}{($(c2.south)+(0,-0.16)$)}{Critics\\{\gsnotefont\color{gsmuted}good, bad, engineer}}
+  \heroagent{c4}{gshunter}{($(c3.south)+(0,-0.16)$)}{Analyst, diagnostician}
+  \heroagent{c5}{gshunter}{($(c4.south)+(0,-0.16)$)}{Idea evolver}
+
+  % ---- 4. write and defend (oxblood)
+  \draw[gs panel] (\xd,\bot) rectangle ++(\pw,\ph);
+  \node[hero step] at (\xd+0.42,\hy) {4};
+  \node[gs title, anchor=base west] at (\xd+0.78,\hy-0.13) {\gstitle{Write and defend}};
+  \pic[gs icon=gsoxblood, scale=0.9] at (\xd+\pw/2-1.05,\iy) {hero figure};
+  \pic[gs icon=gsoxblood, scale=0.9] at (\xd+\pw/2,\iy) {gs document};
+  \pic[gs icon=gsoxblood, scale=0.9] at (\xd+\pw/2+1.05,\iy) {gs scale};
+  \heroagent{d1}{gsoxblood}{(\xd+\pw/2,\ty)}{Figure team\\{\gsnotefont\color{gsmuted}planner, diagrammer,\\[-1pt]plotter, visual critic}}
+  \heroagent{d2}{gsoxblood}{($(d1.south)+(0,-0.16)$)}{Drafter}
+  \heroagent{d3}{gsoxblood}{($(d2.south)+(0,-0.16)$)}{Peer reviewer}
+  \heroagent{d4}{gsoxblood}{($(d3.south)+(0,-0.16)$)}{Rebuttal, meta-review}
+  \heroagent{d5}{gsoxblood}{($(d4.south)+(0,-0.16)$)}{Integrity audit}
+
+  % ---- output (ours)
+  \draw[gs panel ours] (\xo,\bot) rectangle (\xend,\top);
+  \node[gs title, anchor=base west] at (\xo+0.24,\hy-0.13) {\gstitle{Output}};
+  \pic[gs icon=gsours, scale=0.95] at (\xo+\iow/2,6.55) {gs document};
+  \node[hero io, text=gsours] at (\xo+\iow/2,5.98) {Paper};
+  \pic[gs icon=gsours, scale=0.95] at (\xo+\iow/2,4.70) {hero code};
+  \node[hero io, text=gsours] at (\xo+\iow/2,4.22) {Code};
+  \pic[gs icon=gsours, scale=0.95] at (\xo+\iow/2,2.95) {gs checklist};
+  \node[hero io, text=gsours] at (\xo+\iow/2,2.47) {Full log};
+
+  % ---- forward flow, straight in the gaps
+  \foreach \x in {\iow,\xa+\pw,\xb+\pw,\xc+\pw,\xd+\pw} {
+    \draw[hero arrow] (\x+0.06,\my) -- (\x+\gap-0.06,\my);
+  }
+
+  % ---- loop back from testing to the debate, along the bottom
+  \def\ly{0.78}
+  \draw[hero arrow, rounded corners=6pt] (\xc+1.5,\bot-0.04) -- (\xc+1.5,\ly) -- (\xb+\pw-1.5,\ly) -- (\xb+\pw-1.5,\bot-0.04);
+  \node[fill=white, inner xsep=4pt, inner ysep=1pt, text=gsours] at (\xc-\gap/2,\ly) {next round};
+
+  % ---- the record band
+  \def\by{-0.2}
+  \draw[gs panel ours, rounded corners=4pt] (0,\by-0.42) rectangle (\xend,\by+0.42);
+  \pgfmathsetmacro\bw{\xend/3}
+  \pic[gs icon=gsours, scale=0.62] at (0.55,\by) {gs document};
+  \node[anchor=base west, text=gsoursdark] at (0.9,\by-0.11) {Every hand-off is recorded by gs};
+  \pic[gs icon=gsours, scale=0.62] at (\bw+0.55,\by) {gs lock};
+  \node[anchor=base west, text=gsoursdark] at (\bw+0.9,\by-0.11) {The test split stays sealed};
+  \pic[gs icon=gsours, scale=0.62] at (2*\bw+0.55,\by) {gs monitor};
+  \node[anchor=base west, text=gsoursdark] at (2*\bw+0.9,\by-0.11) {A live dashboard shows the team at work};
+  \draw[gsoursedge, line width=0.5pt] (\bw,\by-0.25) -- (\bw,\by+0.25) (2*\bw,\by-0.25) -- (2*\bw,\by+0.25);
+\end{tikzpicture}
+\end{document}
