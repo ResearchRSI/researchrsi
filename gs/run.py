@@ -164,9 +164,16 @@ def reset_time(text, now=None):
 
 # ---------------------------------------------------------------- one session
 
+# An unattended session cannot answer approval prompts, so the tools the loop needs are pre-approved. The sealed
+# test split, the protected protocol and the script-written evidence stay enforced by the plugin's PreToolUse hooks.
+ALLOWED_TOOLS = "Bash Read Write Edit MultiEdit Grep Glob Agent Task Skill WebSearch WebFetch TodoWrite"
+
+
 def build_command(a):
     cmd = [a.claude, "-p", "--model", a.model, "--agent", AGENT, "--plugin-dir", PLUGIN_ROOT,
            "--output-format", "stream-json", "--verbose", "--permission-mode", a.permission_mode]
+    if a.allowed_tools:
+        cmd += ["--allowedTools", a.allowed_tools]
     if a.max_turns:
         cmd += ["--max-turns", str(a.max_turns)]
     for x in a.claude_arg or []:
@@ -177,6 +184,8 @@ def build_command(a):
 def session_env():
     env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
     env["CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS"] = "0"
+    bindir = os.path.join(PLUGIN_ROOT, "bin")   # agents call `gs`; put this plugin's launcher first on PATH
+    env["PATH"] = bindir + os.pathsep + env.get("PATH", "")
     return env
 
 
@@ -386,6 +395,9 @@ def add_parsers(sub):
     p.add_argument("--prompt-file", help="first session's prompt (default: a generic start prompt)")
     p.add_argument("--prompt-extra", help="text appended to every session's prompt")
     p.add_argument("--permission-mode", default="acceptEdits")
+    p.add_argument("--allowed-tools", default=ALLOWED_TOOLS,
+                   help="tools the unattended session may use without approval (the plugin's hooks still guard "
+                        "every call); empty string to pass none")
     p.add_argument("--max-turns", type=int, default=None)
     p.add_argument("--claude", default=os.environ.get("GS_CLAUDE", "claude"), help="the claude executable")
     p.add_argument("--claude-arg", action="append", help="extra argument for claude (repeatable)")
