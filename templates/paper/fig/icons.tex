@@ -1,0 +1,144 @@
+% Shared flat icon set for every diagram of a paper. Load after preamble.tex. Each icon is a pic about 1 cm wide,
+% centered on its position; `scale` resizes it and `gs icon=<color>` recolors it (default: ink).
+%
+%   \pic[scale=0.9, gs icon=gsnavy] at (0,0) {gs dataset};
+%
+% Icons: gs dataset, gs network, gs chart, gs magnifier, gs document, gs gear, gs checklist, gs agent, gs monitor,
+% gs scale, gs bulb, gs flask, gs lock, gs check, gs cross.
+% Panels: \gspanel[style]{(x,y)}{width}{height}{Header} draws a rounded panel with its header at the top left.
+% Steps: \gsstep{(x,y)}{n} draws a numbered circle.
+
+\colorlet{gsic}{gsink}
+\colorlet{gsicfill}{gsparch}
+\tikzset{
+  gs icon/.style={/utils/exec={\colorlet{gsic}{#1}\colorlet{gsicfill}{#1!10!white}}},
+  gs icon line/.style={draw=gsic, line width=0.75pt, line cap=round, line join=round},
+}
+
+\tikzset{
+  % a stack of three image cards, the front one with a small landscape
+  pics/gs dataset/.style={code={
+    \foreach \d in {2,1} {
+      \draw[gs icon line, fill=white, rounded corners=1.2pt] ($(-0.36,-0.30)+(\d*0.07,\d*0.07)$) rectangle ++(0.62,0.48);
+    }
+    \draw[gs icon line, fill=gsicfill, rounded corners=1.2pt] (-0.36,-0.30) rectangle ++(0.62,0.48);
+    \fill[gsic!55!white] (-0.32,-0.26) -- (-0.17,-0.06) -- (-0.07,-0.16) -- (0.06,0.02) -- (0.22,-0.26) -- cycle;
+    \fill[gsic] (0.12,0.07) circle (0.045);
+  }},
+  % a model card with a U of layer bars
+  pics/gs network/.style={code={
+    \draw[gs icon line, fill=gsicfill, rounded corners=2pt] (-0.42,-0.32) rectangle (0.42,0.32);
+    \foreach \x/\h/\c in {-0.27/0.40/gsic, -0.135/0.28/gsic!45!white, 0/0.16/gsic!45!white,
+                          0.135/0.28/gsic!45!white, 0.27/0.40/gsic} {
+      \fill[\c, rounded corners=0.6pt] (\x-0.045,-\h/2) rectangle (\x+0.045,\h/2);
+    }
+  }},
+  % a small bar chart with axes
+  pics/gs chart/.style={code={
+    \draw[gs icon line, fill=white, rounded corners=1.5pt] (-0.40,-0.32) rectangle (0.40,0.32);
+    \draw[gs icon line, line width=0.5pt] (-0.30,-0.22) -- (0.32,-0.22);
+    \foreach \x/\h in {-0.20/0.14, -0.06/0.26, 0.08/0.20, 0.22/0.40} {
+      \fill[gsic, rounded corners=0.5pt] (\x-0.045,-0.22) rectangle (\x+0.045,-0.22+\h);
+    }
+  }},
+  % a magnifying glass
+  pics/gs magnifier/.style={code={
+    \draw[gs icon line, fill=gsicfill, line width=1.1pt] (-0.08,0.08) circle (0.24);
+    \draw[gsic, line width=2.2pt, line cap=round] (0.10,-0.10) -- (0.32,-0.32);
+    \draw[white, line width=0.8pt, line cap=round] (-0.20,0.14) arc (160:110:0.15);
+  }},
+  % a page with a folded corner and text lines
+  pics/gs document/.style={code={
+    \draw[gs icon line, fill=white] (-0.28,-0.38) -- (-0.28,0.38) -- (0.14,0.38) -- (0.28,0.24) -- (0.28,-0.38) -- cycle;
+    \draw[gs icon line, fill=gsicfill] (0.14,0.38) -- (0.14,0.24) -- (0.28,0.24);
+    \foreach \y/\w in {0.16/0.32, 0.04/0.40, -0.08/0.40, -0.20/0.26} {
+      \draw[gsic!70!white, line width=0.9pt, line cap=round] (-0.18,\y) -- (-0.18+\w,\y);
+    }
+  }},
+  % a gear
+  pics/gs gear/.style={code={
+    \foreach \a in {0,45,...,315} {
+      \fill[gsic, rotate=\a, rounded corners=0.4pt] (-0.07,0.22) rectangle (0.07,0.36);
+    }
+    \fill[gsic] (0,0) circle (0.27);
+    \fill[white] (0,0) circle (0.11);
+  }},
+  % a clipboard with two checked lines and one open
+  pics/gs checklist/.style={code={
+    \draw[gs icon line, fill=white, rounded corners=1.5pt] (-0.30,-0.38) rectangle (0.30,0.34);
+    \fill[gsic, rounded corners=1pt] (-0.13,0.28) rectangle (0.13,0.40);
+    \foreach \y/\done in {0.14/1, -0.04/1, -0.22/0} {
+      \draw[gs icon line, line width=0.6pt, rounded corners=0.5pt, fill=gsicfill] (-0.20,\y-0.055) rectangle ++(0.11,0.11);
+      \ifnum\done=1 \draw[gsic, line width=1pt, line cap=round, line join=round]
+          (-0.185,\y) -- (-0.155,\y-0.035) -- (-0.08,\y+0.06); \fi
+      \draw[gsic!60!white, line width=0.9pt, line cap=round] (-0.02,\y) -- (0.20,\y);
+    }
+  }},
+  % an agent: head and shoulders with a small node on a stem
+  pics/gs agent/.style={code={
+    \draw[gs icon line, fill=gsicfill] (-0.32,-0.38) .. controls (-0.32,-0.08) and (-0.18,-0.02) .. (0,-0.02)
+      .. controls (0.18,-0.02) and (0.32,-0.08) .. (0.32,-0.38) -- cycle;
+    \draw[gs icon line, fill=white] (0,0.17) circle (0.15);
+    \fill[gsic] (-0.055,0.18) circle (0.022) (0.055,0.18) circle (0.022);
+    \draw[gsic, line width=0.7pt] (0,0.32) -- (0,0.40);
+    \fill[gsic] (0,0.42) circle (0.035);
+  }},
+  % a monitor on a stand
+  pics/gs monitor/.style={code={
+    \draw[gs icon line, fill=gsicfill, rounded corners=1.5pt] (-0.40,-0.18) rectangle (0.40,0.34);
+    \fill[white, rounded corners=0.8pt] (-0.33,-0.11) rectangle (0.33,0.27);
+    \draw[gsic, line width=0.9pt, line cap=round, line join=round] (-0.24,-0.03) -- (-0.08,0.10) -- (0.04,0.02) -- (0.22,0.19);
+    \draw[gs icon line] (0,-0.18) -- (0,-0.30);
+    \draw[gs icon line, line width=1.1pt] (-0.16,-0.32) -- (0.16,-0.32);
+  }},
+  % a balance scale
+  pics/gs scale/.style={code={
+    \draw[gs icon line, line width=1pt] (0,-0.32) -- (0,0.28);
+    \draw[gs icon line, line width=1pt] (-0.16,-0.34) -- (0.16,-0.34);
+    \draw[gs icon line] (-0.34,0.20) -- (0.34,0.20);
+    \fill[gsic] (0,0.30) circle (0.045);
+    \foreach \s in {-1,1} {
+      \draw[gs icon line, line width=0.5pt] (\s*0.34,0.20) -- (\s*0.22,-0.04) (\s*0.34,0.20) -- (\s*0.46,-0.04);
+      \draw[gs icon line, fill=gsicfill] (\s*0.20,-0.04) arc (180:360:{0.14} and {0.08}) -- cycle;
+    }
+  }},
+  % an idea: a light bulb
+  pics/gs bulb/.style={code={
+    \draw[gs icon line, fill=gsicfill] (-0.10,-0.14) .. controls (-0.12,-0.02) and (-0.26,0.04) .. (-0.26,0.16)
+      arc (180:0:0.26) .. controls (0.26,0.04) and (0.12,-0.02) .. (0.10,-0.14) -- cycle;
+    \draw[gs icon line, line width=0.9pt] (-0.09,-0.21) -- (0.09,-0.21) (-0.07,-0.28) -- (0.07,-0.28);
+    \draw[gsic, line width=0.7pt, line cap=round] (-0.05,-0.12) -- (-0.05,0.06) -- (0,0.12) -- (0.05,0.06) -- (0.05,-0.12);
+  }},
+  % an experiment: an Erlenmeyer flask with liquid
+  pics/gs flask/.style={code={
+    \fill[gsic!40!white] (-0.24,-0.30) -- (0.24,-0.30) -- (0.14,-0.08) -- (-0.14,-0.08) -- cycle;
+    \draw[gs icon line] (-0.08,0.34) -- (-0.08,0.10) -- (-0.30,-0.32) -- (0.30,-0.32) -- (0.08,0.10) -- (0.08,0.34);
+    \draw[gs icon line] (-0.13,0.36) -- (0.13,0.36);
+    \fill[white] (-0.06,-0.20) circle (0.03) (0.07,-0.16) circle (0.022);
+  }},
+  % a padlock (a sealed split)
+  pics/gs lock/.style={code={
+    \draw[gsic, line width=1.6pt] (-0.15,0.02) -- (-0.15,0.14) arc (180:0:0.15) -- (0.15,0.02);
+    \fill[gsic, rounded corners=2pt] (-0.26,-0.32) rectangle (0.26,0.06);
+    \fill[white] (0,-0.10) circle (0.05);
+    \fill[white] (-0.018,-0.22) rectangle (0.018,-0.10);
+  }},
+  % a check mark in a disc, and a cross in a disc
+  pics/gs check/.style={code={
+    \fill[gsic] (0,0) circle (0.22);
+    \draw[white, line width=1.4pt, line cap=round, line join=round] (-0.10,0.0) -- (-0.03,-0.08) -- (0.11,0.08);
+  }},
+  pics/gs cross/.style={code={
+    \fill[white] (0,0) circle (0.22);
+    \draw[gsic, line width=0.7pt] (0,0) circle (0.22);
+    \draw[gsic, line width=1.4pt, line cap=round] (-0.08,-0.08) -- (0.08,0.08) (-0.08,0.08) -- (0.08,-0.08);
+  }},
+}
+
+% \gspanel[<style>]{(x,y) of the bottom-left corner}{width}{height}{Header}
+\newcommand{\gspanel}[5][gs panel]{%
+  \draw[#1] #2 rectangle ++(#3,#4);
+  \node[gs title, anchor=north west] at ($#2+(0.22,#4-0.18)$) {\gstitle{#5}};
+}
+% \gsstep{(x,y)}{n}: a numbered step circle
+\newcommand{\gsstep}[2]{\node[gs step] at #1 {#2};}

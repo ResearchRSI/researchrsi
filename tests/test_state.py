@@ -108,6 +108,12 @@ class Project:
     def set_state(self, s):
         dump_json(os.path.join(self.d, "state.json"), s)
 
+    def figure_team(self, on):
+        """The loop tests use stub papers; the figure team's gate has its own tests (test_figteam.py)."""
+        cfg = self.config()
+        cfg["figure_team"] = on
+        dump_json(os.path.join(self.d, "config.json"), cfg)
+
     def path(self, *parts):
         return os.path.join(self.root, *parts)
 
@@ -253,6 +259,7 @@ class Flow:
         extra = extra if "--mode" in extra else ("--mode", "scientisttwo", *extra)
         r = self.p.gs("init", "--problem", "Segment toy tumors with few labels", *extra)
         self.assertEqual(r.returncode, 0, r.out)
+        self.p.figure_team(False)
 
     def to_limitations(self, *extra):
         self.init(*extra)
@@ -407,6 +414,7 @@ class DryRun(Base):
         p, ok, gs, S = self.p, self.ok, self.p.gs, self.p.state
         r = gs("init", "--problem", "Segment toy tumors with few labels", "--max-rounds", "4", "--mode", "scientisttwo")
         ok(r.returncode == 0, "init", r.out)
+        p.figure_team(False)
         cfg = p.config()
         want = {**A2, "max_rounds": 4, "n_seed": 6}             # the dry run pins K = 4 to walk five rounds
         ok({k: cfg[k] for k in A2} == want, "config.json holds the A.2 defaults (K pinned)", {k: cfg[k] for k in A2})

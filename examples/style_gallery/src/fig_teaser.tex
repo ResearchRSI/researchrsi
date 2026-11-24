@@ -1,0 +1,42 @@
+% Teaser: the problem (the released rule trusts the raw softmax) and the result (a lower objective on every seed).
+\documentclass[tikz,border=4pt]{standalone}
+\input{preamble}
+\input{icons}
+\usepackage{graphicx}
+\begin{document}
+\begin{tikzpicture}[x=1cm, y=1cm]
+  % ---- panel 1: the released rule
+  \gspanel{(0,0)}{4.55}{3.45}{Today: trust the raw scores}
+  \pic[gs icon=gsinksoft, scale=0.85] at (0.75,1.95) {gs network};
+  \pic[gs icon=gsnavy, scale=0.85] at (2.27,1.95) {gs chart};
+  \pic[gs icon=gsinksoft, scale=0.85] at (3.80,1.95) {gs checklist};
+  \draw[gs link] (1.18,1.95) -- (1.84,1.95);
+  \draw[gs link] (2.70,1.95) -- (3.38,1.95);
+  \node[gs note, align=center, anchor=north] at (0.75,1.4) {Frozen\\classifier};
+  \node[gs note, align=center, anchor=north] at (2.27,1.4) {Raw\\softmax};
+  \node[gs note, align=center, anchor=north] at (3.80,1.4) {Released\\set rule};
+  \node[gs tag=gsoxblood, anchor=south] at (2.27,0.16) {miscalibrated scores};
+
+  % ---- panel 2: ours
+  \gspanel[gs panel ours]{(4.85,0)}{5.2}{3.45}{Ours: recalibrate, then decide}
+  \pic[gs icon=gsinksoft, scale=0.85] at (5.60,1.95) {gs network};
+  \pic[gs icon=gsours, scale=0.85] at (7.40,1.95) {gs gear};
+  \pic[gs icon=gsours, scale=0.85] at (9.20,1.95) {gs checklist};
+  \draw[gs link ours] (6.03,1.95) -- (6.98,1.95);
+  \draw[gs link ours] (7.82,1.95) -- (8.78,1.95);
+  \node[gs step] at (7.40,2.62) {1};
+  \node[gs step] at (9.20,2.62) {2};
+  \node[gs note, align=center, anchor=north] at (5.60,1.4) {Same\\classifier};
+  \node[gs note, align=center, anchor=north, text=gsours] at (7.40,1.4) {Cross-fitted\\matrix scaling};
+  \node[gs note, align=center, anchor=north, text=gsours] at (9.20,1.4) {Exact sets,\\safe fallback};
+  \node[gs tag=gsours, anchor=south] at (7.40,0.16) {no retraining};
+
+  % ---- panel 3: the result
+  \gspanel[gs panel plain]{(10.35,0)}{3.75}{3.45}{Result: lower risk}
+  \node[anchor=south west, inner sep=0pt] at (10.47,0.14) {\includegraphics[width=3.5cm]{teaser_inset.pdf}};
+
+  % ---- flow between panels
+  \draw[gs arrow ours] (4.58,1.95) -- (4.83,1.95);
+  \draw[gs arrow ours] (10.08,1.95) -- (10.33,1.95);
+\end{tikzpicture}
+\end{document}

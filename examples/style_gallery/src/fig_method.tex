@@ -1,0 +1,49 @@
+% Method: inputs, three numbered stages of the method on a lavender field, and the output; the fallback to the
+% released rule is the one dashed path.
+\documentclass[tikz,border=4pt]{standalone}
+\input{preamble}
+\input{icons}
+\begin{document}
+\begin{tikzpicture}[x=1cm, y=1cm]
+  % ---- inputs
+  \gspanel{(0,0)}{2.6}{4.0}{Inputs}
+  \pic[gs icon=gsinksoft, scale=0.85] at (1.3,2.75) {gs network};
+  \node[gs note, align=center, anchor=north] at (1.3,2.2) {Frozen classifier};
+  \pic[gs icon=gsnavy, scale=0.85] at (1.3,1.2) {gs dataset};
+  \node[gs note, align=center, anchor=north] at (1.3,0.66) {Calibration split};
+
+  % ---- the method
+  \gspanel[gs panel ours]{(2.95,0)}{8.0}{4.0}{The method}
+  % stage 1
+  \node[gs step] at (3.45,3.05) {1};
+  \node[gs label, anchor=west] at (3.65,3.05) {\gstitle{Calibrate}};
+  \draw[gs panel plain] (3.25,0.35) rectangle ++(2.35,2.35);
+  \pic[gs icon=gsours, scale=0.9] at (4.42,1.85) {gs gear};
+  \node[gs note, align=center, anchor=north] at (4.42,1.2) {Cross-fitted\\matrix scaling};
+  % stage 2
+  \node[gs step] at (6.1,3.05) {2};
+  \node[gs label, anchor=west] at (6.3,3.05) {\gstitle{Choose sets}};
+  \draw[gs panel plain] (5.9,0.35) rectangle ++(2.35,2.35);
+  \pic[gs icon=gsours, scale=0.9] at (7.07,1.85) {gs scale};
+  \node[gs note, align=center, anchor=north] at (7.07,1.2) {Exact search\\over label sets};
+  % stage 3
+  \node[gs step] at (8.75,3.05) {3};
+  \node[gs label, anchor=west] at (8.95,3.05) {\gstitle{Check cells}};
+  \draw[gs panel plain] (8.55,0.35) rectangle ++(2.15,2.35);
+  \pic[gs icon=gshunter, scale=0.9] at (9.62,1.85) {gs checklist};
+  \node[gs note, align=center, anchor=north] at (9.62,1.2) {Keep it where it\\wins out of fold};
+  \draw[gs link ours] (5.62,1.95) -- (5.88,1.95);
+  \draw[gs link ours] (8.27,1.95) -- (8.53,1.95);
+
+  % ---- output and the fallback
+  \gspanel[gs panel plain]{(11.3,0)}{2.7}{4.0}{Output}
+  \pic[gs icon=gsours, scale=0.85] at (12.65,2.75) {gs checklist};
+  \node[gs note, align=center, anchor=north] at (12.65,2.2) {Decision sets};
+  \node[gs box base=gsnavy, font=\gsnotefont] (rocp) at (12.65,0.95) {Released rule,\\the fallback};
+  \draw[gs link, gs dashed] (rocp.north) -- (12.65,1.62);
+
+  % ---- flow
+  \draw[gs arrow ours] (2.63,1.95) -- (2.93,1.95);
+  \draw[gs arrow ours] (10.98,1.95) -- (11.28,1.95);
+\end{tikzpicture}
+\end{document}

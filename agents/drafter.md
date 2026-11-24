@@ -14,8 +14,19 @@ Inputs: G and the limitations, the best's card, folder and commit (h_best, E_bes
 The main results table reports the test scores next to the validation scores. Selection used validation only, so
 say so; never describe a test score as tuned or selected.
 
-Do: PaperOrchestra's steps from the skill: outline, plots and tables from the results files, literature review with
-verified citations, section writing, refinement. Build the PDF.
+Do: PaperOrchestra's steps from the skill: outline, literature review with verified citations, section writing,
+refinement. Build the PDF.
+
+Figures and tables come from the figure team, not from you. In scientist mode the figure-planner, diagrammer,
+plotter and table-setter have made every entry of `<paper>/figures/plan.json` before you write, and the visual
+critic has passed each one. Write around them: Figure 1 is the teaser, cited in the first paragraph of the
+introduction; the method figure is cited where the method begins; each results paragraph opens with the message
+the plan gives its figure, then points to it. Include figures with `\includegraphics{figures/<id>.pdf}` at their
+natural width (never scaled down) and tables with `\input{tables/<id>.tex}`; load `\usepackage{gs-tables}`.
+Start each caption from the plan's message, then say how to read the figure and what the error bars are. If the
+story needs a figure the plan lacks, or a figure's message no longer fits, ask the scientist to send it back to the
+figure-planner; do not draw one yourself. When the session runs without the figure team (scientisttwo mode), make
+plots from the results files with `gs stats figures` and the house style kit (`gs fig style`).
 
 Tools (`gs paper <cmd> -h` for options):
 - `gs paper kit --fetch iclr2025`: download the ICLR 2025 style files once.

@@ -16,7 +16,9 @@ from . import state as S
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIG_TEMPLATES = os.path.join(os.path.dirname(HERE), "templates", "paper", "fig")
-ENGINES = ("lualatex", "pdflatex", "xelatex", "tectonic")
+FONT_DIR = os.path.join(HERE, "style", "fonts")
+# XeTeX-based engines first: the house preamble needs fontspec for its fonts (pdfLaTeX falls back to TeX Gyre).
+ENGINES = ("lualatex", "xelatex", "tectonic", "pdflatex")
 
 
 def pick_engine(want=None):
@@ -26,6 +28,13 @@ def pick_engine(want=None):
         if shutil.which(e):
             return e, shutil.which(e)
     return None, None
+
+
+def write_fontdir(work):
+    """gsfontdir.tex in the build folder: the path of the style kit's fonts for fontspec (XeTeX, LuaTeX)."""
+    path = FONT_DIR.replace(os.sep, "/").rstrip("/") + "/"
+    with open(os.path.join(work, "gsfontdir.tex"), "w", encoding="utf-8") as f:
+        f.write("\\def\\gsfontdir{" + path + "}\n")
 
 
 def build(tex, out_dir, dpi=200, keep=False, engine=None):
@@ -42,11 +51,13 @@ def build(tex, out_dir, dpi=200, keep=False, engine=None):
     try:
         env = dict(os.environ)
         sep = ";" if os.name == "nt" else ":"
-        # the figure's own folder first (for \input of data or sibling files), then the neutral preamble
-        env["TEXINPUTS"] = sep.join([os.path.dirname(tex), FIG_TEMPLATES, ""]) + env.get("TEXINPUTS", "")
+        write_fontdir(work)
+        # the figure's own folder first (for \input of data or sibling files), then the house preamble and icons,
+        # then the build folder (gsfontdir.tex, which points the preamble at the style kit's fonts)
+        env["TEXINPUTS"] = sep.join([os.path.dirname(tex), FIG_TEMPLATES, work, ""]) + env.get("TEXINPUTS", "")
         if name == "tectonic":
             cmd = [exe, "--keep-logs", "--outdir", work, "-Z", f"search-path={os.path.dirname(tex)}",
-                   "-Z", f"search-path={FIG_TEMPLATES}", tex]
+                   "-Z", f"search-path={FIG_TEMPLATES}", "-Z", f"search-path={work}", tex]
         else:
             cmd = [exe, "-interaction=nonstopmode", "-halt-on-error", f"-output-directory={work}", tex]
         r = subprocess.run(cmd, cwd=os.path.dirname(tex), env=env, capture_output=True, text=True,

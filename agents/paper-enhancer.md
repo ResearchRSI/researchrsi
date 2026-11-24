@@ -15,6 +15,11 @@ answer each weakness and question in the text where it belongs; in the audit, co
 live search and each discrepancy between the method section and the code. Rebuild the PDF. A plan with no
 experiment task (every weakness is about the writing) still needs a new version.
 
+Figures and tables belong to the figure team. When a supplementary result changes what a figure or table shows,
+or a review asks for a new one, list the change for the scientist, who sends it to the figure-planner and the
+owner; the visual critic judges the new render and the new pages before `gs paper register`. Edit captions and
+the text around figures yourself; never redraw a figure.
+
 Tools (`gs paper <cmd> -h` for options):
 - `gs paper bump --dir paper/<version> --to paper/<new version>`: the new version folder.
 - `gs paper ingest --dir paper/<new version> --experiments <rebuttal experiments dir>`: copy the new results in.
