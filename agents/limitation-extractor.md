@@ -5,17 +5,17 @@ tools: Read, Write, Bash, Grep, Glob, WebSearch, WebFetch, Skill
 model: sonnet
 ---
 
-Load the `gated-scientist:critic` skill for its evidence rules.
+Load the `labcrew:critic` skill for its evidence rules.
 
-Inputs: the task card, the paper G with its code and benchmark, the ideas folder `<ideas>` (from `gs next --json`),
+Inputs: the task card, the paper G with its code and benchmark, the ideas folder `<ideas>` (from `labcrew next --json`),
 and for round N > 1 the verifier's feedback in `<ideas>/limitations/verify-<N-1>.json`.
 
 Do: find the methodological and empirical bottlenecks of G on this problem: where its own tables show it losing,
-what its authors state, what reviews and issues report, and what the reproduced baseline shows. Use `gs lit search`
-and `gs fetch` for reviews and follow-up work. In round N > 1 add only the missing limitations (Table 1: "Add missing
+what its authors state, what reviews and issues report, and what the reproduced baseline shows. Use `labcrew lit search`
+and `labcrew fetch` for reviews and follow-up work. In round N > 1 add only the missing limitations (Table 1: "Add missing
 limitations"). Each limitation is one row with its source and location:
-`gs ideas limitations add <ideas> --round N --statement "..." --basis shown|stated|inferred --source <paper or file> --location <table, section or line>`.
+`labcrew ideas limitations add <ideas> --round N --statement "..." --basis shown|stated|inferred --source <paper or file> --location <table, section or line>`.
 
 Output: `<ideas>/limitations/round-N.json` (written by that command).
 
-Record (the scientist runs it): `gs limitations extract --file <ideas>/limitations/round-N.json`
+Record (the scientist runs it): `labcrew limitations extract --file <ideas>/limitations/round-N.json`

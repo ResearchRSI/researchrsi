@@ -1,17 +1,17 @@
 <p align="center">
-  <img src="assets/hero.png" width="100%" alt="ScientistAI: four teams of agents read the field, argue ideas, test hypotheses, and write and defend the paper">
+  <img src="assets/hero.png" width="100%" alt="LabCrew: four teams of agents read the field, argue ideas, test hypotheses, and write and defend the paper">
 </p>
 
-# ScientistAI
+# LabCrew
 
-**A research team of Claude Code agents. Give it a state-of-the-art paper, its code and its benchmark; it finds
+**A research crew of Claude Code agents. Give it a state-of-the-art paper, its code and its benchmark; it finds
 the method's limits, argues about how to beat them, runs the experiments, and returns a new method with a reviewed
 paper.**
 
 One model asked to "improve this method" tries the first idea that comes to mind. A lab does something else: people
 with different instincts propose ideas, argue about them before spending compute, state what each idea predicts,
-run the experiments, and learn from the ideas that fail. ScientistAI runs that lab as 37 agents in four teams, with
-a small command-line tool, `gs`, that records every hand-off and refuses any step the evidence does not carry.
+run the experiments, and learn from the ideas that fail. LabCrew runs that lab as 37 agents in four teams, with a
+small command-line tool, `labcrew`, that records every hand-off and refuses any step the evidence does not carry.
 
 The loop follows ScientistTwo (arXiv 2609.19644) and adds the parts of a lab it leaves out: a debate tournament
 over ideas, hypotheses with predictions, a shared lab notebook, failure diagnosis, and a figure team.
@@ -25,8 +25,8 @@ over ideas, hypotheses with predictions, a shared lab notebook, failure diagnosi
 | Test the hypotheses | experiment designer, baseline, subset and full-set coders, critics, engineers, analyst, diagnostician, idea evolver, selector, ablation planner, coder and critic | reproduced baseline, experiments with paired statistics, each hypothesis marked supported or refuted with its evidence, a lab notebook of what was learned, the best method and its ablations |
 | Write and defend | figure planner, diagrammer, plotter, table setter, visual critic, drafter, peer reviewer, rebuttal planner and coder, paper enhancer, meta-reviewer, auditor | a paper with designed figures, reviewed and revised with new experiments, then audited against the code and the logs |
 
-A scientist agent conducts the whole team. It asks `gs next` what the loop needs, starts the right agents (in
-parallel where the work allows), and records their results with `gs`. The coding, diagnosis, diagram and critique
+A scientist agent conducts the whole team. It asks `labcrew next` what the loop needs, starts the right agents (in
+parallel where the work allows), and records their results with `labcrew`. The coding, diagnosis, diagram and critique
 roles run on Opus; the rest run on Sonnet.
 
 ## How an idea earns its compute
@@ -45,7 +45,7 @@ roles run on Opus; the rest run on Sonnet.
 ## Watch it work
 
 ```bash
-gs dash        # live dashboard at http://127.0.0.1:8765
+labcrew dash        # live dashboard at http://127.0.0.1:8765
 ```
 
 <p align="center">
@@ -54,7 +54,7 @@ gs dash        # live dashboard at http://127.0.0.1:8765
 
 The dashboard shows the stage map, the agents working now and how long each run took, the ideas with their
 lineage, the debates and the ladder, every hypothesis with its status, the lab notebook, the experiments with their
-gains and intervals, the review scores, and the paper's figures with their critiques. `gs dash --once page.html`
+gains and intervals, the review scores, and the paper's figures with their critiques. `labcrew dash --once page.html`
 saves the page as one self-contained file.
 
 ## Figures that look designed
@@ -78,58 +78,58 @@ You need [Claude Code](https://claude.com/claude-code), Python 3.9 or newer, and
 `conda install -c conda-forge tectonic poppler`).
 
 ```bash
-git clone <this repository> scientistai
+git clone <this repository> labcrew
 cd your-problem/                 # the SOTA paper, its code, its benchmark
-scientistai/bin/gs run --wait-on-limit
+labcrew/bin/labcrew run --wait-on-limit
 ```
 
-`gs run` drives the scientist headless with `claude -p`. All state lives in `.gs/`, so when a session ends early (a
-usage limit, a time limit, a crash) the next one picks up where it stopped. To run it interactively instead:
+`labcrew run` drives the scientist headless with `claude -p`. All state lives in `.labcrew/`, so when a session ends
+early (a usage limit, a time limit, a crash) the next one picks up where it stopped. To run it interactively instead:
 
 ```bash
-claude --plugin-dir scientistai --agent gated-scientist:scientist
+claude --plugin-dir labcrew --agent labcrew:scientist
 ```
 
-`examples/toy-benchmark` is a small CPU-only problem to try first.
+`examples/toy-benchmark` is a small CPU-only problem to try first. `bin/gs` is kept as an alias of `bin/labcrew`, and
+sessions made under the old name (in `.gs/`) keep working.
 
-## What `gs` guarantees
+## What `labcrew` guarantees
 
 - **The test split stays sealed.** Hooks block every agent from reading it. It is scored once per promoted method by
-  `gs exp final`, after selection is over.
+  `labcrew exp final`, after selection is over.
 - **Numbers come from files.** A gain is read from the comparison file a script wrote, never typed by an agent.
   Every label, verdict, hypothesis status and notebook finding names its evidence file.
 - **The protocol does not move.** The metric and the evaluation script are hashed when the task card is locked.
-- **Nothing is lost.** Every decision is in `.gs/log.md`, and every agent run in `.gs/activity.jsonl`.
+- **Nothing is lost.** Every decision is in `.labcrew/log.md`, and every agent run in `.labcrew/activity.jsonl`.
 
 The hooks deter and record a shortcut-taking agent; they are not a security boundary against a process running as
 the same user. For that, add Claude Code's sandbox and permission deny rules.
 
 ## Modes
 
-`gs init` starts in `scientist` mode, with the full team. `gs init --mode scientisttwo` runs the loop exactly as
-the ScientistTwo paper describes it (no debate, no hypothesis gate, no figure team), which is useful as a reference.
+`labcrew init` starts in `scientist` mode, with the full team. `labcrew init --mode scientisttwo` runs the loop exactly
+as the ScientistTwo paper describes it (no debate, no hypothesis gate, no figure team), which is useful as a reference.
 Domain packs add required sections to the task card; `packs/medai` is the first.
 
 ## Commands
 
 ```bash
-gs init --problem "<the task>"   # the task card, config, state and log in .gs/
-gs next [--json]                 # what the loop needs now, and which agents may do it
-gs status                        # stage, ideas, Elo, hypotheses, budget
-gs tourney status                # the debate ladder
-gs hyp list                      # hypotheses and their outcomes
-gs note list                     # the lab notebook
-gs dash                          # the live dashboard
-gs run                           # the headless runner
+labcrew init --problem "<the task>"   # the task card, config, state and log in .labcrew/
+labcrew next [--json]                 # what the loop needs now, and which agents may do it
+labcrew status                        # stage, ideas, Elo, hypotheses, budget
+labcrew tourney status                # the debate ladder
+labcrew hyp list                      # hypotheses and their outcomes
+labcrew note list                     # the lab notebook
+labcrew dash                          # the live dashboard
+labcrew run                           # the headless runner
 ```
 
-Tests: `python -m unittest discover -s tests`. The `gs` core uses only the standard library.
+Tests: `python -m unittest discover -s tests`. The core (the `gs` package) uses only the standard library.
 
 ## Credit
 
-The research loop follows ScientistTwo (Google Cloud AI Research, arXiv 2609.19644), which released no code; this
-is an independent reimplementation for Claude Code. Fonts: Source Serif 4 and Cormorant Garamond, under the SIL Open
-Font License.
+The research loop follows ScientistTwo (arXiv 2609.19644), which released no code; this is an independent
+reimplementation for Claude Code. Fonts: Source Serif 4 and Cormorant Garamond, under the SIL Open Font License.
 
 ## License
 

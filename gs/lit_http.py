@@ -1,6 +1,6 @@
 """HTTP for the literature tools (lit, fetch, cite, novelty): one User-Agent, per-host pacing, retries with backoff.
 
-Standard library only. The User-Agent is neutral ("gated-scientist/0.1") and nothing in a request identifies the
+Standard library only. The User-Agent is neutral ("labcrew/0.1") and nothing in a request identifies the
 caller unless the user sets one of two optional environment variables:
   S2_API_KEY       Semantic Scholar key, sent as the x-api-key header (higher rate limit, relevance search)
   OPENALEX_MAILTO  an address the user chooses to send as OpenAlex's `mailto` parameter (the faster polite pool)
@@ -15,7 +15,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-USER_AGENT = "gated-scientist/0.1"
+USER_AGENT = "labcrew/0.1"
 S2 = "https://api.semanticscholar.org/graph/v1"
 OA = "https://api.openalex.org"
 ARXIV = "https://export.arxiv.org/api/query"

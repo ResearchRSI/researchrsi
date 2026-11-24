@@ -1,8 +1,8 @@
 """Read-only access to the session configuration and domain packs for the literature and idea tools.
 
-The tools in lit, cite, ideas and novelty work with or without a gated-scientist session. When one exists (a `.gs/`
-folder with config.json above the working directory, or the folder given with --session) they read these
-optional keys from its config.json; each falls back to the ScientistTwo default (arXiv 2609.19644, App. A.2):
+The tools in lit, cite, ideas and novelty work with or without a LabCrew session. When one exists (a `.labcrew/`
+folder, or a pre-rename `.gs/` one, with config.json above the working directory, or the folder given with
+--session) they read these optional keys from its config.json; each falls back to the ScientistTwo default (arXiv 2609.19644, App. A.2):
 
   max_limitation_rounds      Limitation Extractor / Verifier rounds                    default 16
   novelty_refs               reference papers a novelty check compares the idea with   default 2
@@ -13,9 +13,11 @@ This module never writes the session; gs/state.py owns it.
 import json
 import os
 
+from . import sessiondir as SD
+
 PLUGIN_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PACKS = os.path.join(PLUGIN_ROOT, "packs")
-SESSION_DIRNAME = ".gs"
+SESSION_DIRNAME = SD.NAME
 DEFAULTS = {"max_limitation_rounds": 16, "novelty_refs": 2}
 ALLOW_ZERO = {"novelty_refs"}
 
@@ -25,15 +27,7 @@ def find_session(session=None, start=None):
     if session:
         d = os.path.abspath(session)
         return d if os.path.isfile(os.path.join(d, "config.json")) else None
-    cur = os.path.abspath(start or os.getcwd())
-    while True:
-        cand = os.path.join(cur, SESSION_DIRNAME)
-        if os.path.isfile(os.path.join(cand, "config.json")):
-            return cand
-        parent = os.path.dirname(cur)
-        if parent == cur:
-            return None
-        cur = parent
+    return SD.holding(start or os.getcwd(), "config.json")[1]
 
 
 def session_config(session=None, start=None):

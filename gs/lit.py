@@ -1,4 +1,4 @@
-"""Literature search: `gs lit ...` over OpenAlex, Semantic Scholar and arXiv. Standard library only.
+"""Literature search: `labcrew lit ...` over OpenAlex, Semantic Scholar and arXiv. Standard library only.
 
 Subcommands
   search   query OpenAlex, Semantic Scholar (bulk or relevance) and/or arXiv; write normalized JSONL
@@ -389,7 +389,7 @@ def cmd_search(a):
     try:
         return run_search(a.out, **{k: getattr(a, k) for k in SEARCH_ARGS})
     except LitError as e:
-        sys.exit(f"gs lit search: {e}")
+        sys.exit(f"labcrew lit search: {e}")
 
 
 # ---------------------------------------------------------------- resolve / lookup
@@ -663,7 +663,7 @@ def cmd_chase(a):
     try:
         return run_chase(a.out, **{k: getattr(a, k) for k in CHASE_ARGS})
     except LitError as e:
-        sys.exit(f"gs lit chase: {e}")
+        sys.exit(f"labcrew lit chase: {e}")
 
 
 # ---------------------------------------------------------------- merge / dedup
@@ -823,7 +823,7 @@ def cmd_recall(a):
 # ---------------------------------------------------------------- CLI
 
 def add_search_args(s, limit=200, limit_help=None):
-    """The search options, shared with `gs novelty search`."""
+    """The search options, shared with `labcrew novelty search`."""
     s.add_argument("--block", action="append",
                    help='concept block, synonyms separated by "|"; repeat to AND blocks')
     s.add_argument("--exclude", help='terms that must not appear in title or abstract, separated by "|" '

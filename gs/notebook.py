@@ -1,4 +1,4 @@
-"""The lab notebook: one shared record of what the team learned. `gs note add`, `gs note list`. Standard library only.
+"""The lab notebook: one shared record of what the team learned. `labcrew note add`, `labcrew note list`. Standard library only.
 
 Analysts, diagnosticians and critics write a note when a run teaches something ("temperature alone helps; spending
 calibration data on a fold hurts"). Proposers, the idea-evolver and the referee read the notebook before they write,
@@ -6,8 +6,8 @@ so a failed idea informs the next round. Notes are appended to <session>/noteboo
 {"seq", "when", "kind", "idea", "text", "evidence", "author"}, and rendered to research/notebook.md (the config's
 paths.notebook). Appends take a lock file, so agents working in parallel can write without losing a note.
 
-  gs note add --kind finding|failure|mechanism|question --text "..." [--idea <id>] [--evidence <file>] [--author <agent>]
-  gs note list [--kind ...] [--idea <id>] [--json]
+  labcrew note add --kind finding|failure|mechanism|question --text "..." [--idea <id>] [--evidence <file>] [--author <agent>]
+  labcrew note list [--kind ...] [--idea <id>] [--json]
 """
 import json
 import os
@@ -83,7 +83,7 @@ class Lock:
 def render(d, cfg, notes=None):
     notes = read_notes(d) if notes is None else notes
     L = ["# Lab notebook", "",
-         "What the team learned, newest last. Written by `gs note add`; do not edit by hand.", ""]
+         "What the team learned, newest last. Written by `labcrew note add`; do not edit by hand.", ""]
     for kind in KINDS:
         ks = [n for n in notes if n.get("kind") == kind]
         if not ks:
@@ -153,7 +153,7 @@ def cmd_list(a):
 def add_parsers(sub):
     import argparse
     common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--session", help="session folder (default: the nearest .gs/ above the working directory)")
+    common.add_argument("--session", help="session folder (default: the nearest .labcrew/ (or pre-rename .gs/) above the working directory)")
     top = sub.add_parser("note", help="the lab notebook: add, list", description=__doc__,
                          formatter_class=argparse.RawDescriptionHelpFormatter)
     ns = top.add_subparsers(dest="note_cmd", metavar="<subcommand>")

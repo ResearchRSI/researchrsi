@@ -1,4 +1,4 @@
-"""The dashboard page for `gs dash`: one HTML document with inline CSS, JS and SVG (no network).
+"""The dashboard page for `labcrew dash`: one HTML document with inline CSS, JS and SVG (no network).
 
 __DATA__ is the embedded view for a snapshot, or null for the live page, which polls /api/state.json.
 """
@@ -45,6 +45,7 @@ a:hover { text-decoration: underline; }
 header.top { display: flex; gap: 24px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap;
   padding-bottom: 20px; border-bottom: 1px solid var(--rule); margin-bottom: 22px; }
 .brand { display: flex; gap: 14px; align-items: center; min-width: 0; }
+.eyebrow { font-family: var(--sans); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin-bottom: 2px; }
 .seal { width: 44px; height: 44px; flex: none; }
 h1 { font: 600 28px/1.15 var(--serif); margin: 0; letter-spacing: .1px; }
 .problem { color: var(--ink2); margin-top: 4px; max-width: 760px; font-family: var(--serif); font-size: 15px; }
@@ -283,7 +284,7 @@ function header() {
                             : '<span class="live"><i class="dot pulse"></i>live</span>')
                   : '<span class="live"><i class="dot off"></i>snapshot ' + esc(fmtTime(V.now)) + "</span>";
   var round = isNum(p.round) ? p.round + (isNum(p.max_rounds) ? " of " + p.max_rounds : "") : "";
-  return '<header class="top"><div class="brand">' + seal() + '<div style="min-width:0"><h1>' + esc(p.slug || "Research session") +
+  return '<header class="top"><div class="brand">' + seal() + '<div style="min-width:0"><div class="eyebrow">LabCrew</div><h1>' + esc(p.slug || "Research session") +
     '</h1><div class="problem">' + esc(p.problem || "") + "</div></div></div>" +
     '<div class="facts">' +
     fact("Stage", esc(stageName(p.stage))) +
@@ -300,8 +301,8 @@ function fact(k, v) { return '<div class="fact"><div class="k">' + esc(k) + '</d
 function seal() {
   return '<svg class="seal" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" fill="var(--accent)"/>' +
     '<circle cx="22" cy="22" r="17" fill="none" stroke="var(--panel)" stroke-opacity=".5" stroke-width="1"/>' +
-    '<path d="M15 30 L22 12 L29 30 M18 24 H26" fill="none" stroke="var(--panel)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' +
-    '<circle cx="22" cy="12" r="2.2" fill="var(--panel)"/></svg>';
+    '<path d="M17 12 V30 H29" fill="none" stroke="var(--panel)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<circle cx="29" cy="14" r="2.2" fill="var(--panel)"/></svg>';
 }
 
 function stageMap() {
@@ -649,7 +650,7 @@ function figuresPanel() {
 function logPanel() {
   var L = V.log || [];
   if (!L.length) return "";
-  var h = '<section class="panel"><h2>Session log</h2><div class="sub">The most recent decisions recorded by gs.</div><div class="log">';
+  var h = '<section class="panel"><h2>Session log</h2><div class="sub">The most recent decisions recorded by labcrew.</div><div class="log">';
   L.forEach(function (e) {
     h += '<div class="l"><span class="w">' + esc(e.when) + '</span><span class="s">' + esc(stageName(e.stage)) + '</span><span class="t">' + esc(e.text) + "</span></div>";
   });
@@ -662,7 +663,7 @@ function render() {
   var mid = hyp && nb ? '<div class="grid g2">' + hyp + nb + "</div>" : (hyp || nb ? '<div class="grid">' + (hyp || nb) + "</div>" : "");
   var html = header() + stageMap() + activity() + ideasPanel() + tournamentPanel() + mid +
     '<div class="grid">' + experimentsPanel() + "</div>" + verdictsPanel() + figuresPanel() + '<div class="grid">' + logPanel() + "</div>" +
-    "<footer>gated-scientist · " + (LIVE ? "updates every few seconds" : "static snapshot") + " · state seq " + esc((V.project || {}).seq) + "</footer>";
+    "<footer>LabCrew · " + (LIVE ? "updates every few seconds" : "static snapshot") + " · state seq " + esc((V.project || {}).seq) + "</footer>";
   var y = window.scrollY;
   document.getElementById("app").innerHTML = html;
   window.scrollTo(0, y);

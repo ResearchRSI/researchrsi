@@ -1,13 +1,13 @@
-"""The figure team's records: the figure plan, the visual critic's verdicts, and the gate that `gs paper register`
+"""The figure team's records: the figure plan, the visual critic's verdicts, and the gate that `labcrew paper register`
 applies in scientist mode. Standard library only.
 
-  gs fig kit --dir <paper dir>                       figures/src, figures/critique, gs-tables.sty, a plan skeleton
-  gs fig style [--json]                              the house palette, fonts and sizes (gs/style)
-  gs fig plan check --dir <paper dir>                validate figures/plan.json
-  gs fig plot <script.py> [--python EXE]             run a figure script with gs.style importable
-  gs fig critique record --dir <paper dir> --fig <id> --file <critique.json>
-  gs fig critique status --dir <paper dir>           every planned figure: rounds, last verdict, stale or current
-  gs fig gate --dir <paper dir>                      what `gs paper register` checks; exit 1 on problems
+  labcrew fig kit --dir <paper dir>                       figures/src, figures/critique, gs-tables.sty, a plan skeleton
+  labcrew fig style [--json]                              the house palette, fonts and sizes (gs/style)
+  labcrew fig plan check --dir <paper dir>                validate figures/plan.json
+  labcrew fig plot <script.py> [--python EXE]             run a figure script with gs.style importable
+  labcrew fig critique record --dir <paper dir> --fig <id> --file <critique.json>
+  labcrew fig critique status --dir <paper dir>           every planned figure: rounds, last verdict, stale or current
+  labcrew fig gate --dir <paper dir>                      what `labcrew paper register` checks; exit 1 on problems
 
 The plan (figures/plan.json) names every figure and table the paper shows, each with its one-sentence message:
 
@@ -123,7 +123,7 @@ def check_plan(paper, root=None):
     P, W = [], []
     p = plan_path(paper)
     if not os.path.exists(p):
-        return None, [f"no figure plan at {p} (the figure-planner writes it; `gs fig kit` makes a skeleton)"], W
+        return None, [f"no figure plan at {p} (the figure-planner writes it; `labcrew fig kit` makes a skeleton)"], W
     try:
         plan = read_json(p)
     except ValueError as e:
@@ -289,7 +289,7 @@ def cmd_critique_record(a):
     paper = a.paper_dir
     plan, P, _ = check_plan(paper, session_root())
     if P:
-        S.die("the figure plan has problems; `gs fig plan check --dir " + paper + "`:\n  " + "\n  ".join(P))
+        S.die("the figure plan has problems; `labcrew fig plan check --dir " + paper + "`:\n  " + "\n  ".join(P))
     target, entry = target_of(paper, plan, a.fig)
     if a.fig != PAGES and entry is None:
         S.die(f"{a.fig} is not in figures/plan.json")
@@ -365,8 +365,8 @@ def cmd_critique_status(a):
 # ---------------------------------------------------------------- gate
 
 def gate_problems(paper, cfg=None, root=None):
-    """What `gs paper register` refuses in scientist mode: a figure plan with problems, a planned figure without a
-    current passing critique, no passing critique of the paper pages, or a figure PDF that fails `gs fig check`."""
+    """What `labcrew paper register` refuses in scientist mode: a figure plan with problems, a planned figure without a
+    current passing critique, no passing critique of the paper pages, or a figure PDF that fails `labcrew fig check`."""
     if not figure_team_on(cfg):
         return []
     plan, P, _ = check_plan(paper, root)
@@ -376,7 +376,7 @@ def gate_problems(paper, cfg=None, root=None):
         if state == "missing output":
             P.append(f"{fid}: the planned output does not exist")
         elif state == "no critique":
-            P.append(f"{fid}: no critique by the visual-critic (`gs fig critique record --fig {fid}`)")
+            P.append(f"{fid}: no critique by the visual-critic (`labcrew fig critique record --fig {fid}`)")
         elif state.startswith("stale"):
             P.append(f"{fid}: changed after its last critique; the visual-critic judges it again")
         elif v != "pass":
@@ -450,8 +450,8 @@ def cmd_kit(a):
             json.dump(sk, f, indent=1)
         made.append("figures/plan.json (skeleton: fill message, form and sources)")
     print("figure kit in " + paper + ": " + ", ".join(made))
-    print("TikZ figures: \\input{preamble} and \\input{icons}, built by `gs fig tikz <tex> --out "
-          f"{paper}/figures`; plots: `gs fig plot <script.py>`; tables: \\usepackage{{gs-tables}} in main.tex")
+    print("TikZ figures: \\input{preamble} and \\input{icons}, built by `labcrew fig tikz <tex> --out "
+          f"{paper}/figures`; plots: `labcrew fig plot <script.py>`; tables: \\usepackage{{gs-tables}} in main.tex")
     return 0
 
 
@@ -493,7 +493,7 @@ def cmd_plot(a):
 
 
 def add_subparsers(fs):
-    """`gs fig kit|style|plan|plot|critique|gate`, added to the `gs fig` parser of gs/figcheck.py."""
+    """`labcrew fig kit|style|plan|plot|critique|gate`, added to the `labcrew fig` parser of gs/figcheck.py."""
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--dir", dest="paper_dir", required=True, help="the paper folder")
     p = fs.add_parser("kit", parents=[common], help="figure folders, gs-tables.sty and a plan skeleton")
@@ -522,6 +522,6 @@ def add_subparsers(fs):
     q.set_defaults(fn=cmd_critique_record)
     q = cs.add_parser("status", parents=[common], help="rounds and verdicts of every planned figure")
     q.set_defaults(fn=cmd_critique_status)
-    p = fs.add_parser("gate", parents=[common], help="the checks `gs paper register` applies; exit 1 on problems")
+    p = fs.add_parser("gate", parents=[common], help="the checks `labcrew paper register` applies; exit 1 on problems")
     p.add_argument("--session")
     p.set_defaults(fn=cmd_gate)

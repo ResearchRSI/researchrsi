@@ -1,6 +1,6 @@
-"""Compile a TikZ figure into a PDF and a PNG preview: `gs fig tikz`. Standard library only.
+"""Compile a TikZ figure into a PDF and a PNG preview: `labcrew fig tikz`. Standard library only.
 
-  gs fig tikz <figure.tex ...> [--out <figures dir>] [--dpi 200] [--engine lualatex|pdflatex|xelatex|tectonic] [--keep]
+  labcrew fig tikz <figure.tex ...> [--out <figures dir>] [--dpi 200] [--engine lualatex|pdflatex|xelatex|tectonic] [--keep]
 
 The .tex file is a `standalone` document. The neutral preamble in templates/paper/fig/preamble.tex is on the search
 path, so a figure may start with `\\documentclass[tikz,border=3pt]{standalone}` and `\\input{preamble}`. It compiles in
@@ -98,7 +98,7 @@ def cmd_tikz(a):
 
 
 def add_subparser(fs):
-    """`gs fig tikz`, added to the `gs fig` parser of gs/figcheck.py."""
+    """`labcrew fig tikz`, added to the `labcrew fig` parser of gs/figcheck.py."""
     p = fs.add_parser("tikz", help="compile TikZ figures into PDF and PNG", description=__doc__)
     p.add_argument("tex", nargs="+")
     p.add_argument("--out", default="figures")

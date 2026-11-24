@@ -1,4 +1,4 @@
-# Toy benchmark for gated-scientist
+# Toy benchmark for labcrew
 
 A small, CPU-only problem G in the shape ScientistTwo expects: a state-of-the-art "paper" (`paper/sota.md`), its
 code (`src/method.py`, `src/run.py`), a protected metric (`eval/metric.py`) and a benchmark (`benchmark.json`): four
@@ -7,8 +7,8 @@ datasets, of which `subset` (two) is used for fast screening and `full` (four) f
     python tools/make_data.py                      # writes data/{train,val,test}/<dataset>.csv
     python src/run.py --split val --datasets subset --out runs/try/metrics.json
 
-The test split (`data/test/`) is sealed by `gs exp seal --test data/test` during framing and is scored only through
-`gs exp final`, whose command is:
+The test split (`data/test/`) is sealed by `labcrew exp seal --test data/test` during framing and is scored only through
+`labcrew exp final`, whose command is:
 
     {python} src/run.py --split test --test-dir {test} --datasets full --method {experiments}/method.py --out {out}/metrics.json
 

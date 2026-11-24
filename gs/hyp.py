@@ -1,4 +1,4 @@
-"""The hypothesis ledger: `gs hyp list` and `gs hyp set`. Standard library only.
+"""The hypothesis ledger: `labcrew hyp list` and `labcrew hyp set`. Standard library only.
 
 In scientist mode every idea card states its hypotheses before any code runs, in a `## Hypotheses` section:
 
@@ -7,14 +7,14 @@ In scientist mode every idea card states its hypotheses before any code runs, in
       - prediction: risk objective, lower, by at least 0.002, on the dev seeds of the subset
       - falsifier: the paired gain interval includes zero, or coverage drops below 1 - alpha
 
-A heading form (`### H1: <statement>` with `Prediction:` and `Falsifier:` lines) is read the same way. `gs idea add`
+A heading form (`### H1: <statement>` with `Prediction:` and `Falsifier:` lines) is read the same way. `labcrew idea add`
 copies the hypotheses into the state with status `untested`. After each run the analyst marks each one supported,
 refuted or open with the file that shows it; in scientist mode a critic's label needs a status recorded for every
 hypothesis of the idea since its previous label.
 
-  gs hyp list [--idea <id>] [--json]
-  gs hyp set <idea> <H> --status supported|refuted|open --evidence <file> --reason "..." [--experiments <folder>]
-  gs hyp set <idea> --file <folder>/analysis/hypotheses.json
+  labcrew hyp list [--idea <id>] [--json]
+  labcrew hyp set <idea> <H> --status supported|refuted|open --evidence <file> --reason "..." [--experiments <folder>]
+  labcrew hyp set <idea> --file <folder>/analysis/hypotheses.json
       {"idea": id, "experiments": folder, "hypotheses": [{"id": "H1", "status", "evidence", "reason"}, ...]}
 """
 import json
@@ -165,7 +165,7 @@ def set_one(d, st, cfg, idea, hid, status, evidence, reason, experiments):
 def cmd_set(a):
     d, st, cfg = ST.load(a.session)
     if a.file:
-        rec = ST.evidence_json(cfg, a.file, "gs hyp set --file")
+        rec = ST.evidence_json(cfg, a.file, "labcrew hyp set --file")
         if rec.get("idea") not in (None, a.idea):
             ST.die(f"{a.file} is about idea {rec.get('idea')}, not {a.idea}")
         rows = rec.get("hypotheses")
@@ -223,7 +223,7 @@ def summary(x):
 def add_parsers(sub):
     import argparse
     common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--session", help="session folder (default: the nearest .gs/ above the working directory)")
+    common.add_argument("--session", help="session folder (default: the nearest .labcrew/ (or pre-rename .gs/) above the working directory)")
     top = sub.add_parser("hyp", help="the hypothesis ledger: list, set", description=__doc__,
                          formatter_class=argparse.RawDescriptionHelpFormatter)
     hs = top.add_subparsers(dest="hyp_cmd", metavar="<subcommand>")

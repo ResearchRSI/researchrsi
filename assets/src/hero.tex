@@ -1,5 +1,5 @@
-% README hero: the four ScientistAI teams from a state-of-the-art paper to a reviewed paper, joined by the record
-% that gs keeps. Build: bin/gs fig tikz assets/src/hero.tex --out assets --dpi <about 2400 px wide>.
+% README hero: the four LabCrew teams from a state-of-the-art paper to a reviewed paper, joined by the record
+% that labcrew keeps. Build: bin/labcrew fig tikz assets/src/hero.tex --out assets --dpi <about 2400 px wide>.
 \documentclass[tikz,border=6pt]{standalone}
 \input{preamble}
 \input{icons}
@@ -156,7 +156,7 @@
   \draw[gs panel ours, rounded corners=4pt] (0,\by-0.42) rectangle (\xend,\by+0.42);
   \pgfmathsetmacro\bw{\xend/3}
   \pic[gs icon=gsours, scale=0.62] at (0.55,\by) {gs document};
-  \node[anchor=base west, text=gsoursdark] at (0.9,\by-0.11) {Every hand-off is recorded by gs};
+  \node[anchor=base west, text=gsoursdark] at (0.9,\by-0.11) {Every hand-off is recorded by labcrew};
   \pic[gs icon=gsours, scale=0.62] at (\bw+0.55,\by) {gs lock};
   \node[anchor=base west, text=gsoursdark] at (\bw+0.9,\by-0.11) {The test split stays sealed};
   \pic[gs icon=gsours, scale=0.62] at (2*\bw+0.55,\by) {gs monitor};

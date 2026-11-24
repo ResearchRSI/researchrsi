@@ -1,4 +1,4 @@
-"""Tests for `gs paper` (gs/paper.py), `gs fig` (gs/figcheck.py, gs/tikzbuild.py) and hook gate G5
+"""Tests for `labcrew paper` (gs/paper.py), `labcrew fig` (gs/figcheck.py, gs/tikzbuild.py) and hook gate G5
 (gs/hooks/g5_paper.py, the vendored PaperAnchor), ported from the paper-writing skill's tests and extended.
 
 Run:  python3 -m unittest discover -s plugin/tests -p test_paper.py
@@ -131,7 +131,7 @@ class Init(Base):
         d = os.path.join(self.tmp, "paper", "v1")
         r = self.gs("paper", "init", "--dir", d, "--name", "Gate", "--kits", os.path.join(self.tmp, "kits"))
         self.assertNotEqual(r.returncode, 0)
-        self.assertIn("gs paper kit --fetch iclr2025", r.out)
+        self.assertIn("labcrew paper kit --fetch iclr2025", r.out)
         self.assertFalse(os.path.exists(os.path.join(d, "paper.json")))
         r = self.gs("paper", "kit", "--kits", os.path.join(self.tmp, "kits"))
         self.assertIn("not fetched", r.out)
@@ -186,7 +186,7 @@ class Init(Base):
         self.assertFalse(os.path.exists(os.path.join(d2, "reviews")))
         meta = jload((os.path.join(d2, "paper.json")))
         self.assertEqual(meta["previous_version"], d)
-        self.assertIn("gs paper bump", read(os.path.join(d2, "outline.md")))
+        self.assertIn("labcrew paper bump", read(os.path.join(d2, "outline.md")))
         self.assertNotEqual(self.gs("paper", "bump", "--dir", d, "--to", d2).returncode, 0)
 
 
@@ -214,7 +214,7 @@ class Ingest(Base):
         self.gs("paper", "ingest", "--dir", d, "--experiments", e)
         dg = read(os.path.join(d, "inputs", "toy", "digest.md"))
         self.assertIn("Verdict of record: `plan_rules.json`", dg)
-        self.assertRegex(dg, r"\| C1 \| main \|.*\| counts against \| confirmatory \| negative result.*overrides gs stats")
+        self.assertRegex(dg, r"\| C1 \| main \|.*\| counts against \| confirmatory \| negative result.*overrides labcrew stats")
         self.assertRegex(dg, r"\| C2 \|.*\| not evaluated \|.*omit; record in omitted.md \(not evaluated\)")
         self.assertRegex(dg, r"\| C0 \|.*\| supports \| confirmatory \| headline")
         pool = jload((os.path.join(d, "inputs", "numbers.json")))
@@ -481,7 +481,7 @@ class G5Gate(unittest.TestCase):
         bad = G5.pre_check(self.root, self.st, "Bash", {"command": "sed -i s/works/fails/ paper/v1/main.tex"},
                            str(self.root))
         self.assertEqual(bad[0], "G5")
-        self.assertIsNone(G5.pre_check(self.root, self.st, "Bash", {"command": "gs paper build --dir paper/v1"},
+        self.assertIsNone(G5.pre_check(self.root, self.st, "Bash", {"command": "labcrew paper build --dir paper/v1"},
                                        str(self.root)))
         self.assertIsNone(G5.pre_check(self.root, self.st, "Bash", {"command": "ls paper"}, str(self.root)))
         self.main.write_text("\\section{Results}\nIt reaches 91.3.\n")
@@ -492,14 +492,14 @@ class G5Gate(unittest.TestCase):
         mode.write_text("% mode review\n")
         G5.start(self.root, self.st)
         mode.write_text("% mode final\n\\iclrfinalcopy\n")
-        msgs = G5.post_messages(self.root, self.st, "Bash", {"command": "gs paper build --mode final"}, str(self.root),
+        msgs = G5.post_messages(self.root, self.st, "Bash", {"command": "labcrew paper build --mode final"}, str(self.root),
                                 "gate")
         self.assertEqual(msgs, [])
         self.assertIn("iclrfinalcopy", mode.read_text(), "a shell change with no number is kept")
         new = self.root / "paper" / "v2" / "main.tex"
         new.parent.mkdir()
         new.write_text("It reaches 91.3.\n")
-        msgs = G5.post_messages(self.root, self.st, "Bash", {"command": "gs paper bump"}, str(self.root), "gate")
+        msgs = G5.post_messages(self.root, self.st, "Bash", {"command": "labcrew paper bump"}, str(self.root), "gate")
         self.assertTrue(new.exists() and "91.3" in new.read_text(), "a file a command created is not reverted")
         self.assertTrue(msgs and "created by a shell command" in msgs[0], msgs)
 

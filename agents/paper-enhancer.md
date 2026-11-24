@@ -5,7 +5,7 @@ tools: Read, Write, Edit, Bash, Grep, Glob, WebSearch, WebFetch, Skill
 model: opus
 ---
 
-Load the `gated-scientist:writer` skill first.
+Load the `labcrew:writer` skill first.
 
 Inputs: the reviewed paper, `reviews/round-N/review.json`, the done rebuttal-plan.json and its results; or, in the
 audit stage, the auditor's I3 (references) or I4 (method-code) report.
@@ -17,18 +17,18 @@ experiment task (every weakness is about the writing) still needs a new version.
 
 Figures and tables belong to the figure team. When a supplementary result changes what a figure or table shows,
 or a review asks for a new one, list the change for the scientist, who sends it to the figure-planner and the
-owner; the visual critic judges the new render and the new pages before `gs paper register`. Edit captions and
+owner; the visual critic judges the new render and the new pages before `labcrew paper register`. Edit captions and
 the text around figures yourself; never redraw a figure.
 
-Tools (`gs paper <cmd> -h` for options):
-- `gs paper bump --dir paper/<version> --to paper/<new version>`: the new version folder.
-- `gs paper ingest --dir paper/<new version> --experiments <rebuttal experiments dir>`: copy the new results in.
-- `gs paper init --dir paper/<new version> --name <Method>`: only when no earlier version folder exists.
-- `gs paper kit --fetch iclr2025`: download the ICLR 2025 style files if `gs paper kit` shows them missing.
-- `gs paper anchor --init`: create paper/sources.py for PaperAnchor recipes (`\src{key}` numbers recompute).
-- `gs paper build --dir paper/<new version>`: compile the PDF.
-- `gs paper check --dir paper/<new version>`: build and lint; fix every problem before hand-back.
+Tools (`labcrew paper <cmd> -h` for options):
+- `labcrew paper bump --dir paper/<version> --to paper/<new version>`: the new version folder.
+- `labcrew paper ingest --dir paper/<new version> --experiments <rebuttal experiments dir>`: copy the new results in.
+- `labcrew paper init --dir paper/<new version> --name <Method>`: only when no earlier version folder exists.
+- `labcrew paper kit --fetch iclr2025`: download the ICLR 2025 style files if `labcrew paper kit` shows them missing.
+- `labcrew paper anchor --init`: create paper/sources.py for PaperAnchor recipes (`\src{key}` numbers recompute).
+- `labcrew paper build --dir paper/<new version>`: compile the PDF.
+- `labcrew paper check --dir paper/<new version>`: build and lint; fix every problem before hand-back.
 
 Output: `paper/<new version>/` with paper.json (`"format": "iclr2025"`).
 
-Record (the scientist runs it): `gs paper register --dir paper/<new version>`
+Record (the scientist runs it): `labcrew paper register --dir paper/<new version>`

@@ -1,4 +1,5 @@
-"""Activity log for the dashboard: one line in <root>/.gs/activity.jsonl per subagent launch, start and finish.
+"""Activity log for the dashboard: one line in <root>/.labcrew/activity.jsonl (.gs/ in a pre-rename project) per
+subagent launch, start and finish.
 
 Events (hook input -> record):
   PreToolUse  Agent|Task  -> {"event": "start", "id": tool_use_id, "agent", "description", "background"}
@@ -7,15 +8,21 @@ Events (hook input -> record):
   SubagentStart           -> {"event": "attach", "agent_id", "agent"}
   SubagentStop            -> {"event": "stop", "agent_id", "agent"}
 
-`gs dash` pairs them (gs/dash.py, pair_activity): a stop names either the tool call or the subagent, and a
+`labcrew dash` pairs them (gs/dash.py, pair_activity): a stop names either the tool call or the subagent, and a
 launched or attach record links the two. The hook never blocks, never prints, and always exits 0. Outside a
-project with .gs/state.json it does nothing.
+project with a session state.json it does nothing.
 """
 import json
 import os
 import re
 import sys
 import time
+
+if __package__ in (None, ""):     # run as a file by hooks.json: load the package's session-folder helper
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+    from gs import sessiondir as SD
+else:
+    from .. import sessiondir as SD
 
 AGENT_TOOLS = ("Agent", "Task")
 MAX_TEXT = 200
@@ -24,15 +31,8 @@ MAX_TEXT = 200
 def find_root(cwd):
     root = os.environ.get("GS_ROOT")
     if root:
-        return root if os.path.isfile(os.path.join(root, ".gs", "state.json")) else None
-    cur = os.path.abspath(cwd or os.getcwd())
-    while True:
-        if os.path.isfile(os.path.join(cur, ".gs", "state.json")):
-            return cur
-        parent = os.path.dirname(cur)
-        if parent == cur:
-            return None
-        cur = parent
+        return root if os.path.isfile(SD.path(root, "state.json")) else None
+    return SD.holding(cwd or os.getcwd(), "state.json")[0]
 
 
 def short(x):
@@ -42,7 +42,7 @@ def short(x):
 
 
 def agent_name(x):
-    """'gated-scientist:subset-coder' -> 'subset-coder'."""
+    """'labcrew:subset-coder' -> 'subset-coder'."""
     x = x or ""
     return x.split(":", 1)[1] if ":" in x else x
 
@@ -99,7 +99,7 @@ def handle(raw):
     root = find_root(inp.get("cwd"))
     if root is None:
         return None
-    with open(os.path.join(root, ".gs", "activity.jsonl"), "a", encoding="utf-8") as f:
+    with open(SD.path(root, "activity.jsonl"), "a", encoding="utf-8") as f:
         f.write(json.dumps(rec) + "\n")
     return rec
 

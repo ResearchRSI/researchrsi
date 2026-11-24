@@ -1,5 +1,5 @@
 @echo off
-rem gated-scientist launcher for Windows: runs the gs package from this plugin.
+rem `gs`: the older name of the LabCrew command, kept as an alias of bin\labcrew.cmd.
 setlocal
 set "_gsroot=%~dp0.."
 if defined PYTHONPATH goto addpath

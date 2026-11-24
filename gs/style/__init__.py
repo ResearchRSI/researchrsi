@@ -7,8 +7,8 @@ Figure scripts do
     from gs.style import charts      # grouped bars, box plots, dumbbells, heatmaps, curves
     colors = style.method_colors(["ROCP", "RAC", "Ours"], ours="Ours")
 
-This module itself imports only the standard library, so `gs` keeps working without matplotlib; `use()`, `save()`
-and `charts` need matplotlib and numpy. `gs fig style --print` lists the tokens for agents.
+This module itself imports only the standard library, so the `gs` package keeps working without matplotlib; `use()`, `save()`
+and `charts` need matplotlib and numpy. `labcrew fig style --print` lists the tokens for agents.
 
 The look: a deep purple for our method and every part that learns, deep saturated inks for baselines (navy, brass,
 oxblood, hunter, slate teal, walnut), gray only for an untrained reference, parchment panels, warm near-black text,
@@ -168,7 +168,7 @@ def method_colors(names, ours=None, reference=(), registry=None):
 
 
 def tokens():
-    """Every token as plain data: what `gs fig style --print` shows."""
+    """Every token as plain data: what `labcrew fig style --print` shows."""
     return {
         "ours": {"color": OURS, "light": OURS_LIGHT, "fill": OURS_FILL, "edge": OURS_EDGE, "dark": OURS_DARK},
         "baselines (graphic, text, fill)": {k: list(INKS[k]) for k in BASELINE_ORDER},

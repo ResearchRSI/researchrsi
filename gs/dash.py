@@ -1,16 +1,16 @@
-"""Live dashboard of a research session: `gs dash`. Standard library only.
+"""Live dashboard of a research session: `labcrew dash`. Standard library only.
 
-  gs dash [--dir .] [--port 8765] [--host 127.0.0.1]     serve the page; it polls /api/state.json
-  gs dash --once out.html [--dir .]                       write a self-contained snapshot (figures inlined)
-  gs dash --json [--dir .]                                print the aggregated view
+  labcrew dash [--dir .] [--port 8765] [--host 127.0.0.1]     serve the page; it polls /api/state.json
+  labcrew dash --once out.html [--dir .]                       write a self-contained snapshot (figures inlined)
+  labcrew dash --json [--dir .]                                print the aggregated view
 
-The page reads the session read-only: .gs/state.json and config.json, .gs/activity.jsonl (written by the activity
-hook, gs/hooks/activity.py), .gs/notebook.jsonl, .gs/final.jsonl, each experiment's compare.json and validation
+The page reads the session folder (.labcrew/, or .gs/ in a pre-rename project) read-only: state.json and
+config.json, activity.jsonl (written by the activity hook, gs/hooks/activity.py), notebook.jsonl, final.jsonl, each experiment's compare.json and validation
 status, and the paper folders. Fields a session does not have yet (debates, hypotheses, the notebook, the activity
 log) hide their panel.
 
-Files are served only from inside the project, never from a dot folder (.gs, .git), never from the sealed test
-paths named in .gs/task_card.json or the task card, and only with a known document or image extension.
+Files are served only from inside the project, never from a dot folder (.labcrew, .gs, .git), never from the
+sealed test paths named in the session's task_card.json or the task card, and only with a known document or image extension.
 """
 import base64
 import hashlib
@@ -25,6 +25,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import quote, unquote, urlparse
 
+from . import sessiondir as SD
 from . import state as S
 
 FLOW = ("framing", "limitations", "seeds", "debate", "baseline", "evaluate", "refine", "select", "ablate", "draft",
@@ -77,10 +78,10 @@ def read_jsonl(p):
 
 
 def find_project(start):
-    """(root, session dir) for the nearest .gs/state.json at or above `start`."""
+    """(root, session dir) for the nearest session state.json (.labcrew/ or a pre-rename .gs/) at or above `start`."""
     d = S.find_session(None, start)
     if not os.path.isfile(os.path.join(d, "state.json")):
-        raise SystemExit(f"gs dash: no session (.gs/state.json) at or above {os.path.abspath(start)}")
+        raise SystemExit(f"labcrew dash: no session (.labcrew/state.json) at or above {os.path.abspath(start)}")
     return os.path.dirname(d), d
 
 
@@ -103,10 +104,11 @@ def num(x):
 
 def sealed_paths(root, session):
     out = []
-    card = read_json(os.path.join(session, "task_card.json"), {}) or {}
-    for s in card.get("sealed") or []:
-        if isinstance(s, str):
-            out.append(s)
+    for p in dict.fromkeys((os.path.join(session, "task_card.json"), SD.path(root, "task_card.json"))):
+        card = read_json(p, {}) or {}
+        for s in card.get("sealed") or []:
+            if isinstance(s, str):
+                out.append(s)
     try:
         out += S.sealed_test_paths(session)
     except Exception:
@@ -433,7 +435,7 @@ def thumb_png(root, relpdf, sealed, width=900):
         raise Refused("pdftoppm not found")
     st = os.stat(src)
     key = hashlib.sha256(f"{src}|{st.st_mtime}|{st.st_size}|{width}".encode()).hexdigest()[:20]
-    cache = os.path.join(os.path.expanduser("~"), ".cache", "gated-scientist", "dash")
+    cache = os.path.join(os.path.expanduser("~"), ".cache", "labcrew", "dash")
     os.makedirs(cache, exist_ok=True)
     out = os.path.join(cache, key)
     if not os.path.isfile(out + ".png"):
@@ -587,13 +589,13 @@ def strip_root(x, root):
 
 # ---------------------------------------------------------------- page and server
 
-def page(view=None, title="Research dashboard"):
+def page(view=None, title="LabCrew"):
     """The HTML page. With `view`, the data is embedded and the page does not poll (a snapshot)."""
     from .dash_page import PAGE
     data = "null" if view is None else json.dumps(view).replace("</", "<\\/")
     t = html.escape(title)
     if view is not None:
-        t = html.escape(f"{view['project'].get('slug') or 'Session'} · research dashboard")
+        t = html.escape(f"LabCrew · {view['project'].get('slug') or 'session'}")
     return PAGE.replace("__TITLE__", t).replace("__DATA__", data)
 
 
@@ -654,16 +656,16 @@ def cmd_dash(a):
         view = build_view(start, inline=True)
         out = os.path.abspath(a.once)
         root, _ = find_project(start)
-        if _under(os.path.realpath(out), os.path.realpath(root)) and os.path.realpath(out).startswith(
-                os.path.join(os.path.realpath(root), ".gs")):
-            raise SystemExit("gs dash: write the snapshot outside .gs/")
+        if _under(os.path.realpath(out), os.path.realpath(root)) and any(
+                _under(os.path.realpath(out), os.path.join(os.path.realpath(root), n)) for n in SD.NAMES):
+            raise SystemExit("labcrew dash: write the snapshot outside the session folder")
         os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
         with open(out, "w", encoding="utf-8") as f:
             f.write(page(view))
         print(f"snapshot: {out}")
         return 0
     srv = make_server(start, a.host, a.port)
-    print(f"gs dash: http://{a.host}:{srv.server_address[1]}/  (Ctrl-C to stop)")
+    print(f"labcrew dash: http://{a.host}:{srv.server_address[1]}/  (Ctrl-C to stop)")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

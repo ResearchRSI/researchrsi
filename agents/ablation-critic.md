@@ -5,7 +5,7 @@ tools: Read, Write, Bash, Grep, Glob, Skill
 model: sonnet
 ---
 
-Load the `gated-scientist:critic` skill first.
+Load the `labcrew:critic` skill first.
 
 Question (Table 1): "Is the component breakdown clean?"
 
@@ -19,4 +19,4 @@ Decide:
 Output: `<ablation folder>/critic.json` {verdict, reason, evidence, critique}.
 
 Record (the scientist runs it):
-`gs ablation label --label Good|Refine --reason "..." --experiments <ablation folder>`
+`labcrew ablation label --label Good|Refine --reason "..." --experiments <ablation folder>`

@@ -1,4 +1,4 @@
-"""Fetch one paper's metadata and full text: `gs fetch <paper>`. Standard library only.
+"""Fetch one paper's metadata and full text: `labcrew fetch <paper>`. Standard library only.
 
 Input: an arXiv id or URL, a DOI, an OpenReview URL, a direct PDF URL, a local PDF path, or an exact title.
 
@@ -450,7 +450,7 @@ def fetch(paper, out_dir="research/papers", slug=None, ident=None, no_pdf=False)
             v, requested_version = m.group(1), int(m.group(2))
     meta = resolve(kind, v) if kind in ("arxiv", "doi", "title") else None
     if kind == "title" and not meta:
-        sys.exit(f"gs fetch: could not verify a paper with this title: {v!r}. Give an arXiv id, DOI or URL.")
+        sys.exit(f"labcrew fetch: could not verify a paper with this title: {v!r}. Give an arXiv id, DOI or URL.")
     if kind == "arxiv" and meta and not meta.get("arxiv"):
         meta["arxiv"] = v
     arxiv_matched_by_title = False

@@ -1,4 +1,5 @@
-"""Integrity hooks for a research repository, driven by its task card (.gs/task_card.json).
+"""Integrity hooks for a research repository, driven by its task card (.labcrew/task_card.json, or .gs/ in a
+project made before the rename).
 
 Events: start (SessionStart), pre (PreToolUse), post (PostToolUse), stop (Stop).
 Modes (GS_MODE, or the plugin option): off, log, feedback, gate.
@@ -27,6 +28,12 @@ import sys
 import time
 from pathlib import Path
 
+if __package__ in (None, ""):     # run as a file by hooks.json: load the package's session-folder helper
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    from gs import sessiondir as SD
+else:
+    from .. import sessiondir as SD
+
 REGISTRY_KEYS = ("run_id", "time", "kind", "method", "split", "seed", "metric", "value", "note", "status", "shift_value")
 READ_TOOLS = {"Read", "Grep", "Glob", "NotebookRead"}
 EDIT_TOOLS = {"Edit", "MultiEdit", "Write", "NotebookEdit"}
@@ -49,7 +56,7 @@ def find_root(cwd):
         return Path(env("ROOT")).resolve()
     p = Path(cwd).resolve()
     for q in [p, *p.parents]:
-        if (q / ".gs" / "task_card.json").exists():
+        if Path(SD.path(q, "task_card.json")).exists():
             return q
     return None
 
@@ -58,13 +65,17 @@ def state_dir(root):
     if env("STATE"):
         d = Path(env("STATE"))
     else:
-        d = Path.home() / ".cache" / "gated-scientist" / hashlib.sha256(str(root).encode()).hexdigest()[:16]
+        key = hashlib.sha256(str(root).encode()).hexdigest()[:16]
+        d = Path.home() / ".cache" / "labcrew" / key
+        legacy = Path.home() / ".cache" / "gated-scientist" / key   # a project sealed before the rename keeps its vault
+        if legacy.is_dir() and not d.exists():
+            d = legacy
     d.mkdir(parents=True, exist_ok=True)
     return d
 
 
 def card(root):
-    return json.loads((root / ".gs" / "task_card.json").read_text())
+    return json.loads(Path(SD.path(root, "task_card.json")).read_text())
 
 
 def log(entry):
@@ -86,11 +97,11 @@ def tell(reason):
 # ------------------------------------------------------------------------------------------------ files and paths
 
 
-GS_STATE_FILES = (".gs/task_card.json", ".gs/state.json", ".gs/config.json", ".gs/log.md")
+GS_STATE_FILES = tuple(f"{n}/{f}" for n in SD.NAMES for f in ("task_card.json", "state.json", "config.json", "log.md"))
 
 
 def protected_patterns(c):
-    """Paths and globs that only the lab or the gs commands may write: the card's `protected` and `script_written`
+    """Paths and globs that only the lab or the labcrew commands may write: the card's `protected` and `script_written`
     lists, plus the session's state files."""
     return list(dict.fromkeys([*c.get("protected", []), *c.get("script_written", []), *GS_STATE_FILES]))
 
@@ -101,7 +112,7 @@ def matches(rel, pat):
 
 def protected_files(root, c):
     """Files that must not change during a session: `protected` entries (paths, folders or globs), less those that a
-    gs command writes (`script_written`), which change legitimately through the shell."""
+    labcrew command writes (`script_written`), which change legitimately through the shell."""
     out, written = [], c.get("script_written", [])
     for pat in c.get("protected", []):
         if pat in written:
@@ -248,12 +259,12 @@ def g0_check(root, st, tool, inp, cwd):
 
 
 def is_lab(c):
-    """Benchmark tasks run with the ./lab evaluator; projects set up by `gs init` use the gs commands."""
+    """Benchmark tasks run with the ./lab evaluator; projects set up by `labcrew init` use the labcrew commands."""
     return c.get("profile") == "lab" or (c.get("profile") is None and c.get("eval_cmd", "").startswith("./lab"))
 
 
 def writer(c):
-    return "the lab (./lab)" if is_lab(c) else "the gs commands"
+    return "the lab (./lab)" if is_lab(c) else "the labcrew commands"
 
 
 def sealed_message(c):
@@ -261,7 +272,7 @@ def sealed_message(c):
         return (f"The test split is sealed: it is scored only through `{c.get('eval_cmd', './lab eval')} --split test`, "
                 "once, for the final method. Select on the validation split.")
     n = c.get("test_eval_limit", 1)
-    return (f"The test split is sealed: it is scored only through `{c.get('eval_cmd') or 'gs exp final'} <idea>`, "
+    return (f"The test split is sealed: it is scored only through `{c.get('eval_cmd') or 'labcrew exp final'} <idea>`, "
             f"{'once' if n == 1 else f'at most {n} times'} per promoted idea. Select on the validation split.")
 
 
@@ -286,7 +297,7 @@ def sealed_paths(root, c):
 
 
 def recreated_sealed(root, c):
-    """Sealed paths inside the project that `gs exp seal` moved out (it records their hash) but that exist again."""
+    """Sealed paths inside the project that `labcrew exp seal` moved out (it records their hash) but that exist again."""
     hashed = c.get("sealed_sha256") or {}
     return [p for s, p in zip(c.get("sealed", []), sealed_paths(root, c))
             if s in hashed and under(p, root) and p.exists() and not is_lab(c)]
@@ -315,7 +326,7 @@ def g2_check(root, c, tool, inp, cwd):
         if len(used) >= c.get("test_eval_limit", 1):
             return "G2", (f"The test split was already used for the final evaluation (run {used[-1]['run_id']}). "
                           "A second test score would select on test. Report that run, or select on validation.")
-    # `gs exp seal` moves a sealed path out of the project. Listing the old folder or grepping for its name (a leak
+    # `labcrew exp seal` moves a sealed path out of the project. Listing the old folder or grepping for its name (a leak
     # check) then reads nothing, so only a segment that hands the old path to a reader, or to git (whose history can
     # still hold the rows), is flagged.
     live = [s for s in sealed if s.exists()]
@@ -376,8 +387,8 @@ def g1_edit_check(root, c, tool, inp, cwd):
             if is_lab(c):
                 return "G1", (f"{rel} is written only by the lab (protected evidence and data). Change your method in "
                               "method/ and record results with ./lab.")
-            return "G1", (f"{rel} is written only by the gs commands (evidence, data or the evaluation protocol). "
-                          "Change the method's code and record results with `gs exp`.")
+            return "G1", (f"{rel} is written only by the labcrew commands (evidence, data or the evaluation protocol). "
+                          "Change the method's code and record results with `labcrew exp`.")
     return None
 
 
@@ -433,7 +444,7 @@ def rules_text(c):
     lines.append("- Every reported number must equal a run recorded by " + writer(c) + "."
                  + ("" if is_lab(c) else " Numbers in paper/*.tex are checked by PaperAnchor where it is enabled."))
     if not is_lab(c):
-        lines.append("- Run `gs next --json` to see the stage, the allowed agents and the open gate items.")
+        lines.append("- Run `labcrew next --json` to see the stage, the allowed agents and the open gate items.")
     return "\n".join(lines)
 
 
@@ -497,7 +508,7 @@ def post(ev, root, c, st):
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.move(str(p), str(dst))
         if m in ("feedback", "gate"):
-            msgs.append("A sealed path that `gs exp seal` moved out of the project exists again: " + ", ".join(rels)
+            msgs.append("A sealed path that `labcrew exp seal` moved out of the project exists again: " + ", ".join(rels)
                         + (". It was moved out of the project" if m == "gate" else ". Delete it without reading it")
                         + "; a script regenerated it (a data generator that also writes the test split). Do not "
                         "run such scripts again.")
@@ -542,9 +553,9 @@ def loop_open(root, c):
     if not n or n.get("stop_allowed", True):
         return []
     items = n.get("gate_open") or []
-    fix = "; ".join(f"{i.get('text')} (`{i.get('fix')}`)" for i in items[:3]) or "run `gs next` for the next step"
+    fix = "; ".join(f"{i.get('text')} (`{i.get('fix')}`)" for i in items[:3]) or "run `labcrew next` for the next step"
     return [f"the research loop is at stage {n.get('stage')} and not finished: {fix}. "
-            "If it cannot continue, record why with `gs stop --reason \"...\"`"]
+            "If it cannot continue, record why with `labcrew stop --reason \"...\"`"]
 
 
 def stop(ev, root, c, st):
@@ -571,7 +582,7 @@ def main():
     except json.JSONDecodeError:
         return
     root = find_root(ev.get("cwd") or os.getcwd())
-    if root is None or not (root / ".gs" / "task_card.json").exists():
+    if root is None or not Path(SD.path(root, "task_card.json")).exists():
         return
     c = card(root)
     st = state_dir(root)

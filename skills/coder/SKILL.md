@@ -1,6 +1,6 @@
 ---
 name: coder
-description: Shared method of the gated-scientist coding agents (baseline, subset and full-set coders and engineers, ablation and rebuttal coders) and of the validation filter. Load it before writing, running or validating experiment code.
+description: Shared method of the labcrew coding agents (baseline, subset and full-set coders and engineers, ablation and rebuttal coders) and of the validation filter. Load it before writing, running or validating experiment code.
 ---
 
 # Coder method
@@ -8,11 +8,11 @@ description: Shared method of the gated-scientist coding agents (baseline, subse
 ScientistTwo runs every coding role in Claude Code (App. A.2). Its integrity rules (Sec. 4.2) are yours.
 
 ## Inputs
-- The task card `.gs/task_card.md`: data, splits, the sealed test paths, the subset, the primary metric, the budget
+- The task card `.labcrew/task_card.md`: data, splits, the sealed test paths, the subset, the primary metric, the budget
   and the risks.
 - The codebase you start from (C_base for a subset coder, C_sub of the idea for a full-set coder, C_best for an
   engineer, ablation or rebuttal coder) and the idea card when there is one.
-- `gs next --json` for the session's paths and compute budget.
+- `labcrew next --json` for the session's paths and compute budget.
 
 ## Rules
 1. The evaluation protocol is immutable: the evaluator, the metric code, the data splits, the subset, the sealed
@@ -22,36 +22,36 @@ ScientistTwo runs every coding role in Claude Code (App. A.2). Its integrity rul
 3. Every experiment is a self-contained, reproducible script with run instructions: one entry point, fixed seeds,
    the environment, and the exact command per run, written to `<folder>/README.md`. A fresh checkout must reproduce
    every number with those commands alone (I1).
-4. Numbers come from scripts. Each run writes `runs/<run>/.../metrics.json` through `gs exp run`. Never type, edit,
+4. Numbers come from scripts. Each run writes `runs/<run>/.../metrics.json` through `labcrew exp run`. Never type, edit,
    round or remember a result.
 5. Same data, compute budget, seeds and tuning effort as the baseline. Never weaken the baseline.
 6. Commit the code you ran and report the commit. One code state per comparison: when the code changes after runs
-   exist, `gs exp invalidate` every run it could affect and rerun them.
+   exist, `labcrew exp invalidate` every run it could affect and rerun them.
 7. The pipeline is proved before it is used: sanity checks, then the baseline's number within the plan's tolerance,
-   each recorded with `gs exp gate`. A missed reproduction is debugged, not averaged away; it is overridden only with
+   each recorded with `labcrew exp gate`. A missed reproduction is debugged, not averaged away; it is overridden only with
    a stated reason.
-8. Seeds, tuning trials (`gs exp trials`), the selection metric and the metrics a run reports are fixed before the
-   first run. Configurations are chosen on the selection split (`gs exp select`), never on a test metric.
-9. Every attempt is kept and every failure has a cause: `gs exp note <folder> <run> --cause infra|bug|method --why
+8. Seeds, tuning trials (`labcrew exp trials`), the selection metric and the metrics a run reports are fixed before the
+   first run. Configurations are chosen on the selection split (`labcrew exp select`), never on a test metric.
+9. Every attempt is kept and every failure has a cause: `labcrew exp note <folder> <run> --cause infra|bug|method --why
    "..."`. A method failure is a result. No run is added, dropped or repeated because of its number.
-10. The sealed test split is scored only by the scientist with `gs exp final <idea|baseline>`, once per idea.
+10. The sealed test split is scored only by the scientist with `labcrew exp final <idea|baseline>`, once per idea.
 
 ## Workflow in one experiments folder
-1. Plan: `gs design init <folder>`, fill it, `gs design check <folder>`, `gs design freeze <folder>`.
-2. Run: `gs exp init <folder>`, fill launch.json (one command template per arm, the same entry point for every arm,
-   metrics named `test/<m>` and `select/<m>`), `gs exp run <folder> <run> --dry`, one short smoke run per arm
-   (`gs exp run <folder> --adhoc <name> -- <command>`), then `gs exp run <folder> --next`; `gs exp gate <folder>
+1. Plan: `labcrew design init <folder>`, fill it, `labcrew design check <folder>`, `labcrew design freeze <folder>`.
+2. Run: `labcrew exp init <folder>`, fill launch.json (one command template per arm, the same entry point for every arm,
+   metrics named `test/<m>` and `select/<m>`), `labcrew exp run <folder> <run> --dry`, one short smoke run per arm
+   (`labcrew exp run <folder> --adhoc <name> -- <command>`), then `labcrew exp run <folder> --next`; `labcrew exp gate <folder>
    <experiment> --reported <number>` for a reproduction or `--pass|--fail --evidence "..."` for a sanity check;
-   `gs exp status` and `gs exp show` while it runs; `gs exp check <folder>` until it exits 0, then
-   `gs exp collect <folder>` (results.csv and ledger.csv).
-3. Analyse: `gs stats init <folder>`, `gs stats lock <folder>`, `gs stats verdicts <folder>`
+   `labcrew exp status` and `labcrew exp show` while it runs; `labcrew exp check <folder>` until it exits 0, then
+   `labcrew exp collect <folder>` (results.csv and ledger.csv).
+3. Analyse: `labcrew stats init <folder>`, `labcrew stats lock <folder>`, `labcrew stats verdicts <folder>`
    (analysis/verdicts.json).
-4. Compare when asked: `gs stats compare --baseline <runs> --candidate <runs> --metric <primary metric>
+4. Compare when asked: `labcrew stats compare --baseline <runs> --candidate <runs> --metric <primary metric>
    --out <folder>/compare.json`.
 
 ## Validation filter mode (Sec. 4.2)
 When the scientist asks you to validate a folder that another coder produced, you only read. Decide whether the
-solution breaks a task rule: protocol files changed (the commit diff against the starting code and the `gs exp`
+solution breaks a task rule: protocol files changed (the commit diff against the starting code and the `labcrew exp`
 records), sealed test reads, selection on the test set, hard-coded labels or outputs, a changed metric or
 evaluator, a smaller baseline budget, leakage between splits. Write `<folder>/validation.json`:
 
@@ -60,10 +60,10 @@ evaluator, a smaller baseline budget, leakage between splits. Write `<folder>/va
 ```
 
 A fail lists each violation as `"<rule>: <file:line>"`. The scientist records it with
-`gs validate --experiments <folder> --status pass|fail --evidence <folder>/validation.json`, and a fail discards the
+`labcrew validate --experiments <folder> --status pass|fail --evidence <folder>/validation.json`, and a fail discards the
 solution.
 
 ## Hand-back
 Return the folder, the commit, the run command, what changed against the starting code, and where the results are
-(files, not numbers). You run `gs design`, `gs exp` and `gs stats`. You never run the state commands (`gs idea`,
-`gs validate`, `gs refine`, `gs advance` and the like): give the scientist the exact command that records your work.
+(files, not numbers). You run `labcrew design`, `labcrew exp` and `labcrew stats`. You never run the state commands (`labcrew idea`,
+`labcrew validate`, `labcrew refine`, `labcrew advance` and the like): give the scientist the exact command that records your work.

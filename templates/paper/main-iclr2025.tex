@@ -1,8 +1,8 @@
-% @@NAME@@: manuscript in the ICLR 2025 format. Created by `gs paper init` on @@DATE@@.
-% The style files come unmodified from the official template (gs paper kit --fetch iclr2025).
+% @@NAME@@: manuscript in the ICLR 2025 format. Created by `labcrew paper init` on @@DATE@@.
+% The style files come unmodified from the official template (labcrew paper kit --fetch iclr2025).
 \documentclass{article}
 \usepackage{iclr2025_conference,times}
-\input{mode}        % \iclrfinalcopy in final mode; rewritten by `gs paper build --mode`
+\input{mode}        % \iclrfinalcopy in final mode; rewritten by `labcrew paper build --mode`
 \usepackage{amsmath,amssymb,amsthm}
 \input{math_commands.tex}
 \usepackage{graphicx}
@@ -15,7 +15,7 @@
 
 % ---- paper macros
 \newcommand{\paper}{@@NAME@@\xspace}       % the method's name
-\newcommand{\quoted}[1]{#1}                 % a number quoted from another paper; `gs paper check` audits it apart
+\newcommand{\quoted}[1]{#1}                 % a number quoted from another paper; `labcrew paper check` audits it apart
 \newcommand{\TODO}[1]{\textcolor{red}{[TODO: #1]}}
 \providecommand{\src}[1]{}                  % PaperAnchor: the recipe key of the number before it
 \providecommand{\val}[2][1]{}               % PaperAnchor: a number filled in from its recipe

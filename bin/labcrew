@@ -1,0 +1,10 @@
+#!/bin/sh
+# LabCrew launcher: runs the package from this plugin with the first Python 3 on the PATH.
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+root=$(dirname -- "$here")
+PYTHONPATH="$root${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH
+if command -v python3 >/dev/null 2>&1; then
+  exec python3 -m gs.cli "$@"
+fi
+exec python -m gs.cli "$@"

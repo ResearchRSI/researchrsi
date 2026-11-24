@@ -1,6 +1,6 @@
 # Clinical checks a reviewer runs on every medical-AI paper
 
-Pack data for the `clinical` reviewer persona (`gs review init --personas clinical`). Each row names what to look
+Pack data for the `clinical` reviewer persona (`labcrew review init --personas clinical`). Each row names what to look
 for, where, and the weakness to write when it is missing.
 
 | check | what to look for | where | if missing |
@@ -16,5 +16,5 @@ for, where, and the weakness to write when it is missing.
 | failure cases | qualitative examples where the method fails, and why | figures, appendix | minor needs-writing |
 | cost | parameters, training and inference time against the baseline | method, tables | minor |
 | method-code | components in the text exist in the code; nothing in the code that changes the result is absent from the text (test-time augmentation, ensembling, label smoothing, extra data) | code at the best's commit | major needs-writing |
-| numbers | every number in the text appears in `inputs/`; exploratory results labelled | `gs paper check` | major |
+| numbers | every number in the text appears in `inputs/`; exploratory results labelled | `labcrew paper check` | major |
 | claims | abstract and contributions match the verdicts' strength; "generalizes", "robust", "clinically useful" each have a table or figure behind them | abstract, introduction, conclusion | major needs-writing |

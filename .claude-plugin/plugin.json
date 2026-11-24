@@ -1,12 +1,13 @@
 {
-  "name": "gated-scientist",
+  "name": "labcrew",
   "version": "0.1.0",
-  "description": "A research loop for Claude Code that seals the test set before the agent acts and recomputes the rest: a stage machine with gates, budgets and evidence files, enforced by hooks.",
+  "description": "A research crew of Claude Code agents: they read the field, argue ideas, test hypotheses, and write and defend the paper.",
   "keywords": [
     "research",
     "machine-learning",
     "agents",
-    "evaluation",
+    "ai-scientist",
+    "multi-agent",
     "reproducibility"
   ],
   "userConfig": {
@@ -32,7 +33,7 @@
     }
   },
   "author": {
-    "name": "The gated-scientist authors"
+    "name": "The LabCrew authors"
   },
   "license": "MIT"
 }

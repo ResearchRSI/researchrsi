@@ -72,7 +72,7 @@ class Project:
 
     @property
     def d(self):
-        return os.path.join(self.root, *self.session.split("/")) if self.session else os.path.join(self.root, ".gs")
+        return os.path.join(self.root, *self.session.split("/")) if self.session else os.path.join(self.root, ".labcrew")
 
     def gs(self, *args, cwd=None):
         argv = [str(x) for x in args] + (["--session", self.session] if self.session else [])
@@ -90,8 +90,8 @@ class Project:
         return r
 
     def seal(self):
-        """What `gs exp seal` leaves behind for the state: the hooks' card, locked, with the sealed split."""
-        write(self.path(".gs", "task_card.json"), json.dumps({"schema": 1, "locked": True, "sealed": ["sealed/test.csv"]}))
+        """What `labcrew exp seal` leaves behind for the state: the hooks' card, locked, with the sealed split."""
+        write(self.path(".labcrew", "task_card.json"), json.dumps({"schema": 1, "locked": True, "sealed": ["sealed/test.csv"]}))
 
     def must(self, *args):
         r = self.gs(*args)
@@ -151,7 +151,7 @@ class Project:
         return load_json(os.path.join(p, "metrics.json") if os.path.isdir(p) else p)["dice"]
 
     def compare(self, base_runs, cand_runs, gain=None, **extra):
-        """A compare.json as `gs stats compare` writes it; gain defaults to the true mean difference."""
+        """A compare.json as `labcrew stats compare` writes it; gain defaults to the true mean difference."""
         b = [self.metric(r) for r in base_runs]
         c = [self.metric(r) for r in cand_runs]
         diff = sum(c) / len(c) - sum(b) / len(b)
@@ -188,15 +188,15 @@ class Project:
         return self.json_file(f"limitations/{self.uniq('verify')}.json", rec)
 
     def finals(self):
-        """Record ok sealed-split evaluations of the baseline and the current best, as `gs exp final` would."""
+        """Record ok sealed-split evaluations of the baseline and the current best, as `labcrew exp final` would."""
         st = self.state()
         if not st.get("best"):
             return
         try:
-            card = json.loads(read(os.path.join(self.root, ".gs", "task_card.json")))
+            card = json.loads(read(os.path.join(self.root, ".labcrew", "task_card.json")))
         except (OSError, ValueError):
             card = {}
-        reg = os.path.join(self.root, card.get("registry") or ".gs/final.jsonl")
+        reg = os.path.join(self.root, card.get("registry") or ".labcrew/final.jsonl")
         os.makedirs(os.path.dirname(reg), exist_ok=True)
         with open(reg, "a", encoding="utf-8") as f:
             for idea, exps in (("baseline", st["baseline"].get("experiments")),
@@ -427,13 +427,13 @@ class DryRun(Base):
         p.fill_card()
         r = gs("advance")
         fix = [x["fix"] for x in p.next()["gate_open"] if x["id"] == "framing.seal"]
-        ok(r.returncode != 0 and "not sealed" in r.out and fix and fix[0].startswith("gs exp seal --test sealed/test.csv"),
+        ok(r.returncode != 0 and "not sealed" in r.out and fix and fix[0].startswith("labcrew exp seal --test sealed/test.csv"),
            "framing gate: the test split must be sealed", (r.out, fix))
         write(p.path("sealed", "test.csv"), "x,y\n1,0\n")
         write(p.path("eval.py"), "print('eval')\n")
         r = gs("exp", "seal", "--final-cmd", "python3 eval.py --test {test} --out {out}")
-        ok(r.returncode == 0 and load_json(p.path(".gs", "task_card.json"))["locked"]
-           and not os.path.exists(p.path("sealed", "test.csv")), "gs exp seal moves the split out and locks the card",
+        ok(r.returncode == 0 and load_json(p.path(".labcrew", "task_card.json"))["locked"]
+           and not os.path.exists(p.path("sealed", "test.csv")), "labcrew exp seal moves the split out and locks the card",
            r.out)
         r = gs("advance")
         ok(r.returncode == 0 and S()["stage"] == "limitations", "framing -> limitations", r.out)
@@ -767,7 +767,7 @@ class Limitations(Base):
 
 
 class LimitationFiles(Base):
-    """The files of `gs ideas limitations add|verify`: evidence.csv rows carry their round, limitations.csv the
+    """The files of `labcrew ideas limitations add|verify`: evidence.csv rows carry their round, limitations.csv the
     verdicts."""
 
     def test_csv_forms(self):
@@ -794,7 +794,7 @@ class LimitationFiles(Base):
 
 
     def test_files_of_gs_ideas_limitations(self):
-        """End to end with the P4 tool: `gs ideas limitations add|verify` write round-N.json and verify-N.json."""
+        """End to end with the P4 tool: `labcrew ideas limitations add|verify` write round-N.json and verify-N.json."""
         self.to_limitations()
         p, ideas = self.p, "research/ideas/toy"
         p.raw("ideas", "init", "--mode", "incremental", ideas)
@@ -815,7 +815,7 @@ class LimitationFiles(Base):
 
 class Seeds(Base):
     def test_novelty_from_the_card(self):
-        """`gs novelty apply` writes novelty_score and novelty_report into the card; idea add reads them."""
+        """`labcrew novelty apply` writes novelty_score and novelty_report into the card; idea add reads them."""
         self.to_seeds()
         p = self.p
         c = p.card("h0", novelty="checked-partial", novelty_score=4, novelty_report="novelty/h0/report.md")
@@ -1092,9 +1092,9 @@ class Audit(Base):
         self.refused(self.audit(self.p.json_file("failed.json", {"item": "spec", "status": "fail"})), "not pass")
 
     def test_tool_evidence_must_be_unedited_and_clean(self):
-        """A pass from `gs integrity` evidence needs the file the tool wrote (digest in the state) with no failed check."""
+        """A pass from `labcrew integrity` evidence needs the file the tool wrote (digest in the state) with no failed check."""
         import hashlib
-        rec = {"item": "spec", "status": "pass", "tool": "gs integrity spec", "checks": [{"check": "a", "ok": True}]}
+        rec = {"item": "spec", "status": "pass", "tool": "labcrew integrity spec", "checks": [{"check": "a", "ok": True}]}
         ev = self.p.json_file("audit/spec.json", rec)
         self.refused(self.audit(ev), "not the file")
         path = os.path.join(self.p.root, ev) if not os.path.isabs(ev) else ev
@@ -1130,7 +1130,7 @@ class NextJson(Base):
         self.assertEqual(n["schema"], 1)
         self.assertTrue(NEXT_KEYS <= set(n), NEXT_KEYS - set(n))
         self.assertEqual(n["stage"], "framing")
-        self.assertEqual(n["orchestrator"], "gated-scientist:scientist")
+        self.assertEqual(n["orchestrator"], "labcrew:scientist")
         self.assertEqual(set(n["budget"]), {"used_h", "cap_h"})
         self.assertFalse(n["can_advance"])
         self.assertFalse(n["stop_allowed"])
@@ -1155,7 +1155,7 @@ class NextJson(Base):
             self.p.set_state(s)
             n = self.p.next()
             self.assertIsNone(re.search(r"\{[a-z_]+\}", n["instructions"] + " ".join(n["must_produce"])), stage)
-            self.assertTrue(all(c.startswith("gs ") and "--session research/st/t" in c for c in n["commands"]), stage)
+            self.assertTrue(all(c.startswith("labcrew ") and "--session research/st/t" in c for c in n["commands"]), stage)
 
     def test_text_rendered_from_same_data(self):
         self.init()
@@ -1203,21 +1203,21 @@ class DefaultSession(Base):
 
     def test_dot_gs_found_from_a_subfolder(self):
         self.init()
-        self.assertTrue(os.path.isfile(self.p.path(".gs", "task_card.md")))
+        self.assertTrue(os.path.isfile(self.p.path(".labcrew", "task_card.md")))
         sub = self.p.path("src", "deep")
         os.makedirs(sub)
         r = self.p.gs("next", "--json", cwd=sub)
         self.assertEqual(r.returncode, 0, r.out)
         n = json.loads(r.stdout)
-        self.assertEqual(os.path.realpath(n["session"]), os.path.realpath(self.p.path(".gs")))
-        self.assertIn("gs advance", n["commands"])
+        self.assertEqual(os.path.realpath(n["session"]), os.path.realpath(self.p.path(".labcrew")))
+        self.assertIn("labcrew advance", n["commands"])
         self.assertEqual(state.next_json(self.p.root)["stage"], "framing")
 
     def test_sealed_test_paths(self):
         self.init()
-        self.assertEqual(state.sealed_test_paths(self.p.path(".gs")), [])
+        self.assertEqual(state.sealed_test_paths(self.p.path(".labcrew")), [])
         self.p.fill_card()
-        self.assertEqual(state.sealed_test_paths(self.p.path(".gs")), ["sealed/test.csv"])
+        self.assertEqual(state.sealed_test_paths(self.p.path(".labcrew")), ["sealed/test.csv"])
 
 
 class TaskCard(Base):
@@ -1278,7 +1278,7 @@ class Agents(unittest.TestCase):
             self.assertTrue(fm.get("description"), name)
             self.assertTrue(fm.get("tools"), name)
             self.assertEqual(fm.get("model"), "opus" if name in stages.OPUS_AGENTS else "sonnet", name)
-            self.assertIn("gs ", body, name)
+            self.assertIn("labcrew ", body, name)
             self.assertNotIn("\u2014", body, name)
 
     def test_critics_ask_the_table_1_question(self):
@@ -1296,13 +1296,14 @@ class Agents(unittest.TestCase):
 
 class Launcher(unittest.TestCase):
     def test_launcher_runs(self):
-        if os.name == "nt":
-            cmd = ["cmd", "/c", os.path.join(PLUGIN, "bin", "gs.cmd"), "--version"]
-        else:
-            cmd = ["sh", os.path.join(PLUGIN, "bin", "gs"), "--version"]
-        r = subprocess.run(cmd, capture_output=True, text=True)
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertIn("gs ", r.stdout + r.stderr)
+        for name in ("labcrew", "gs"):          # gs: the pre-rename alias
+            if os.name == "nt":
+                cmd = ["cmd", "/c", os.path.join(PLUGIN, "bin", name + ".cmd"), "--version"]
+            else:
+                cmd = ["sh", os.path.join(PLUGIN, "bin", name), "--version"]
+            r = subprocess.run(cmd, capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertIn("labcrew ", r.stdout + r.stderr, name)
 
     def test_cli_in_process(self):
         buf = io.StringIO()

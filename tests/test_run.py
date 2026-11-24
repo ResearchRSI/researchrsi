@@ -1,4 +1,4 @@
-"""Tests for `gs run` (gs/run.py), the headless runner, with a fake `claude` executable.
+"""Tests for `labcrew run` (gs/run.py), the headless runner, with a fake `claude` executable.
 
 Run:  python3 -m unittest discover -s plugin/tests -p test_run.py
 The fake reads a plan (one entry per call) from $FAKE_PLAN, changes .gs/state.json the way a session would, and
@@ -30,7 +30,7 @@ open(cnt, "w").write(str(n + 1))
 step = plan[min(n, len(plan) - 1)]
 prompt = sys.stdin.read()
 open(os.environ["FAKE_PLAN"] + ".prompt%%d" %% n, "w").write(prompt + "\n--args--\n" + " ".join(sys.argv[1:]))
-st_path = os.path.join(os.getcwd(), ".gs", "state.json")
+st_path = os.path.join(os.getcwd(), ".labcrew", "state.json")
 if step.get("state"):
     st = json.load(open(st_path)) if os.path.exists(st_path) else {"seq": 0}
     st.update(step["state"])
@@ -60,7 +60,7 @@ class TestRunner(unittest.TestCase):
         self.tmp = tempfile.mkdtemp(prefix="gs_run_")
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.root = os.path.join(self.tmp, "proj")
-        os.makedirs(os.path.join(self.root, ".gs"))
+        os.makedirs(os.path.join(self.root, ".labcrew"))
         self.fake = os.path.join(self.tmp, "claude")
         with open(self.fake, "w") as f:
             f.write(FAKE)
@@ -80,7 +80,7 @@ class TestRunner(unittest.TestCase):
         os.environ.update(self.env)
 
     def state(self, **kw):
-        with open(os.path.join(self.root, ".gs", "state.json"), "w") as f:
+        with open(os.path.join(self.root, ".labcrew", "state.json"), "w") as f:
             json.dump(kw, f)
 
     def go(self, plan, *extra):
@@ -93,7 +93,7 @@ class TestRunner(unittest.TestCase):
         return rc
 
     def summary(self):
-        with open(os.path.join(self.root, ".gs", "runs", "summary.json")) as f:
+        with open(os.path.join(self.root, ".labcrew", "runs", "summary.json")) as f:
             return json.load(f)
 
     def calls(self):
@@ -112,10 +112,10 @@ class TestRunner(unittest.TestCase):
         self.assertNotIn("cost", json.dumps(s).lower())
         self.assertNotIn("usd", json.dumps(s).lower())
         for name in ("session.jsonl", "stderr.txt", "prompt.txt"):
-            self.assertTrue(os.path.isfile(os.path.join(self.root, ".gs", "runs", "1", name)))
+            self.assertTrue(os.path.isfile(os.path.join(self.root, ".labcrew", "runs", "1", name)))
         with open(self.plan + ".prompt0") as f:
             args = f.read()
-        self.assertIn("--agent gated-scientist:scientist", args)
+        self.assertIn("--agent labcrew:scientist", args)
         self.assertIn("--output-format stream-json", args)
 
     def test_env_of_the_session(self):
@@ -128,7 +128,7 @@ class TestRunner(unittest.TestCase):
         self.state(stage="evaluate", seq=1)
         with contextlib.redirect_stdout(io.StringIO()):
             cli.main(["run", "--dir", self.root, "--claude", exe, "--max-sessions", "1"])
-        with open(os.path.join(self.root, ".gs", "runs", "1", "session.jsonl")) as f:
+        with open(os.path.join(self.root, ".labcrew", "runs", "1", "session.jsonl")) as f:
             env = json.loads(json.loads(f.readline())["result"])
         self.assertIsNone(env["ANTHROPIC_API_KEY"])
         self.assertEqual(env["CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS"], "0")
@@ -146,7 +146,7 @@ class TestRunner(unittest.TestCase):
         self.assertEqual(s["sessions"][0]["usage"]["claude-sonnet-5-5"]["cache_read"], 1000)
 
     def test_first_prompt_without_session(self):
-        os.rmdir(os.path.join(self.root, ".gs"))
+        os.rmdir(os.path.join(self.root, ".labcrew"))
         pf = os.path.join(self.tmp, "problem.txt")
         with open(pf, "w") as f:
             f.write("Problem G is this repository.")
@@ -207,9 +207,9 @@ class TestRunner(unittest.TestCase):
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             self.assertEqual(cli.main(["run", "--dir", self.root, "--dry-run", "--model", "opus"]), 0)
-        self.assertIn("--agent gated-scientist:scientist", buf.getvalue())
+        self.assertIn("--agent labcrew:scientist", buf.getvalue())
         self.assertIn("--model opus", buf.getvalue())
-        self.assertFalse(os.path.exists(os.path.join(self.root, ".gs", "runs")))
+        self.assertFalse(os.path.exists(os.path.join(self.root, ".labcrew", "runs")))
 
 
 class TestParsing(unittest.TestCase):

@@ -136,7 +136,7 @@ class TestSearch(NetCase):
         self.gs("lit", "search", "--block", "conformal", "--out", os.path.join(self.tmp, "a.jsonl"))
         self.assertTrue(self.net.calls)
         for url, headers in self.net.calls:
-            self.assertEqual(headers["User-Agent"], "gated-scientist/0.1")
+            self.assertEqual(headers["User-Agent"], "labcrew/0.1")
             self.assertNotIn("x-api-key", headers)
             self.assertNotIn("mailto", url)
 
@@ -289,8 +289,8 @@ class TestCite(NetCase):
         self.assertNotIn("TMI", cite.JOURNALS)
 
     def test_pack_is_read_from_the_session(self):
-        os.makedirs(os.path.join(self.tmp, ".gs"))
-        with open(os.path.join(self.tmp, ".gs", "config.json"), "w") as f:
+        os.makedirs(os.path.join(self.tmp, ".labcrew"))
+        with open(os.path.join(self.tmp, ".labcrew", "config.json"), "w") as f:
             json.dump({"pack": {"name": "medai", "dir": os.path.join(PLUGIN, "packs", "medai")}}, f)
         cite.load_pack_venues(None, None)
         self.assertEqual(cite.venue_tags("Medical Image Analysis"), {"MedIA"})

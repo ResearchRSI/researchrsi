@@ -1,6 +1,6 @@
 """Tests of the research team of scientist mode (plan v5): stance cards with hypotheses, the debate tournament
 (Swiss pairing, Elo, verdict validation, synthesis), the hypothesis ledger and its label gate, the lab notebook, and
-the stage flow through `gs next` / `gs advance` in both modes."""
+the stage flow through `labcrew next` / `labcrew advance` in both modes."""
 import json
 import os
 import subprocess
@@ -152,7 +152,7 @@ class TeamFlow(Base):
         self.to_debate(n_seed=4, rounds=2)
         n = self.p.next()
         self.assertEqual(n["mode"], "scientist")
-        self.assertIn("gated-scientist:advocate", n["allowed_agents"])
+        self.assertIn("labcrew:advocate", n["allowed_agents"])
         self.assertFalse(n["can_advance"])
         self.refused(self.p.gs("advance"), "not paired")
         self.p.must("tourney", "pair")
@@ -273,7 +273,7 @@ class TeamFlow(Base):
                     "--novelty", self.p.novelty("S1", 4))
         n = self.p.next()
         self.assertEqual(n["mode"], "scientisttwo")
-        self.assertNotIn("gated-scientist:proposer", n["allowed_agents"])
+        self.assertNotIn("labcrew:proposer", n["allowed_agents"])
         self.p.must("advance")
         self.assertEqual(self.p.state()["stage"], "baseline", "no debate stage")
         self.refused(self.add("Y1", source="synthesis", debate="r1-x-vs-y"), "scientist mode only")

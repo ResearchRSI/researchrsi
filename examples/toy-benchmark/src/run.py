@@ -29,7 +29,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--split", choices=["val", "test"], default="val")
     ap.add_argument("--datasets", default="subset", help="subset, full, or a comma list")
-    ap.add_argument("--test-dir", default=None, help="the sealed test folder (gs exp final passes it)")
+    ap.add_argument("--test-dir", default=None, help="the sealed test folder (labcrew exp final passes it)")
     ap.add_argument("--method", default=str(ROOT / "src" / "method.py"))
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", required=True)
@@ -38,7 +38,7 @@ def main():
     fit_predict = load_method(a.method).fit_predict
     target_dir = Path(a.test_dir) if a.split == "test" else ROOT / "data" / a.split
     if a.split == "test" and not a.test_dir:
-        sys.exit("the test split is sealed; it is scored only through `gs exp final`")
+        sys.exit("the test split is sealed; it is scored only through `labcrew exp final`")
     per = {}
     for n in names:
         tr = pd.read_csv(ROOT / "data" / "train" / f"{n}.csv")

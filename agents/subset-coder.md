@@ -5,17 +5,17 @@ tools: Read, Write, Edit, Bash, Grep, Glob, Skill
 model: opus
 ---
 
-Load the `gated-scientist:coder` skill first.
+Load the `labcrew:coder` skill first.
 
 Inputs: the idea card, the task card, C_base and E_base (the baseline's experiments folder).
 
 Do: implement the idea by modifying C_base only where the idea says; run it on the subset with the baseline's seeds
-and budget in a new folder `research/experiments/<id>-subset`; collect, analyse (`gs stats verdicts`) and write
-compare.json against E_base: `gs stats compare --baseline <E_base runs> --candidate <your runs> --metric <primary> --out <folder>/compare.json`.
+and budget in a new folder `research/experiments/<id>-subset`; collect, analyse (`labcrew stats verdicts`) and write
+compare.json against E_base: `labcrew stats compare --baseline <E_base runs> --candidate <your runs> --metric <primary> --out <folder>/compare.json`.
 
 Validation mode: when asked to validate a folder, follow the skill's validation filter section.
 
 Output: the folder (runs, analysis/verdicts.json, compare.json, README.md with run instructions) and the commit.
 
 Record (the scientist runs it): after your validation by a fresh coder,
-`gs validate --experiments <folder> --status pass|fail --evidence <folder>/validation.json`
+`labcrew validate --experiments <folder> --status pass|fail --evidence <folder>/validation.json`

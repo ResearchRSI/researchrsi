@@ -6,8 +6,9 @@ next. It never runs an experiment, writes a paper or judges a result itself: eve
 the file that carries its evidence, and numbers such as a gain or a novelty score are read from files that scripts or
 agents wrote, never typed on the command line.
 
-The session folder defaults to `.gs/` in the project (found by walking up from the working directory); pass
-`--session <dir>` to use another. Relative paths are resolved against the project root recorded at `gs init`.
+The session folder defaults to `.labcrew/` in the project, or `.gs/` in a project made before the rename (found by
+walking up from the working directory, gs/sessiondir.py); pass
+`--session <dir>` to use another. Relative paths are resolved against the project root recorded at `labcrew init`.
 
 The loop (every stage follows Listing 1: a candidate, a critic, a refinement, a maximum number of rounds)
   framing      the task card from G (paper, code, benchmark)
@@ -30,7 +31,7 @@ Commands
   limitations extract --file <limitations/round-N.json|evidence.csv|limitations.json>
   limitations verify --evidence <limitations.csv|verify.json> [--verdict sufficient|insufficient]
   idea add <id> --card <path> --source initial|seed|evolved [--novelty <novelty.json>]   (else the card's
-             novelty_score and novelty_report, as `gs novelty apply` writes them)
+             novelty_score and novelty_report, as `labcrew novelty apply` writes them)
   idea label <id> --phase subset|full --label Good|Bad|Engineer --reason "..." --experiments <path>
              [--evidence <compare.json>]
   idea drop <id> --reason "..."
@@ -59,11 +60,12 @@ import tempfile
 
 from . import stages as S
 from . import debate as D
+from . import sessiondir as SD
 
 PLUGIN_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEMPLATES = os.path.join(PLUGIN_ROOT, "templates")
 PACKS = os.path.join(PLUGIN_ROOT, "packs")
-SESSION_DIRNAME = ".gs"
+SESSION_DIRNAME = SD.NAME   # new sessions; a project made before the rename keeps .gs/ (gs/sessiondir.py)
 CARD = "task_card.md"
 SCHEMA = 1
 
@@ -90,7 +92,7 @@ SEALED_LINE = re.compile(r"^\s*[-*]\s*Sealed test[^:\n]*:[ \t]*(\S[^\n]*)$", re.
 GAIN_TOL = 1e-4
 
 # The loop's numbers. Each entry is (config key, default, source); the source is the comment that names where the
-# number comes from, and `gs init` writes it to config.json under "sources". Every default is the paper's unless the
+# number comes from, and `labcrew init` writes it to config.json under "sources". Every default is the paper's unless the
 # source says it is not stated there.
 PAPER_DEFAULTS = (
     ("max_limitation_rounds", 16, "A.2: 'We extract limitations for a maximum of 16 rounds.'"),
@@ -188,19 +190,13 @@ def item(id_, text, fix=None):
 # ---------------------------------------------------------------- session and paths
 
 def find_session(session=None, start=None):
-    """The session folder: `session` if given, else the nearest `.gs/` with a state.json above `start`."""
+    """The session folder: `session` if given, else the nearest `.labcrew/` (or a pre-rename `.gs/`) with a
+    state.json above `start`."""
     if session:
         return os.path.abspath(session)
     first = os.path.abspath(start or os.getcwd())
-    cur = first
-    while True:
-        cand = os.path.join(cur, SESSION_DIRNAME)
-        if os.path.isfile(os.path.join(cand, "state.json")):
-            return cand
-        parent = os.path.dirname(cur)
-        if parent == cur:
-            return os.path.join(first, SESSION_DIRNAME)
-        cur = parent
+    _, cand = SD.holding(first, "state.json")
+    return cand or SD.path(first)
 
 
 def load(session=None):
@@ -211,7 +207,7 @@ def load(session=None):
     except ValueError as e:
         die(f"{d}: unreadable state ({e})")
     if not st or not cfg:
-        die(f"{d} is not a gated-scientist session: run `gs init`")
+        die(f"{d} is not a labcrew session: run `labcrew init`")
     return d, st, cfg
 
 
@@ -248,16 +244,17 @@ def inside(cfg, path, folder):
 
 
 def gs(d, cfg, cmd):
-    """A `gs` command line for this session; names the session only when it is not the default `.gs/`."""
+    """A `labcrew` command line for this session; names the session only when it is not the project's default
+    session folder (.labcrew/, or .gs/ before the rename)."""
     root = cfg.get("root", "")
-    if os.path.normcase(os.path.abspath(d)) == os.path.normcase(os.path.join(root, SESSION_DIRNAME)):
-        return f"gs {cmd}"
+    if any(os.path.normcase(os.path.abspath(d)) == os.path.normcase(os.path.join(root, n)) for n in SD.NAMES):
+        return f"labcrew {cmd}"
     try:
         rel = os.path.relpath(d, root)
     except ValueError:
         rel = d
     rel = rel.replace("\\", "/")
-    return f"gs {cmd} --session {rel}"
+    return f"labcrew {cmd} --session {rel}"
 
 
 # ---------------------------------------------------------------- task card and packs
@@ -306,22 +303,22 @@ def sealed_test_paths(session=None):
 
 
 def card_locked(cfg):
-    """True once `gs exp seal` has moved the test split out and locked the hooks' card (<root>/.gs/task_card.json)."""
+    """True once `labcrew exp seal` has moved the test split out and locked the hooks' card (<root>/.labcrew/task_card.json)."""
     try:
-        c = read_json(os.path.join(cfg.get("root", ""), SESSION_DIRNAME, "task_card.json"), None)
+        c = read_json(SD.path(cfg.get("root", ""), "task_card.json"), None)
     except ValueError:
         return False
     return isinstance(c, dict) and bool(c.get("locked")) and bool(c.get("sealed"))
 
 
 def final_records(cfg):
-    """The sealed-split evaluations `gs exp final` wrote to the registry (<root>/.gs/final.jsonl by default)."""
+    """The sealed-split evaluations `labcrew exp final` wrote to the registry (<root>/.labcrew/final.jsonl by default)."""
     root = cfg.get("root", "")
     try:
-        c = read_json(os.path.join(root, SESSION_DIRNAME, "task_card.json"), None) or {}
+        c = read_json(SD.path(root, "task_card.json"), None) or {}
     except ValueError:
         c = {}
-    p = os.path.join(root, c.get("registry") or f"{SESSION_DIRNAME}/final.jsonl")
+    p = os.path.join(root, c.get("registry") or f"{SD.at(root)}/final.jsonl")
     if not os.path.isfile(p):
         return []
     out = []
@@ -351,7 +348,7 @@ def final_items(cfg, st):
                           f"({mine[-1].get('out')}); the paper reports it as failed"))
         else:
             G.append(item(f"draft.final.{idea}", f"{idea} ({exps}) is not scored on the sealed test split yet; the "
-                          "paper reports this test score", f"gs exp final {idea}"))
+                          "paper reports this test score", f"labcrew exp final {idea}"))
     return G, W
 
 
@@ -362,7 +359,7 @@ def card_problems(d, cfg):
         shown = os.path.relpath(path, cfg.get("root", d)).replace(os.sep, "/")
     except ValueError:
         shown = path
-    fix = f"edit {shown}" if text else f"recreate {shown} (gs init)"
+    fix = f"edit {shown}" if text else f"recreate {shown} (labcrew init)"
     out = []
     for head in cfg.get("task_card", {}).get("required_sections", GENERIC_SECTIONS):
         body = section_body(text, head)
@@ -597,7 +594,7 @@ def front_matter(path):
 
 
 def card_novelty(cfg, card, idea_id):
-    """The Novelty Checker's score as `gs novelty apply` writes it into the card: novelty_score (1 to 5), the
+    """The Novelty Checker's score as `labcrew novelty apply` writes it into the card: novelty_score (1 to 5), the
     verdict in novelty, and novelty_report, the report of the check. None when the card has no score."""
     fm = front_matter(resolve(cfg, card))
     status = fm.get("novelty", "unchecked")
@@ -612,7 +609,7 @@ def card_novelty(cfg, card, idea_id):
         die(f"{card}: novelty_score {raw!r} is not a number")
     report = fm.get("novelty_report")
     if not report or not os.path.exists(resolve(cfg, report)):
-        die(f"{card}: novelty_score needs the novelty_report of the check that produced it (gs novelty apply)")
+        die(f"{card}: novelty_score needs the novelty_report of the check that produced it (labcrew novelty apply)")
     return {"score": score, "file": report, "references": None, "status": status}
 
 
@@ -898,7 +895,7 @@ def problems_for(d, st, cfg):
                 ok, details = gates_state(e)
                 if not ok:
                     G.append(item("baseline.gates", f"the gates of {bl['experiments']} are not all passed or overridden "
-                                  f"({'; '.join(details)})", "gs exp gate, then "
+                                  f"({'; '.join(details)})", "labcrew exp gate, then "
                                   + c(f"baseline --experiments {bl['experiments']} --sota <sota.json>")))
         if not bl.get("sota"):
             G.append(item("baseline.sota", "the original SOTA result of G is not recorded (the full-set critic compares "
@@ -1035,7 +1032,8 @@ def next_data(d, st, cfg):
                            if S.figure_team_on(cfg) or a not in S.FIGURE_TEAM],
         "reviewer_personas": personas,
         "instructions": do,
-        "commands": [gs(d, cfg, x[3:].format(**fmt)) if x.startswith("gs ") else x for x in commands],
+        "commands": [gs(d, cfg, x[len("labcrew "):].format(**fmt)) if x.startswith("labcrew ") else x
+                     for x in commands],
         "pending": pend,
         "debates": debates,
         "must_produce": [m.format(**fmt) for m in spec["must_produce"]],
@@ -1049,7 +1047,7 @@ def next_data(d, st, cfg):
 
 
 def next_json(root=None):
-    """`gs next --json` as a dict, for hooks. `root` is the project root or the session folder; None if no session."""
+    """`labcrew next --json` as a dict, for hooks. `root` is the project root or the session folder; None if no session."""
     root = os.path.abspath(root or os.getcwd())
     d = root if os.path.isfile(os.path.join(root, "state.json")) else find_session(start=root)
     if not os.path.isfile(os.path.join(d, "state.json")):
@@ -1097,15 +1095,15 @@ def render_next(n):
 
 def need_stage(st, *stages):
     if st["stage"] not in stages:
-        die(f"this is recorded in the {' or '.join(stages)} stage; the session is in {st['stage']} (`gs next`)")
+        die(f"this is recorded in the {' or '.join(stages)} stage; the session is in {st['stage']} (`labcrew next`)")
 
 
 def cmd_init(a):
-    d = find_session(a.session) if a.session else os.path.abspath(SESSION_DIRNAME)
+    d = find_session(a.session) if a.session else SD.path(os.getcwd())
     if os.path.exists(os.path.join(d, "state.json")):
         die(f"{d} already holds a session")
     root = os.getcwd()
-    slug = a.slug or os.path.basename((root if os.path.basename(d) == SESSION_DIRNAME else d).rstrip("/\\"))
+    slug = a.slug or os.path.basename((root if SD.is_name(os.path.basename(d)) else d).rstrip("/\\"))
     pack = load_pack(a.pack)
     sections = list(GENERIC_SECTIONS) + [h for h in (pack or {}).get("required_sections", []) if h not in GENERIC_SECTIONS]
     loop = {}
@@ -1162,7 +1160,7 @@ def cmd_init(a):
     write(os.path.join(d, "log.md"), f"# Log: {slug}\n\n")
     log(d, st, "initialized" + (f" with pack {pack['name']}" if pack else "") + f" (mode {loop['mode']})")
     save(d, st)
-    print(f"initialized {d} (project root {root})\n  fill {CARD}, then `gs check` and `gs advance`")
+    print(f"initialized {d} (project root {root})\n  fill {CARD}, then `labcrew check` and `labcrew advance`")
 
 
 def cmd_status(a):
@@ -1372,7 +1370,7 @@ def read_csv_rows(cfg, path):
 
 def limitation_set(cfg, path, rnd, prev):
     """(size of the set after round rnd, limitations added in round rnd). Two forms: the evidence.csv of
-    `gs ideas limitations add` (rows carry the round that added them) or a JSON {"limitations": [...]}."""
+    `labcrew ideas limitations add` (rows carry the round that added them) or a JSON {"limitations": [...]}."""
     if path.lower().endswith(".csv"):
         rows = read_csv_rows(cfg, path)
         rounds = [(r.get("round") or "").strip() for r in rows]
@@ -1386,7 +1384,7 @@ def limitation_set(cfg, path, rnd, prev):
 
 
 def limitation_verdict(cfg, path, rnd):
-    """(verdict, what is missing) for round rnd. Two forms: the limitations.csv of `gs ideas limitations verify`
+    """(verdict, what is missing) for round rnd. Two forms: the limitations.csv of `labcrew ideas limitations verify`
     (round, sufficient yes|no, reason, missing) or a JSON {"round", "verdict", "feedback"}."""
     if path.lower().endswith(".csv"):
         rows = [r for r in read_csv_rows(cfg, path) if (r.get("round") or "").strip() == str(rnd)]
@@ -1414,8 +1412,8 @@ def cmd_limitations(a):
     if a.action == "extract":
         if status != "extract":
             die({"verify": f"round {len(R)} needs the verifier's verdict first",
-                 "done": "the verifier found the set sufficient; `gs advance`",
-                 "exhausted": f"max_limitation_rounds ({cfg['max_limitation_rounds']}) reached; `gs advance`"}[status])
+                 "done": "the verifier found the set sufficient; `labcrew advance`",
+                 "exhausted": f"max_limitation_rounds ({cfg['max_limitation_rounds']}) reached; `labcrew advance`"}[status])
         if not a.file:
             die("--file is required")
         n = len(R) + 1
@@ -1457,7 +1455,7 @@ def cmd_baseline(a):
                            "reproduced": ok, "gates": details})
     log(d, st, f"baseline experiments {a.experiments}; SOTA {a.sota}; gates {'; '.join(details)}")
     save(d, st)
-    print(f"baseline recorded; gates: {'; '.join(details)} -> {'all passed or overridden' if ok else 'NOT passed (gs exp gate)'}")
+    print(f"baseline recorded; gates: {'; '.join(details)} -> {'all passed or overridden' if ok else 'NOT passed (labcrew exp gate)'}")
     return 0
 
 
@@ -1489,7 +1487,7 @@ def cmd_idea(a):
     d, st, cfg = load(a.session)
     if a.novelty_score is not None:
         die("a typed --novelty-score is refused: the score is read from --novelty <novelty.json>, which the "
-            "novelty-checker's `gs novelty report` writes")
+            "novelty-checker's `labcrew novelty report` writes")
     if a.action == "add":
         return idea_add(a, d, st, cfg)
     x = st["ideas"].get(a.id)
@@ -1523,7 +1521,7 @@ def idea_add(a, d, st, cfg):
         hyps, bad = H.from_card(resolve(cfg, a.card))
         if bad:
             die(f"{a.card}: " + "; ".join(bad) + " (scientist mode: every card states its hypotheses before any code "
-                "runs; `gs ideas card-template` shows the section)")
+                "runs; `labcrew ideas card-template` shows the section)")
     elif a.source == "synthesis":
         die("synthesis ideas come from the debate, which runs in scientist mode only")
     if a.source == "synthesis":
@@ -1547,7 +1545,7 @@ def idea_add(a, d, st, cfg):
         traces = None
         nov = read_novelty(cfg, a.novelty, a.id) if a.novelty else card_novelty(cfg, a.card, a.id)
         if not nov:
-            die(f"{a.id} has no novelty score: run the novelty check (`gs novelty report` writes novelty.json, `gs novelty "
+            die(f"{a.id} has no novelty score: run the novelty check (`labcrew novelty report` writes novelty.json, `labcrew novelty "
                 "apply` writes novelty_score into the card) or pass --novelty <novelty.json>")
         has_initial = any(x["source"] == "initial" for x in live_ideas(st).values())
         if a.source == "initial" and has_initial:
@@ -1621,13 +1619,13 @@ def idea_label(a, d, st, cfg, x):
     if label == "Good":
         e = resolve(cfg, a.experiments)
         if not has_verdicts(e):
-            die(f"Good needs analysis verdicts in {a.experiments}/analysis/verdicts.json (gs stats verdicts)")
+            die(f"Good needs analysis verdicts in {a.experiments}/analysis/verdicts.json (labcrew stats verdicts)")
         vs = verdict_summary(e)
         if not vs["supports"]:
             die(f"Good refused: no claim in {a.experiments} has verdict 'supports' ({vs['claims']} claims). "
                 "Label Bad or Engineer.")
         if not a.evidence:
-            die("Good needs --evidence <compare.json> from gs stats compare: "
+            die("Good needs --evidence <compare.json> from labcrew stats compare: "
                 + ("the idea's subset runs against the reproduced baseline E_base" if a.phase == "subset"
                    else "the idea's full-set runs against the original SOTA result"))
         comp = read_compare(cfg, a.evidence)
@@ -1706,15 +1704,15 @@ def cmd_ablation(a):
         log(d, st, f"ablation plans {a.file} ({len(plans)} plans) for best v{st['best']['version']}")
     else:
         if status != "label":
-            die({"plan": "record the ablation plans for the current best first (gs ablation plan)",
-                 "refine": "a refinement is pending: gs refine",
-                 "done": "the ablation pass is finished: gs advance"}[status])
+            die({"plan": "record the ablation plans for the current best first (labcrew ablation plan)",
+                 "refine": "a refinement is pending: labcrew refine",
+                 "done": "the ablation pass is finished: labcrew advance"}[status])
         if a.label not in ABLATION_LABELS:
             die("label must be Good or Refine")
         if not a.experiments:
             die("an ablation label needs --experiments (the folder with the ablation results)")
         if not has_verdicts(resolve(cfg, a.experiments)):
-            die("the ablation experiments need analysis verdicts (gs stats verdicts)")
+            die("the ablation experiments need analysis verdicts (labcrew stats verdicts)")
         ab["labels"].append({"label": a.label, "reason": a.reason, "experiments": a.experiments,
                              "best_version": st["best"]["version"], "when": now(), "seq": tick(st)})
         log(d, st, f"ablation critic -> {a.label}: {a.reason}")
@@ -1731,7 +1729,7 @@ def cmd_refine(a):
     d, st, cfg = load(a.session)
     if a.gain is not None:
         die("a typed --gain is refused: the gain is read from --evidence <compare.json>, which the comparison "
-            "script writes (gs stats compare)")
+            "script writes (labcrew stats compare)")
     if a.outcome is not None:
         die("a typed --outcome is refused: kept or discarded follows from the compared gain in --evidence")
     need_stage(st, "ablate", "meta")
@@ -1753,7 +1751,7 @@ def cmd_refine(a):
         why = f"the validation filter found a rule violation ({val['evidence']})"
     else:
         if not a.evidence:
-            die("Result Comparison needs --evidence <compare.json> from gs stats compare: h_new's runs against the "
+            die("Result Comparison needs --evidence <compare.json> from labcrew stats compare: h_new's runs against the "
                 f"current best's runs in {best['experiments']}")
         comp = read_compare(cfg, a.evidence)
         check_compare_runs(cfg, comp, a.evidence, [best["experiments"]], a.experiments, "the current best")
@@ -1794,7 +1792,7 @@ def cmd_paper(a):
     from . import figteam    # scientist mode: every planned figure passed the visual critic (gs/figteam.py)
     fig_problems = figteam.gate_problems(p, cfg, cfg.get("root"))
     if fig_problems:
-        die(f"{a.paper_dir}: the figure team is not done (`gs fig gate --dir {a.paper_dir}`):\n  "
+        die(f"{a.paper_dir}: the figure team is not done (`labcrew fig gate --dir {a.paper_dir}`):\n  "
             + "\n  ".join(fig_problems))
     meta["review_threshold"] = cfg["review_threshold"]
     write_json(os.path.join(p, "paper.json"), meta)
@@ -1814,11 +1812,11 @@ def cmd_review(a):
     need_stage(st, "review")
     r = st["review"]
     if a.paper not in r["papers"]:
-        die(f"{a.paper} is not a registered paper folder (`gs paper register --dir`)")
+        die(f"{a.paper} is not a registered paper folder (`labcrew paper register --dir`)")
     status, n = review_status(st, cfg)
     if status != "review":
-        die({"done": "the rating met the threshold: gs advance",
-             "exhausted": f"N_peer = {cfg['max_review_rounds']} review rounds are used: gs advance",
+        die({"done": "the rating met the threshold: labcrew advance",
+             "exhausted": f"N_peer = {cfg['max_review_rounds']} review rounds are used: labcrew advance",
              "rebuttal": "finish the rebuttal plan of the last round first",
              "enhance": "register the enhanced paper first"}[status])
     if a.round != n:
@@ -1852,7 +1850,7 @@ def cmd_meta(a):
     if not a.evidence:
         die("meta needs --evidence <meta_review.json> with the verdict and the review rounds it read")
     if meta_status(st, cfg) != "verdict":
-        die("the meta-review of the current paper is already recorded: gs next")
+        die("the meta-review of the current paper is already recorded: labcrew next")
     rec = evidence_json(cfg, a.evidence, "meta")
     verdict = a.verdict or rec.get("verdict")
     if verdict not in VERDICTS:
@@ -1888,7 +1886,7 @@ def cmd_audit(a):
             die(f"{a.evidence} does not name the audit item '{a.item}' (expected \"item\": \"{a.item}\")")
         if isinstance(rec.get("status"), str) and rec["status"] != "pass":
             die(f"{a.evidence} records status {rec['status']}, not pass")
-        if str(rec.get("tool", "")).startswith("gs integrity"):
+        if str(rec.get("tool", "")).startswith(("labcrew integrity", "gs integrity")):   # gs: pre-rename evidence
             p = resolve(cfg, a.evidence)
             rel = os.path.relpath(os.path.abspath(p), cfg.get("root") or os.getcwd())
             with open(p, "rb") as f:
@@ -1896,7 +1894,7 @@ def cmd_audit(a):
             if (st.get("evidence_sha") or {}).get(rel) != digest:
                 die(f"{a.evidence} is not the file `{rec['tool']}` wrote (it was edited afterwards, or written by "
                     "something else). Rerun the tool; an auditor's judgment goes into the checklist that "
-                    f"`gs integrity close {a.item}` reads, never into the status field")
+                    f"`labcrew integrity close {a.item}` reads, never into the status field")
             failed = [c.get("check") for c in rec.get("checks") or [] if isinstance(c, dict) and c.get("ok") is False]
             if failed:
                 die(f"{a.evidence} has {len(failed)} failed check(s), so it cannot pass: {', '.join(failed[:5])}")
@@ -1964,7 +1962,7 @@ def cmd_stop(a):
 
 def add_parsers(sub):
     common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--session", help="session folder (default: the nearest .gs/ above the working directory)")
+    common.add_argument("--session", help="session folder (default: the nearest .labcrew/ (or pre-rename .gs/) above the working directory)")
 
     def add(name, fn, help_):
         p = sub.add_parser(name, parents=[common], help=help_)
@@ -2020,7 +2018,7 @@ def add_parsers(sub):
     p.add_argument("--label")
     p.add_argument("--reason", default="")
     p.add_argument("--experiments")
-    p.add_argument("--evidence", help="compare.json written by gs stats compare (required for Good)")
+    p.add_argument("--evidence", help="compare.json written by labcrew stats compare (required for Good)")
     p = add("select", cmd_select, "record the selector's best idea among the full-set Good ideas")
     p.add_argument("id")
     p.add_argument("--evidence")
@@ -2033,7 +2031,7 @@ def add_parsers(sub):
     p.add_argument("--experiments")
     p = add("refine", cmd_refine, "Result Comparison: record h_new; kept only if strictly superior")
     p.add_argument("--experiments", required=True)
-    p.add_argument("--evidence", help="compare.json written by gs stats compare")
+    p.add_argument("--evidence", help="compare.json written by labcrew stats compare")
     p.add_argument("--card")
     p.add_argument("--commit")
     p.add_argument("--reason", default="")

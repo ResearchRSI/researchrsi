@@ -1,6 +1,6 @@
 ---
 name: figures
-description: Shared method of the gated-scientist figure team (figure-planner, diagrammer, plotter, table-setter, visual-critic). The house style, the figure plan, the tools, and how a figure is judged. Load it before planning, drawing or judging any paper figure or table.
+description: Shared method of the labcrew figure team (figure-planner, diagrammer, plotter, table-setter, visual-critic). The house style, the figure plan, the tools, and how a figure is judged. Load it before planning, drawing or judging any paper figure or table.
 ---
 
 # Figure team method
@@ -9,7 +9,7 @@ A reader decides in the first minute whether a paper is worth reading, mostly fr
 one message, states it in its title or first caption sentence, and shows it so plainly that the figure makes sense
 without the text. The team works from `<paper>/figures/plan.json`; nothing is drawn that the plan does not name.
 
-## The house style (`gs fig style` prints every token)
+## The house style (`labcrew fig style` prints every token)
 - Our method, and every part of a diagram that learns, is in deep purple (`gs/style` OURS, TikZ `gsours`), with
   its light companion and lavender fill. Baselines get deep inks: navy, brass, oxblood, hunter, slate teal, walnut,
   one per method, the same method in the same color in every figure (`style.method_colors(..., registry=
@@ -39,20 +39,20 @@ qualitative, other), kind (diagram, plot, image, table), owner (diagrammer, plot
 sentence, at most 40 words: what the reader should take away), form, sources (the result files it reads),
 source_file (figures/src/<id>.tex or .py), output (figures/<id>.pdf or tables/<id>.tex), placement. A plan holds a
 teaser, the method figure, the main result, the ablation, and a diagnostic or qualitative figure.
-`gs fig plan check --dir <paper>` validates it.
+`labcrew fig plan check --dir <paper>` validates it.
 
 ## Tools
-- `gs fig kit --dir <paper>`: figures/src, figures/critique, tables/, gs-tables.sty and a plan skeleton.
-- `gs fig style [--json]`: the tokens.
-- `gs fig tikz <figures/src/fig_x.tex> --out <paper>/figures`: builds a TikZ figure (`\input{preamble}`,
+- `labcrew fig kit --dir <paper>`: figures/src, figures/critique, tables/, gs-tables.sty and a plan skeleton.
+- `labcrew fig style [--json]`: the tokens.
+- `labcrew fig tikz <figures/src/fig_x.tex> --out <paper>/figures`: builds a TikZ figure (`\input{preamble}`,
   `\input{icons}`), PDF plus PNG preview.
-- `gs fig plot <figures/src/fig_x.py> --python <python with matplotlib>`: runs a plot script with `gs.style`
+- `labcrew fig plot <figures/src/fig_x.py> --python <python with matplotlib>`: runs a plot script with `gs.style`
   importable, from the project root. A script reads the result files named in the plan and writes
   `<paper>/figures/<id>.pdf` and `.png` with `style.save`, so the figure reruns whenever the results change.
 - `gs.style.tables.table(...)`: booktabs tables with the gray header, our row shaded and the best value bold.
-- `gs fig check <paper>/figures`: fonts embedded, no Type 3 fonts, width within the text width, no em dash.
-- `gs fig critique record --dir <paper> --fig <id> --file <critique.json>` and `gs fig critique status`.
-- `gs fig gate --dir <paper>`: what `gs paper register` checks in scientist mode.
+- `labcrew fig check <paper>/figures`: fonts embedded, no Type 3 fonts, width within the text width, no em dash.
+- `labcrew fig critique record --dir <paper> --fig <id> --file <critique.json>` and `labcrew fig critique status`.
+- `labcrew fig gate --dir <paper>`: what `labcrew paper register` checks in scientist mode.
 
 ## How a figure is judged (the visual critic's rubric)
 Scores from 1 to 5; a pass needs every score at least 4 and no major issue.

@@ -1,4 +1,4 @@
-"""The idea tournament: `gs tourney pair|status` and `gs debate record`. Standard library only.
+"""The idea tournament: `labcrew tourney pair|status` and `labcrew debate record`. Standard library only.
 
 In scientist mode the seed pool is ranked by argument, not by arrival order. Each round pairs the ideas Swiss-style
 by Elo rating (closest ratings meet, never the same pair twice; with an odd pool the lowest-rated idea without a bye
@@ -6,7 +6,7 @@ sits out). Each pair meets in one debate, in the folder <ideas>/debates/<debate 
 
   advocate-<a>.md, advocate-<b>.md   one advocate per idea argues for it and rebuts the other
   skeptic.md                          attacks both: leakage, budget, why neither will beat the SOTA result
-  verdict.json                        the referee's decision, recorded with `gs debate record --file`
+  verdict.json                        the referee's decision, recorded with `labcrew debate record --file`
 
 verdict.json:
   {"debate": "<id>", "a": "<idea>", "b": "<idea>", "winner": "<a>|<b>|draw",
@@ -16,12 +16,12 @@ verdict.json:
    "synthesis": null | {"title": "...", "rationale": "..."}}
 
 A win moves the ratings by Elo (K = elo_k, start elo_start). A synthesis the referee proposes may be written as a card
-by a proposer and registered with `gs idea add <id> --source synthesis --debate <debate id>`; it enters the pool at
+by a proposer and registered with `labcrew idea add <id> --source synthesis --debate <debate id>`; it enters the pool at
 the mean rating of the two ideas it came from. Leaving the stage ranks the seed pool by rating (seed_order elo).
 
-  gs tourney pair             pair the next round (state["tournament"]["rounds"])
-  gs tourney status [--json]  the ladder, the rounds and the open debates
-  gs debate record --file <debates>/<id>/verdict.json
+  labcrew tourney pair             pair the next round (state["tournament"]["rounds"])
+  labcrew tourney status [--json]  the ladder, the rounds and the open debates
+  labcrew debate record --file <debates>/<id>/verdict.json
 """
 import json
 import os
@@ -300,7 +300,7 @@ def cmd_status(a):
 def add_parsers(sub):
     import argparse
     common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--session", help="session folder (default: the nearest .gs/ above the working directory)")
+    common.add_argument("--session", help="session folder (default: the nearest .labcrew/ (or pre-rename .gs/) above the working directory)")
     top = sub.add_parser("tourney", help="the idea tournament: pair, status", description=__doc__,
                          formatter_class=argparse.RawDescriptionHelpFormatter)
     ts = top.add_subparsers(dest="tourney_cmd", metavar="<subcommand>")

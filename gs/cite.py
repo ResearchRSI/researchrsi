@@ -1,4 +1,4 @@
-"""Citation checking for manuscripts: `gs cite ...`. Standard library only.
+"""Citation checking for manuscripts: `labcrew cite ...`. Standard library only.
 
 Paper lookup is gs/lit.py's resolve(), called in-process.
 
@@ -1132,7 +1132,7 @@ def add_parsers(sub):
     venues = argparse.ArgumentParser(add_help=False)
     venues.add_argument("--pack", help="domain pack (name under packs/ or a folder) whose venues.json adds venues; "
                                        "default: the session's pack, if any")
-    venues.add_argument("--session", help="session folder (default: the nearest .gs/ above the working directory)")
+    venues.add_argument("--session", help="session folder (default: the nearest .labcrew/ (or pre-rename .gs/) above the working directory)")
     e = cs.add_parser("extract", help="read references from .bib, .tex (thebibliography) or refs.jsonl")
     e.add_argument("inputs", nargs="+")
     e.add_argument("--out", required=True)

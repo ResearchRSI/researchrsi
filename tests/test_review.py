@@ -1,5 +1,5 @@
-"""Tests for `gs review` (gs/review.py), `gs rebuttal` (gs/rebuttal.py) and the integrity audit tools
-`gs integrity` (gs/paper_integrity.py), ported from the paper-review and rebuttal skills' tests and extended.
+"""Tests for `labcrew review` (gs/review.py), `labcrew rebuttal` (gs/rebuttal.py) and the integrity audit tools
+`labcrew integrity` (gs/paper_integrity.py), ported from the paper-review and rebuttal skills' tests and extended.
 
 Run:  python3 -m unittest discover -s plugin/tests -p test_review.py
 Each test works in a temporary folder. No LaTeX build and no network: the reference check runs in-process with the
@@ -392,7 +392,7 @@ class Spec(Base):
         self.assertTrue(any("not locked" in f for f in rec["findings"]))
 
     def test_sealed_protocol(self):
-        write(os.path.join(self.root, ".gs", "task_card.md"), FILLED_CARD)
+        write(os.path.join(self.root, ".labcrew", "task_card.md"), FILLED_CARD)
         self.assertEqual(self.gs("exp", "seal", cwd=self.root).returncode, 0)
         r = self.gs("integrity", "spec", cwd=self.root)
         self.assertEqual(r.returncode, 0, r.out)
@@ -420,9 +420,9 @@ class Spec(Base):
         self.assertTrue(any("eval.py changed" in f for f in jload(path)["findings"]), jload(path)["findings"])
 
     def test_reference_hashes_come_from_the_seal(self):
-        write(os.path.join(self.root, ".gs", "task_card.md"), FILLED_CARD)
+        write(os.path.join(self.root, ".labcrew", "task_card.md"), FILLED_CARD)
         self.assertEqual(self.gs("exp", "seal", cwd=self.root).returncode, 0)
-        ref = jload(os.path.join(self.root, ".gs", "task_card.json"))["protected_sha256"]
+        ref = jload(os.path.join(self.root, ".labcrew", "task_card.json"))["protected_sha256"]
         self.assertIn("eval.py", ref)
         r = self.gs("integrity", "spec", cwd=self.root)
         self.assertEqual(r.returncode, 0, r.out)
@@ -438,7 +438,7 @@ class Spec(Base):
                       jload(os.path.join(self.root, "audit", "spec.json"))["findings"])
 
     def test_tampered_split(self):
-        write(os.path.join(self.root, ".gs", "task_card.md"), FILLED_CARD)
+        write(os.path.join(self.root, ".labcrew", "task_card.md"), FILLED_CARD)
         self.assertEqual(self.gs("exp", "seal", cwd=self.root).returncode, 0)
         with open(os.path.join(self.tmp, "hookstate", "sealed", "data", "test.csv"), "a") as f:
             f.write("10\n")
@@ -593,7 +593,7 @@ class MethodCode(Base):
 
 
 class StateAcceptsEvidence(unittest.TestCase):
-    """The evidence files have the shape `gs audit` reads: "item" names the item, "status" is pass or fail."""
+    """The evidence files have the shape `labcrew audit` reads: "item" names the item, "status" is pass or fail."""
 
     def test_shape(self):
         from gs import paper_integrity as I, state as S

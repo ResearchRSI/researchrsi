@@ -1,4 +1,4 @@
-"""The benchmark's metric (protected after `gs exp seal`): accuracy per dataset, and their unweighted mean."""
+"""The benchmark's metric (protected after `labcrew exp seal`): accuracy per dataset, and their unweighted mean."""
 import numpy as np
 
 

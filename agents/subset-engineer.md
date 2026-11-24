@@ -5,7 +5,7 @@ tools: Read, Write, Edit, Bash, Grep, Glob, Skill
 model: opus
 ---
 
-Load the `gated-scientist:coder` skill first.
+Load the `labcrew:coder` skill first.
 
 Inputs: the idea card, the subset folder the critic labelled Engineer, its critic.json strategy, C_base and E_base.
 
@@ -17,4 +17,4 @@ verdict is Bad.
 Output: the new folder with runs, analysis, compare.json and run instructions, and the commit.
 
 Record (the scientist runs it, after the validation filter):
-`gs validate --experiments <new folder> --status pass|fail --evidence <new folder>/validation.json`
+`labcrew validate --experiments <new folder> --status pass|fail --evidence <new folder>/validation.json`

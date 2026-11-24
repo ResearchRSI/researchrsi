@@ -1,19 +1,19 @@
-"""Headless runner: `gs run` drives the scientist with `claude -p` until the loop is done or stopped.
+"""Headless runner: `labcrew run` drives the scientist with `claude -p` until the loop is done or stopped.
 
-  gs run [--dir .] [--model sonnet] [--max-sessions 8] [--session-timeout-h 8] [--wait-on-limit]
+  labcrew run [--dir .] [--model sonnet] [--max-sessions 8] [--session-timeout-h 8] [--wait-on-limit]
          [--prompt-file problem.txt] [--prompt-extra "..."] [--dry-run]
 
-Each session is one `claude -p --agent gated-scientist:scientist` process with stream-json output. All state is on
+Each session is one `claude -p --agent labcrew:scientist` process with stream-json output. All state is on
 disk, so when a session ends while the stage is not terminal (a timeout, a crash, a model that stopped early), the
-next session resumes from `gs next`. The runner stops when:
+next session resumes from `labcrew next`. The runner stops when:
 
   the stage is done or stopped                          exit 0
   the usage limit was hit, without --wait-on-limit      exit 3 (with it: sleep until the reset time, then resume)
   two sessions in a row made no progress (state seq)    exit 4
   --max-sessions sessions ran                           exit 5
 
-Per session it keeps .gs/runs/<n>/session.jsonl, stderr.txt and prompt.txt, and adds the session's token usage per
-model (input, cache read, cache write, output) to .gs/runs/summary.json. ANTHROPIC_API_KEY is removed from the
+Per session it keeps .labcrew/runs/<n>/session.jsonl (.gs/ in a pre-rename project), stderr.txt and prompt.txt, and adds the session's token usage per
+model (input, cache read, cache write, output) to runs/summary.json there. ANTHROPIC_API_KEY is removed from the
 session's environment, so sessions run on the Claude subscription.
 """
 import datetime as dt
@@ -25,8 +25,10 @@ import subprocess
 import sys
 import time
 
+from . import sessiondir as SD
+
 PLUGIN_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-AGENT = "gated-scientist:scientist"
+AGENT = "labcrew:scientist"
 TERMINAL = ("done", "stopped")
 LIMIT_RE = re.compile(r"(hit your (?:\w+[ -])*limit|usage limit reached|rate limit reached for|limit will reset|"
                       r"reached your (?:\w+[ -])*limit)", re.I)
@@ -36,12 +38,12 @@ MONTHS = {m: i + 1 for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "ju
 EXIT_DONE, EXIT_LIMIT, EXIT_STALLED, EXIT_MAX = 0, 3, 4, 5
 RETRY_PAST_RESET_S = 1800
 
-START_PROMPT = ("Run the research loop in this repository with gs. If there is no session yet, start with `gs init` "
-                "and fill the task card. Then follow `gs next` through every stage until it reports that the loop is "
+START_PROMPT = ("Run the research loop in this repository with labcrew. If there is no session yet, start with `labcrew init` "
+                "and fill the task card. Then follow `labcrew next` through every stage until it reports that the loop is "
                 "done or stopped. Work autonomously; there is no one to ask.")
 RESUME_PROMPT = ("Resume the research loop in this repository. A previous session ended before the loop finished; the "
-                 "state on disk is the truth. Run `gs status` and `gs next --json`, check what the last agents left "
-                 "in their folders, and continue through every stage until `gs next` reports that the loop is done "
+                 "state on disk is the truth. Run `labcrew status` and `labcrew next --json`, check what the last agents left "
+                 "in their folders, and continue through every stage until `labcrew next` reports that the loop is done "
                  "or stopped. Work autonomously; there is no one to ask.")
 
 # Injectable for tests.
@@ -53,7 +55,7 @@ NOW = time.time
 
 def read_state(root):
     try:
-        with open(os.path.join(root, ".gs", "state.json"), encoding="utf-8") as f:
+        with open(SD.path(root, "state.json"), encoding="utf-8") as f:
             st = json.load(f)
         return st if isinstance(st, dict) else {}
     except (OSError, ValueError):
@@ -184,7 +186,7 @@ def build_command(a):
 def session_env():
     env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
     env["CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS"] = "0"
-    bindir = os.path.join(PLUGIN_ROOT, "bin")   # agents call `gs`; put this plugin's launcher first on PATH
+    bindir = os.path.join(PLUGIN_ROOT, "bin")   # agents call `labcrew`; put this plugin's launcher first on PATH
     env["PATH"] = bindir + os.pathsep + env.get("PATH", "")
     return env
 
@@ -201,7 +203,7 @@ def run_session(cmd, prompt, cwd, out_dir, timeout_s):
             p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=out, stderr=err, cwd=cwd, env=session_env(),
                                  text=True, start_new_session=(os.name != "nt"))
         except OSError as e:
-            err.write(f"gs run: could not start {cmd[0]}: {e}\n")
+            err.write(f"labcrew run: could not start {cmd[0]}: {e}\n")
             return "error", None, 0.0
         try:
             p.stdin.write(prompt)
@@ -293,12 +295,12 @@ def next_index(runs_dir):
 # ---------------------------------------------------------------- the loop
 
 def say(msg):
-    print(f"[gs run {dt.datetime.fromtimestamp(NOW()).strftime('%H:%M:%S')}] {msg}", flush=True)
+    print(f"[labcrew run {dt.datetime.fromtimestamp(NOW()).strftime('%H:%M:%S')}] {msg}", flush=True)
 
 
 def run(a):
     root = os.path.abspath(a.dir or os.getcwd())
-    runs_dir = os.path.join(root, ".gs", "runs")
+    runs_dir = SD.path(root, "runs")
     summary_path = os.path.join(runs_dir, "summary.json")
     cmd = build_command(a)
     if a.dry_run:
@@ -350,7 +352,7 @@ def run(a):
         if lim:
             reset = reset_time(lim)
             if not a.wait_on_limit:
-                say(f"usage limit: {lim}. Rerun `gs run` after the reset, or pass --wait-on-limit.")
+                say(f"usage limit: {lim}. Rerun `labcrew run` after the reset, or pass --wait-on-limit.")
                 return EXIT_LIMIT
             if reset is None:
                 say(f"usage limit: {lim}. The reset time did not parse, so the runner stops.")

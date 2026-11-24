@@ -1,10 +1,10 @@
 """Render the style gallery: sample paper figures in the house style, drawn from a real research session's results.
 
-    python tools/style_gallery.py --session <project with research/experiments and .gs/> [--out examples/style_gallery]
+    python tools/style_gallery.py --session <project with research/experiments and its session folder> [--out examples/style_gallery]
 
 The sample data is the risk-optimal conformal prediction session of the validation runs (its research/experiments
-folder). Needs matplotlib and numpy; the TikZ figures in <out>/src are built with `gs fig tikz` (a TeX engine), and
-the table with `gs fig tikz` too (a standalone wrapper).
+folder). Needs matplotlib and numpy; the TikZ figures in <out>/src are built with `labcrew fig tikz` (a TeX engine), and
+the table with `labcrew fig tikz` too (a standalone wrapper).
 """
 import argparse
 import csv
@@ -250,7 +250,7 @@ def table_ablation(exp, out):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--session", required=True, help="project folder with research/experiments and .gs/")
+    ap.add_argument("--session", required=True, help="project folder with research/experiments and its session folder")
     ap.add_argument("--out", default=os.path.join(ROOT, "examples", "style_gallery"))
     ap.add_argument("--only", nargs="*")
     a = ap.parse_args(argv)

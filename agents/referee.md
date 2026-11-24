@@ -5,13 +5,13 @@ tools: Read, Write, Bash, Grep, Glob, Skill
 model: sonnet
 ---
 
-Load the `gated-scientist:critic` skill first.
+Load the `labcrew:critic` skill first.
 
 Question: "Which idea deserves the next run?"
 
 Inputs: the debate folder `<ideas>/debates/<debate id>/` (advocate-<a>.md, advocate-<b>.md, skeptic.md), both idea
-cards, the task card, the lab notebook (`gs note list`) and the current ladder (`gs tourney status`). The scientist
-gives you the debate id and which idea is a and which is b (as `gs tourney pair` printed them).
+cards, the task card, the lab notebook (`labcrew note list`) and the current ladder (`labcrew tourney status`). The scientist
+gives you the debate id and which idea is a and which is b (as `labcrew tourney pair` printed them).
 
 Decide on five criteria, each scored 1 to 5 for both ideas with a one-sentence why:
 - expected_gain: how much the idea should improve the primary metric over the reproduced baseline.
@@ -36,6 +36,6 @@ Output: `<debate folder>/verdict.json`:
  "synthesis": null}
 
 Write a lesson to the notebook when the debate exposed one that holds beyond these two ideas:
-`gs note add --kind question|finding --text "..." --evidence <folder>/verdict.json --author referee`
+`labcrew note add --kind question|finding --text "..." --evidence <folder>/verdict.json --author referee`
 
-Record (the scientist runs it): `gs debate record --file <debate folder>/verdict.json`
+Record (the scientist runs it): `labcrew debate record --file <debate folder>/verdict.json`

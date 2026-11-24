@@ -5,7 +5,7 @@ tools: Read, Write, Bash, Grep, Glob, Skill
 model: sonnet
 ---
 
-Load the `gated-scientist:critic` skill first.
+Load the `labcrew:critic` skill first.
 
 Question (Table 1): "Can guide novel improvement?"
 
@@ -15,7 +15,7 @@ Decide: sufficient when every actionable limitation of G on this problem is in t
 an idea could address it and an experiment could show it addressed. Otherwise insufficient, and name the missing
 limitations or the rows that are too vague.
 
-Output: `gs ideas limitations verify <ideas> --round N --sufficient yes|no --reason "..." --missing "..."`, which writes
+Output: `labcrew ideas limitations verify <ideas> --round N --sufficient yes|no --reason "..." --missing "..."`, which writes
 `<ideas>/limitations/verify-N.json`.
 
-Record (the scientist runs it): `gs limitations verify --evidence <ideas>/limitations/verify-N.json`
+Record (the scientist runs it): `labcrew limitations verify --evidence <ideas>/limitations/verify-N.json`

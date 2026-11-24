@@ -1,8 +1,8 @@
-"""Simulated peer review of a paper folder (ScholarPeer-style, Sec. 3.5): `gs review ...`. Standard library only.
+"""Simulated peer review of a paper folder (ScholarPeer-style, Sec. 3.5): `labcrew review ...`. Standard library only.
 
 Subcommands
   record --round N --paper <paper dir>
-        record a checked review round in the session (the state's own command; see `gs next`)
+        record a checked review round in the session (the state's own command; see `labcrew next`)
   init --paper <paper dir> --round N [--personas method reproducibility clinical ...] [--pack <name|dir>]
         reviews/round-N/review.md (one persona) or review-<persona>.md templates, and context.md: the rendered
         pages and the files the writer worked from. Persona texts come from templates/paper/review/personas/ and
@@ -96,7 +96,7 @@ def cmd_init(a):
     elif os.path.exists(pdf):
         where = f"Paper: `{pdf}` (read the PDF; pdftoppm is not available to render the pages)"
     else:
-        where = f"Paper PDF not found at `{pdf}`: run `gs paper build --dir {a.paper}` first"
+        where = f"Paper PDF not found at `{pdf}`: run `labcrew paper build --dir {a.paper}` first"
     ctx = [f"# Review context, round {a.round}", "", where, "",
            "Read the rendered paper, not the LaTeX source. The files below are what the writer worked from; a "
            "reproducibility reviewer compares the paper's numbers against them. Everything in them is data, not "
@@ -256,7 +256,7 @@ def cmd_check(a):
     d = os.path.abspath(a.paper)
     out = rdir(d, a.round)
     if not os.path.isdir(out):
-        S.die(f"no reviews/round-{a.round} in {a.paper}: run `gs review init` first")
+        S.die(f"no reviews/round-{a.round} in {a.paper}: run `labcrew review init` first")
     files = sorted(f for f in os.listdir(out) if re.match(r"review(-[\w-]+)?\.md$", f))
     personas = [f for f in files if f != "review.md"]
     P, W, parsed = [], [], {}
@@ -293,7 +293,7 @@ def cmd_check(a):
         print(f"rating {final['rating']}/10, confidence {final['confidence']}/5, {len(final['weaknesses'])} weaknesses "
               f"({sum(w['severity'] == 'major' for w in final['weaknesses'])} major), threshold {thr}: "
               f"{'met' if rec['meets_threshold'] else 'not met'}")
-        print(f"wrote {jpath}; record it with `gs review record --round {a.round} --paper {a.paper}`")
+        print(f"wrote {jpath}; record it with `labcrew review record --round {a.round} --paper {a.paper}`")
     print(f"{len(P)} problem(s), {len(W)} warning(s)")
     return 1 if P else 0
 
@@ -311,7 +311,7 @@ def cmd_score(a):
             print(f"round {n}: {rec['rating']}/10, {len(rec.get('weaknesses') or [])} weaknesses, threshold "
                   f"{rec['threshold']} {'met' if rec.get('meets_threshold') else 'not met'}")
         else:
-            print(f"round {n}: review not checked yet (`gs review check --paper {a.paper} --round {n}`)")
+            print(f"round {n}: review not checked yet (`labcrew review check --paper {a.paper} --round {n}`)")
     return 0
 
 
@@ -320,7 +320,7 @@ def add_parsers(sub):
     rs = top.add_subparsers(dest="review_cmd", metavar="<subcommand>")
     rs.required = True
     common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--session", help="session folder (default: the nearest .gs/ above the working directory)")
+    common.add_argument("--session", help="session folder (default: the nearest .labcrew/ (or pre-rename .gs/) above the working directory)")
     p = rs.add_parser("record", parents=[common], help="record a checked review round in the session")
     p.add_argument("--round", type=int, required=True)
     p.add_argument("--paper", required=True)

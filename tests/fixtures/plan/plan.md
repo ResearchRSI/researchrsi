@@ -12,7 +12,7 @@ status: draft
 # Experiment plan: fixture
 
 ## Question
-Does the gate (A1) beat the baseline (A2) on the toy task? A fixture for the tests of gs exp; the numbers are synthetic.
+Does the gate (A1) beat the baseline (A2) on the toy task? A fixture for the tests of labcrew exp; the numbers are synthetic.
 
 ## Comparison protocol
 - Tuning: lr and wd, 4 random trials per arm and dataset, the same space for A1 and A2, search seed 0.

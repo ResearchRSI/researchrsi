@@ -1,4 +1,4 @@
-"""Idea generation bookkeeping: `gs ideas ...`. Standard library only.
+"""Idea generation bookkeeping: `labcrew ideas ...`. Standard library only.
 
 Files in the idea folder (research/ideas/<slug>/):
   brief.md         mode, depth, problem, constraints, criteria weights, log of changed decisions
@@ -7,12 +7,12 @@ Files in the idea folder (research/ideas/<slug>/):
   limitations.csv  the Limitation Verifier's verdict per round: round,sufficient,reason,missing,checked
   limitations/     JSON copies for gs/state.py: round-N.json {"round", "limitations": [rows of rounds 1..N]}
                    after each `add`, and verify-N.json {"round", "verdict": sufficient|insufficient, "reason",
-                   "feedback"} after each `verify` (`gs limitations extract --file` / `verify --evidence`)
+                   "feedback"} after each `verify` (`labcrew limitations extract --file` / `verify --evidence`)
   candidates.csv   the divergent pool: id,title,move,evidence,status,reason[,novelty,closest]
   baseline.md      incremental mode only: the baseline(s), weaknesses, reproduction status
-  probes/          quick prior-work probes: <candidate id>-q<n>.jsonl from `gs lit search`
+  probes/          quick prior-work probes: <candidate id>-q<n>.jsonl from `labcrew lit search`
   cards/<id>.md    idea cards: front matter (key: value lines between '---') and fixed '## ' sections
-  ranking.md       from `gs ideas rank --by weighted`
+  ranking.md       from `labcrew ideas rank --by weighted`
 
 Limitation loop (ScientistTwo Sec. 3.1). The Limitation Extractor adds rows for round N with
 `limitations add --round N`; the Limitation Verifier then records `limitations verify --round N --sufficient yes|no`.
@@ -22,8 +22,8 @@ session's `max_limitation_rounds` (default 16, App. A.2) unless --max-rounds ove
 Card front matter used by the loop, besides id, title, mode, move, status, evidence and the five 1-5 scores:
   source: initial | seed | evolved  (default seed; initial is h0; initial and seed form the seed pool H0)
   novelty: <status>                 unchecked, probe-clear, probe-overlap, already-done, checked-novel, checked-partial
-  novelty_score: 1-5                written by `gs novelty apply` (the Novelty Checker's score); 5 is most novel
-  novelty_report: <path>            written by `gs novelty apply`
+  novelty_score: 1-5                written by `labcrew novelty apply` (the Novelty Checker's score); 5 is most novel
+  novelty_report: <path>            written by `labcrew novelty apply`
   evolved_from: H2=Good; H5=Bad     evolved cards only: the execution traces the idea came from, as
                                     <idea id>=<final label>, labels Good or Bad (ScientistTwo Sec. 3.3)
 
@@ -37,7 +37,7 @@ Subcommands
   rank         the seed pool sorted by descending novelty score (ScientistTwo Sec. 3.1), --json for gs/state.py;
                --by weighted gives the Pareto front, weighted ranking, stability and portfolio -> ranking.md
 
-Run `gs ideas <subcommand> -h` for options.
+Run `labcrew ideas <subcommand> -h` for options.
 """
 import csv
 import datetime
@@ -64,7 +64,7 @@ CAND_STATUS = ("keep", "drop", "developed")
 CARD_STATUS = ("developed", "shortlisted", "dropped", "handed-off")
 PROBED = ("probe-clear", "probe-overlap", "already-done")
 NOVELTY = ("unchecked",) + PROBED + ("checked-novel", "checked-partial")
-CHECKED = ("checked-novel", "checked-partial")  # written only by `gs novelty apply`, with a report
+CHECKED = ("checked-novel", "checked-partial")  # written only by `labcrew novelty apply`, with a report
 IDEA_SOURCES = ("initial", "seed", "evolved", "synthesis")  # initial is h0; initial and seed form the seed pool H0;
 # synthesis: a debate referee's merge of two ideas (scientist mode), also in the pool
 TRACE_LABELS = ("Good", "Bad")
@@ -197,7 +197,7 @@ def read_brief(d):
 
 
 def research_root(d):
-    """Nearest ancestor folder named 'research' (where `gs lit` and `gs fetch` write by default)."""
+    """Nearest ancestor folder named 'research' (where `labcrew lit` and `labcrew fetch` write by default)."""
     cur = os.path.abspath(d)
     while True:
         if os.path.basename(cur).lower() == "research":
@@ -529,7 +529,7 @@ def cmd_check(a):
             problems.append(f"{where}: novelty {nov!r} not in {NOVELTY}")
         if nov == "already-done" and st == "handed-off":
             warnings.append(f"{where}: novelty already-done from novelty-check: the user decides whether to drop "
-                            "(gs novelty apply --drop), replicate with a purpose, or reshape in a new card")
+                            "(labcrew novelty apply --drop), replicate with a purpose, or reshape in a new card")
         elif nov == "already-done" and st != "dropped":
             problems.append(f"{where}: novelty already-done: drop the card, or reshape the idea in a new card")
         closest = ids_of(m.get("closest"), ";")
@@ -544,7 +544,7 @@ def cmd_check(a):
         if nov in CHECKED:
             rep = m.get("novelty_report", "")
             if not rep or not (os.path.exists(os.path.join(d, rep)) or os.path.exists(rep)):
-                problems.append(f"{where}: novelty {nov} is set only by `gs novelty apply`, with 'novelty_report:' "
+                problems.append(f"{where}: novelty {nov} is set only by `labcrew novelty apply`, with 'novelty_report:' "
                                 f"pointing to its report (not found: {rep!r})")
             # novelty-check rewrites the front matter, not the body: a card whose text still reports the old probe
             # contradicts its own verdict.
@@ -914,7 +914,7 @@ def limitation_problems(d, cap):
         nxt = st["open_round"]
         todo = "verify it" if st["per_round"].get(str(nxt)) else "add the missing limitations, then verify"
         problems.append(f"the limitation loop is open at round {nxt} of at most {cap}: {todo} "
-                        f"(gs ideas limitations add|verify --round {nxt})")
+                        f"(labcrew ideas limitations add|verify --round {nxt})")
     elif "cap" in st["why"]:
         warnings.append(f"limitation loop: {st['why']}; the set was never judged sufficient")
     return problems, warnings
@@ -958,22 +958,22 @@ def cmd_limitations(a):
                   f"open at round {st['open_round']} of at most {cap}")
         return 0
     if st["closed"]:
-        sys.exit(f"gs ideas limitations: the loop is closed ({st['why']}); nothing changed")
+        sys.exit(f"labcrew ideas limitations: the loop is closed ({st['why']}); nothing changed")
     if a.round != st["open_round"]:
-        sys.exit(f"gs ideas limitations: round {a.round} is not the open round ({st['open_round']}); "
+        sys.exit(f"labcrew ideas limitations: round {a.round} is not the open round ({st['open_round']}); "
                  "rounds are verified in order")
     if a.round > cap:
-        sys.exit(f"gs ideas limitations: round {a.round} is beyond the cap of {cap} rounds")
+        sys.exit(f"labcrew ideas limitations: round {a.round} is beyond the cap of {cap} rounds")
     ev_path = os.path.join(d, "evidence.csv")
     if a.lim_cmd == "add":
         if a.type not in EVIDENCE_TYPES:
-            sys.exit(f"gs ideas limitations add: --type must be one of {EVIDENCE_TYPES}")
+            sys.exit(f"labcrew ideas limitations add: --type must be one of {EVIDENCE_TYPES}")
         if a.basis in ("stated", "shown") and not (a.source or "").strip():
-            sys.exit(f"gs ideas limitations add: a {a.basis} row needs --source (paper key, doi:, arxiv: or URL)")
+            sys.exit(f"labcrew ideas limitations add: a {a.basis} row needs --source (paper key, doi:, arxiv: or URL)")
         rows = st["rows"]
         rid = a.id or next_evidence_id(rows)
         if any((r.get("id") or "").strip() == rid for r in rows):
-            sys.exit(f"gs ideas limitations add: evidence id {rid} already exists")
+            sys.exit(f"labcrew ideas limitations add: evidence id {rid} already exists")
         rows.append({"id": rid, "type": a.type, "statement": a.statement.strip(), "source": a.source or "",
                      "location": a.location or "", "basis": a.basis, "round": str(a.round)})
         fields = EVIDENCE_FIELDS + [k for r in rows for k in r if k not in EVIDENCE_FIELDS]
@@ -984,9 +984,9 @@ def cmd_limitations(a):
         return 0
     # verify
     if not st["per_round"].get(str(a.round)):
-        sys.exit(f"gs ideas limitations verify: round {a.round} has no evidence rows; the extractor adds them first")
+        sys.exit(f"labcrew ideas limitations verify: round {a.round} has no evidence rows; the extractor adds them first")
     if a.sufficient == "no" and not (a.missing or "").strip():
-        sys.exit("gs ideas limitations verify: an insufficient verdict needs --missing (what the extractor should add)")
+        sys.exit("labcrew ideas limitations verify: an insufficient verdict needs --missing (what the extractor should add)")
     verdicts = st["verdicts"] + [{"round": str(a.round), "sufficient": a.sufficient, "reason": a.reason.strip(),
                                   "missing": (a.missing or "").strip(), "checked": today()}]
     write_csv(os.path.join(d, "limitations.csv"), VERIFY_FIELDS, verdicts)
@@ -1051,10 +1051,10 @@ def card_loop_problems(d, cards, session=None):
             problems.append(f"{where}: novelty_score {raw!r} is not an integer from 1 to 5")
         live = m.get("status") != "dropped"
         if live and m.get("novelty") in CHECKED and not raw:
-            problems.append(f"{where}: novelty {m['novelty']} but no novelty_score: rerun `gs novelty apply`")
+            problems.append(f"{where}: novelty {m['novelty']} but no novelty_score: rerun `labcrew novelty apply`")
         elif live and not raw:
-            warnings.append(f"{where}: no novelty_score yet (the Novelty Checker writes it with `gs novelty apply`); "
-                            "`gs ideas rank` lists it last")
+            warnings.append(f"{where}: no novelty_score yet (the Novelty Checker writes it with `labcrew novelty apply`); "
+                            "`labcrew ideas rank` lists it last")
         src = (m.get("source") or "seed").strip().lower()
         if src not in IDEA_SOURCES:
             problems.append(f"{where}: source {m.get('source')!r} not in {IDEA_SOURCES}")
@@ -1127,7 +1127,7 @@ def cmd_rank(a):
         return cmd_rank_weighted(a)
     out = novelty_ranking(a.dir, a.source)
     if not out["ideas"] and not out["skipped"]:
-        sys.exit(f"gs ideas rank: no {'' if a.source == 'all' else a.source + ' '}idea cards in "
+        sys.exit(f"labcrew ideas rank: no {'' if a.source == 'all' else a.source + ' '}idea cards in "
                  f"{show(os.path.join(a.dir, 'cards'))}")
     if a.json:
         print(json.dumps(out, ensure_ascii=False, indent=1))
@@ -1147,7 +1147,7 @@ def cmd_rank(a):
 # ---------------------------------------------------------------- CLI
 
 def cmd_card_template(a):
-    """Print the idea-card template that `gs ideas check` accepts."""
+    """Print the idea-card template that `labcrew ideas check` accepts."""
     print(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "templates",
                             "idea_card.md"), encoding="utf-8").read())
     return 0
@@ -1162,7 +1162,7 @@ def add_parsers(sub):
     loopcfg = argparse.ArgumentParser(add_help=False)
     loopcfg.add_argument("--max-rounds", type=int, help="cap on limitation rounds (default: the session's "
                          "max_limitation_rounds, else 16 as in ScientistTwo App. A.2)")
-    loopcfg.add_argument("--session", help="session folder (default: the nearest .gs/ above the idea folder)")
+    loopcfg.add_argument("--session", help="session folder (default: the nearest .labcrew/ (or pre-rename .gs/) above the idea folder)")
 
     p = isub.add_parser("card-template", help="print the idea-card template that `check` accepts")
     p.set_defaults(fn=cmd_card_template)
@@ -1201,7 +1201,7 @@ def add_parsers(sub):
     p = isub.add_parser("probes", help="print probe (or any search) hits with abstracts, deduplicated")
     p.add_argument("dir")
     p.add_argument("--id", help="candidate id: reads probes/<id>-*.jsonl (default: all probe files)")
-    p.add_argument("--files", nargs="+", help="read these `gs lit` .jsonl or records.csv files instead of probes/")
+    p.add_argument("--files", nargs="+", help="read these `labcrew lit` .jsonl or records.csv files instead of probes/")
     p.add_argument("--grep", nargs="+", metavar="TEXT",
                    help="keep hits whose title or abstract contains any of these words or quoted phrases "
                         "(case-insensitive substring match)")

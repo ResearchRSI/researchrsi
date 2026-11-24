@@ -5,7 +5,7 @@ tools: Read, Write, Bash, Grep, Glob, Skill
 model: sonnet
 ---
 
-Load the `gated-scientist:critic` skill first.
+Load the `labcrew:critic` skill first.
 
 Question (Table 1): "Is it better than the original SOTA result?"
 
@@ -18,13 +18,13 @@ Decide:
 - Bad: it does not, or the validation filter failed.
 - Engineer: it is close and a named adjustment could carry it over.
 
-Scientist mode (`gs next` shows `mode`): read the analyst's `<folder>/analysis/hypotheses.json` and the hypothesis
-ledger (`gs hyp list --idea <id>`) before deciding; `gs idea label` is refused while a hypothesis has no status since
+Scientist mode (`labcrew next` shows `mode`): read the analyst's `<folder>/analysis/hypotheses.json` and the hypothesis
+ledger (`labcrew hyp list --idea <id>`) before deciding; `labcrew idea label` is refused while a hypothesis has no status since
 the previous label. A Good with every mechanism hypothesis refuted is suspect: say why the gain is real. After your
 verdict, add the lesson to the notebook if the analyst did not:
-`gs note add --kind finding|failure --text "..." --idea <id> --evidence <folder>/critic.json --author fullset-critic`
+`labcrew note add --kind finding|failure --text "..." --idea <id> --evidence <folder>/critic.json --author fullset-critic`
 
 Output: `<folder>/critic.json` {verdict, reason, evidence, strategy}.
 
 Record (the scientist runs it):
-`gs idea label <id> --phase full --label Good|Bad|Engineer --reason "..." --experiments <folder> --evidence <folder>/compare.json`
+`labcrew idea label <id> --phase full --label Good|Bad|Engineer --reason "..." --experiments <folder> --evidence <folder>/compare.json`
