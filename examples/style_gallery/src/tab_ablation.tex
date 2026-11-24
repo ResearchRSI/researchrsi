@@ -1,0 +1,19 @@
+\documentclass[border=4pt]{standalone}
+\usepackage{gs-tables}
+\usepackage{fontspec}\InputIfFileExists{gsfontdir.tex}{}{}
+\setmainfont{SourceSerif4}[Path=\gsfontdir, Extension=.ttf, UprightFont=*-Regular, ItalicFont=*-Italic, BoldFont=*-SemiBold]
+\begin{document}\small
+\begin{tabular}{lrr}
+\toprule
+\gsheader Variant & Objective\gslower & Gain over ROCP ($\times 10^{-3}$)\gshigher \\
+\midrule
+ROCP & 0.2738 $\pm$ 0.0035 & 0.00 $\pm$ 0.00 \\
+Raw softmax & 0.2729 $\pm$ 0.0036 & $+$0.96 $\pm$ 0.85 \\
+Temperature only & 0.2730 $\pm$ 0.0037 & $+$0.85 $\pm$ 0.73 \\
+No shrinkage & 0.2718 $\pm$ 0.0035 & $+$2.06 $\pm$ 1.24 \\
+No fallback & 0.2724 $\pm$ 0.0038 & $+$1.39 $\pm$ 1.73 \\
+Released selection rule & 0.2725 $\pm$ 0.0038 & $+$1.29 $\pm$ 1.67 \\
+\gsoursrow CalROCP (ours) & \gsbest{0.2717 $\pm$ 0.0035} & \gsbest{$+$2.11 $\pm$ 1.30} \\
+\bottomrule
+\end{tabular}
+\end{document}

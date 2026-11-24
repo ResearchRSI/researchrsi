@@ -16,11 +16,15 @@ AGENTS = ("scientist", "limitation-extractor", "limitation-verifier", "idea-gene
           "baseline-coder", "subset-coder", "subset-critic", "subset-engineer", "fullset-coder", "fullset-critic",
           "fullset-engineer", "idea-evolver", "selector", "ablation-planner", "ablation-coder", "ablation-critic",
           "result-comparison", "drafter", "peer-reviewer", "rebuttal-planner", "rebuttal-coder", "paper-enhancer",
-          "meta-reviewer", "auditor")
+          "meta-reviewer", "auditor",
+          # figure team (scientist mode, gs/figteam.py): plan, draw, set tables, judge renders
+          "figure-planner", "diagrammer", "plotter", "table-setter", "visual-critic")
 # A.2: "the Idea Experiment Coding Agent, the Ablation Study Agent, the Rebuttal Agent, and the Draft Enhancer ...
 # use Claude Code with Opus 4.8". Every other agent used Gemini 3.6 Flash; here they run on Sonnet.
 OPUS_AGENTS = ("baseline-coder", "subset-coder", "subset-engineer", "fullset-coder", "fullset-engineer",
-               "ablation-coder", "rebuttal-coder", "paper-enhancer")
+               "ablation-coder", "rebuttal-coder", "paper-enhancer",
+               # figure team: the diagrams and the judgment of renders need the stronger model
+               "diagrammer", "visual-critic")
 
 # Table 1, verbatim: the critic's question at each stage ("-" where the paper has no critic).
 QUESTIONS = {
@@ -40,6 +44,25 @@ QUESTIONS = {
 
 def qualified(agent):
     return f"{PLUGIN}:{agent}"
+
+
+FIGURE_TEAM = ("figure-planner", "diagrammer", "plotter", "table-setter", "visual-critic")
+
+
+def figure_team_on(cfg):
+    """The figure team works in scientist mode (the default); not in scientisttwo mode, unless config.json sets
+    "figure_team" explicitly."""
+    if not cfg:
+        return True
+    if cfg.get("figure_team") is not None:
+        return bool(cfg["figure_team"])
+    return cfg.get("mode", "scientist") != "scientisttwo"
+
+
+def agents_for(stage, cfg=None):
+    """The subagents of a stage, without the figure team when it is off for the session."""
+    agents = SPEC[stage]["agents"]
+    return tuple(a for a in agents if figure_team_on(cfg) or a not in FIGURE_TEAM)
 
 
 # Each stage: the subagents the scientist may spawn, what to do, the recording commands, the files it must produce.
@@ -156,30 +179,46 @@ SPEC = {
                          "compare.json for every refinement"),
     },
     "draft": {
-        "agents": ("drafter",),
+        "agents": ("figure-planner", "diagrammer", "plotter", "table-setter", "visual-critic", "drafter"),
         "question": QUESTIONS["draft"],
         "do": "Sec. 3.5. First score the baseline and C_best once each on the sealed test split (`gs exp final "
               "baseline`, `gs exp final <best idea>`); selection is over, so the test number is now only reported. "
-              "The drafter writes the paper from h_best, E_best, E_abl and the two test scores in the {paper_format} "
-              "format: outline, plots, literature review with verified citations, sections, refinement. Register the built "
-              "folder with `gs paper register --dir <folder>`, then `gs advance`.",
-        "commands": ("gs exp final baseline", "gs exp final <best idea>", "gs paper register --dir <paper dir>",
-                     "gs advance"),
+              "Then the figure team, before any prose: the figure-planner writes <paper dir>/figures/plan.json "
+              "(teaser, method, main result, ablation, and a diagnostic or qualitative figure, each with its "
+              "one-sentence message; `gs fig plan check`); the diagrammer (diagrams), the plotter (plots) and the "
+              "table-setter (tables) make their entries in parallel; the visual-critic judges each render "
+              "(`gs fig critique record`), and a fail goes back to its owner, at most 3 rounds per figure, after "
+              "which the figure-planner changes the entry. Then the drafter writes the paper around the figures in "
+              "the {paper_format} format: outline, literature review with verified citations, sections, "
+              "refinement. Last, the visual-critic judges the rendered pages (`--fig pages`). In scientist mode "
+              "`gs paper register` refuses the paper until `gs fig gate` holds. Register the built folder with "
+              "`gs paper register --dir <folder>`, then `gs advance`.",
+        "commands": ("gs exp final baseline", "gs exp final <best idea>", "gs fig kit --dir <paper dir>",
+                     "gs fig plan check --dir <paper dir>",
+                     "gs fig critique record --dir <paper dir> --fig <id|pages> --file <critique.json>",
+                     "gs fig gate --dir <paper dir>", "gs paper register --dir <paper dir>", "gs advance"),
         "must_produce": ("<best experiments>/final/<idea>/metrics.json and the baseline's, from `gs exp final`",
+                         "<paper dir>/figures/plan.json and a passing critique of every planned figure and of the "
+                         "pages (scientist mode)",
                          "<paper dir>/paper.json with \"format\": \"{paper_format}\"",
                          "the built PDF named in paper.json"),
     },
     "review": {
-        "agents": ("peer-reviewer", "rebuttal-planner", "rebuttal-coder", "paper-enhancer"),
+        "agents": ("peer-reviewer", "rebuttal-planner", "rebuttal-coder", "paper-enhancer", "figure-planner",
+                   "diagrammer", "plotter", "table-setter", "visual-critic"),
         "question": QUESTIONS["review"],
         "do": "Sec. 3.5. The peer-reviewer reviews the registered paper{personas} and writes "
               "reviews/round-N/review.json (strengths, weaknesses, questions, rating 1 to 10). Below "
               "{review_threshold} and fewer than {max_review_rounds} rounds: the rebuttal-planner writes "
               "reviews/round-N/rebuttal-plan.json with the supplementary tasks, the rebuttal-coder runs each on "
-              "C_best, and the paper-enhancer revises the paper into a new folder (`gs paper register`), which is "
+              "C_best, and the paper-enhancer revises the paper into a new folder. New results that change a "
+              "figure or a table go through the figure team first (the figure-planner updates the plan, the owner "
+              "redraws, the visual-critic judges it again; a changed figure needs a new critique), then the "
+              "visual-critic judges the new pages. Register the new folder (`gs paper register`), which is "
               "reviewed again. Then `gs advance`.",
-        "commands": ("gs review record --round N --paper <paper dir>", "gs paper register --dir <new paper dir>",
-                     "gs budget --from-ledger <path>", "gs advance"),
+        "commands": ("gs review record --round N --paper <paper dir>",
+                     "gs fig critique record --dir <new paper dir> --fig <id|pages> --file <critique.json>",
+                     "gs paper register --dir <new paper dir>", "gs budget --from-ledger <path>", "gs advance"),
         "must_produce": ("<paper dir>/reviews/round-N/review.json",
                          "<paper dir>/reviews/round-N/rebuttal-plan.json with every task done, below the threshold"),
     },

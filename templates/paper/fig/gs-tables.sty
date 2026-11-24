@@ -1,0 +1,28 @@
+% House table style (the table-setter's tables). Load in main.tex with \usepackage{gs-tables}.
+%   \gsheader            gray header row (put it before the header line)
+%   \gsoursrow           lavender shading for our method's row
+%   \gsbest{x}           best value in a column (bold)
+%   \gssecond{x}         second best, only when it helps the reading (underlined)
+%   \gsup{x} \gsdown{x}  a change with a colored arrow: up in our purple, down in oxblood
+%   \gsbetter{x}{text}   a short note in a header: "lower is better" as an arrow
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{gs-tables}[2026/11/23 house table style]
+\RequirePackage{booktabs}
+\RequirePackage{xcolor}
+\RequirePackage{colortbl}
+\RequirePackage{amssymb}
+\definecolor{gstabheader}{HTML}{ECE8E1}
+\definecolor{gstabours}{HTML}{F1EEF7}
+\definecolor{gstabourstext}{HTML}{4E2A84}
+\definecolor{gstabdown}{HTML}{8E2332}
+\definecolor{gstabmuted}{HTML}{5E544B}
+\newcommand{\gsheader}{\rowcolor{gstabheader}}
+\newcommand{\gsoursrow}{\rowcolor{gstabours}}
+\newcommand{\gsbest}[1]{\textbf{#1}}
+\newcommand{\gssecond}[1]{\underline{#1}}
+\newcommand{\gsup}[1]{{\color{gstabourstext}$\blacktriangle$\,#1}}
+\newcommand{\gsdown}[1]{{\color{gstabdown}$\blacktriangledown$\,#1}}
+\newcommand{\gslower}{{\color{gstabmuted}\,$\downarrow$}}
+\newcommand{\gshigher}{{\color{gstabmuted}\,$\uparrow$}}
+\newcommand{\gsours}[1]{{\color{gstabourstext}#1}}
+\endinput

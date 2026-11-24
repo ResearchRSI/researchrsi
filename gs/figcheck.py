@@ -197,7 +197,8 @@ def cmd_check(a):
 
 def add_parsers(sub):
     from . import tikzbuild
-    top = sub.add_parser("fig", help="paper figures: check a folder, compile TikZ", description=__doc__,
+    top = sub.add_parser("fig", help="paper figures: check, tikz, kit, style, plan, plot, critique, gate",
+                         description=__doc__,
                          formatter_class=argparse.RawDescriptionHelpFormatter)
     fs = top.add_subparsers(dest="fig_cmd", metavar="<subcommand>")
     fs.required = True
@@ -209,6 +210,8 @@ def add_parsers(sub):
     p.add_argument("--json", help="write the report here")
     p.set_defaults(fn=cmd_check)
     tikzbuild.add_subparser(fs)
+    from . import figteam
+    figteam.add_subparsers(fs)
 
 
 if __name__ == "__main__":

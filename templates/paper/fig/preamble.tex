@@ -1,35 +1,111 @@
-% Neutral preamble for TikZ figures (method diagrams, overviews). Compiled by `gs fig tikz`, which puts this folder
-% on the TeX search path. A figure file starts with:
-%   \documentclass[tikz,border=3pt]{standalone}
+% House preamble for TikZ figures (teasers, method diagrams). `gs fig tikz` puts this folder on the TeX search path
+% and writes gsfontdir.tex, which points to the style kit's fonts. A figure starts with:
+%   \documentclass[tikz,border=4pt]{standalone}
 %   \input{preamble}
-% Fonts are the engine's defaults (Latin Modern); colors are the Okabe-Ito colorblind-safe palette. Change both to
-% match your paper.
+%   \input{icons}        % the shared icon set (optional)
+% XeLaTeX, LuaLaTeX and tectonic use Source Serif 4 for labels and Cormorant Garamond for titles; pdfLaTeX falls
+% back to the TeX Gyre fonts. Colors are the same tokens as gs/style (`gs fig style --print`).
+\usepackage{iftex}
 \usepackage{amsmath,amssymb}
 \usepackage{xcolor}
-\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,shapes.misc,fit,backgrounds}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric,shapes.misc,fit,backgrounds,decorations.pathmorphing}
 
-% ---- palette (Okabe and Ito, colorblind-safe)
-\definecolor{cours}{HTML}{0072B2}     % the proposed method
-\definecolor{cbase}{HTML}{E69F00}     % a baseline or reused component
-\definecolor{cdata}{HTML}{56B4E9}
-\definecolor{closs}{HTML}{D55E00}
-\definecolor{cout}{HTML}{009E73}
-\definecolor{cnote}{HTML}{CC79A7}
-\definecolor{cgray}{HTML}{999999}
-\definecolor{cink}{HTML}{222222}
+% ---- fonts
+\newif\ifgshousefonts
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \IfFileExists{tgpagella.sty}{\usepackage{tgpagella}}{}
+  \newcommand{\gsdisplay}{\bfseries}
+\else
+  \usepackage{fontspec}
+  \InputIfFileExists{gsfontdir.tex}{}{\def\gsfontdir{}}
+  \IfFileExists{\gsfontdir SourceSerif4-Regular.ttf}{\gshousefontstrue}{}
+  \ifgshousefonts
+    \setmainfont{SourceSerif4}[Path=\gsfontdir, Extension=.ttf, UprightFont=*-Regular, ItalicFont=*-Italic,
+      BoldFont=*-SemiBold]
+    \newfontfamily\gsdisplayfamily{CormorantGaramond}[Path=\gsfontdir, Extension=.ttf, UprightFont=*-SemiBold,
+      BoldFont=*-Bold, ItalicFont=*-SemiBoldItalic, Scale=1.28]
+    \newcommand{\gsdisplay}{\gsdisplayfamily}
+  \else
+    \newcommand{\gsdisplay}{\bfseries}
+  \fi
+\fi
+\renewcommand{\familydefault}{\rmdefault}
 
-% ---- node and edge styles
+% Type sizes at print size (the figure is included at 100%): labels 8 pt, notes 6.6 pt, titles 7.6 pt display (scaled 1.28).
+\newcommand{\gslabelfont}{\fontsize{8}{9.6}\selectfont}
+\newcommand{\gsnotefont}{\fontsize{6.6}{8}\selectfont}
+\newcommand{\gstitlefont}{\fontsize{7.6}{9}\selectfont\gsdisplay}
+\newcommand{\gsnumfont}{\fontsize{7}{8}\selectfont\bfseries}
+% Titles go in the display face; it has old-style digits, so a title with a number uses \gsnumtitle instead.
+\newcommand{\gstitle}[1]{{\gstitlefont #1}}
+\newcommand{\gsnumtitle}[1]{{\fontsize{8}{9.6}\selectfont\bfseries #1}}
+
+% ---- palette (gs/style)
+\definecolor{gsink}{HTML}{1F1A17}
+\definecolor{gsinksoft}{HTML}{3A322C}
+\definecolor{gsmuted}{HTML}{5E544B}
+\definecolor{gsgrid}{HTML}{E6DECF}
+\definecolor{gsparch}{HTML}{F5EFE3}
+\definecolor{gsparchedge}{HTML}{D3C29E}
+\definecolor{gsparchdeep}{HTML}{EADFC8}
+\definecolor{gsours}{HTML}{4E2A84}
+\definecolor{gsourslight}{HTML}{B6ACD1}
+\definecolor{gsoursfill}{HTML}{F1EEF7}
+\definecolor{gsoursedge}{HTML}{8C7BB8}
+\definecolor{gsoursdark}{HTML}{3A1F63}
+\definecolor{gsnavy}{HTML}{2D4B73}
+\definecolor{gsnavyfill}{HTML}{E3EAF3}
+\definecolor{gsbrass}{HTML}{9A6A1F}
+\definecolor{gsbrasstext}{HTML}{73501A}
+\definecolor{gsbrassfill}{HTML}{F6EBD5}
+\definecolor{gsoxblood}{HTML}{8E2332}
+\definecolor{gsoxbloodfill}{HTML}{F5E1E3}
+\definecolor{gshunter}{HTML}{2F5D3A}
+\definecolor{gshunterfill}{HTML}{E1EEE3}
+\definecolor{gsteal}{HTML}{2F5D62}
+\definecolor{gstealfill}{HTML}{E0ECEC}
+\definecolor{gswalnut}{HTML}{7A5233}
+\definecolor{gswalnutfill}{HTML}{F1E6DA}
+\definecolor{gsref}{HTML}{6E6A64}
+\definecolor{gsreffill}{HTML}{EFEDEA}
+\definecolor{gshighlight}{HTML}{C8401E}
+\colorlet{gsarrowc}{gsinksoft}
+
+% ---- styles
 \tikzset{
-  every node/.style={font=\small, text=cink},
-  block/.style={draw=cink!70, fill=white, rounded corners=2pt, line width=0.6pt, minimum height=7mm,
-                minimum width=18mm, align=center, inner sep=3pt},
-  ours/.style={block, draw=cours, fill=cours!10, line width=0.8pt},
-  base/.style={block, draw=cbase, fill=cbase!12},
-  data/.style={block, draw=cdata!80!black, fill=cdata!20, rounded corners=4pt},
-  loss/.style={block, draw=closs, fill=closs!10, rounded corners=6pt, minimum width=12mm},
-  output/.style={block, draw=cout, fill=cout!12},
-  group/.style={draw=cgray, dashed, rounded corners=4pt, inner sep=6pt, line width=0.5pt},
-  flow/.style={-{Latex[length=1.8mm,width=1.4mm]}, line width=0.6pt, draw=cink!80},
-  flowours/.style={flow, draw=cours, line width=0.8pt},
-  note/.style={font=\scriptsize, text=cink!75, align=left, inner sep=1pt},
+  every node/.style={font=\gslabelfont, text=gsink},
+  % panels: a parchment field, ours in lavender with a purple edge
+  gs panel/.style={rounded corners=5pt, fill=gsparch, draw=gsparchedge, line width=0.6pt},
+  gs panel ours/.style={rounded corners=5pt, fill=gsoursfill, draw=gsoursedge, line width=0.7pt},
+  gs panel plain/.style={rounded corners=5pt, fill=white, draw=gsparchedge, line width=0.6pt},
+  % boxes inside panels
+  gs box/.style={rounded corners=3pt, fill=white, draw=gsinksoft!70, line width=0.6pt, align=center,
+                 inner xsep=4pt, inner ysep=3pt, minimum height=6.5mm},
+  gs box ours/.style={gs box, fill=gsoursfill, draw=gsours, line width=0.9pt},
+  gs box solid/.style={gs box, fill=gsours, draw=gsours, text=white},
+  gs box base/.style={gs box, fill=#1fill, draw=#1, text=#1},
+  gs box ref/.style={gs box, fill=gsreffill, draw=gsref},
+  gs tag/.style={rounded corners=3pt, fill=white, draw=#1, text=#1, line width=0.6pt, inner xsep=3pt,
+                 inner ysep=1.2pt, font=\gsnotefont},
+  gs tag/.default=gsours,
+  gs note/.style={font=\gsnotefont, text=gsmuted, align=left, inner sep=1pt},
+  gs label/.style={font=\gslabelfont, text=gsink, align=center, inner sep=1pt},
+  gs title/.style={font=\gstitlefont, text=gsink, anchor=north west, inner sep=0pt},
+  % numbered step circle
+  gs step/.style={circle, fill=gsours, text=white, font=\gsnumfont, inner sep=0pt, minimum size=4.2mm},
+  gs step ref/.style={gs step, fill=gsinksoft},
+  % arrows: thick rounded flow, thin links; straight segments in the gaps
+  gs arrow/.style={-{Stealth[round, length=2.4mm, width=2.6mm]}, line width=1.5pt, draw=gsarrowc,
+                   line cap=round, rounded corners=4pt, shorten >=1pt, shorten <=1pt},
+  gs arrow ours/.style={gs arrow, draw=gsours},
+  gs arrow base/.style={gs arrow, draw=#1},
+  gs link/.style={-{Stealth[length=1.5mm, width=1.4mm]}, line width=0.7pt, draw=gsinksoft, rounded corners=3pt},
+  gs link ours/.style={gs link, draw=gsours},
+  gs dashed/.style={dash pattern=on 2.4pt off 1.6pt},
+  % kept for figures written against the old neutral preamble
+  block/.style={gs box}, ours/.style={gs box ours}, base/.style={gs box base=gsbrass},
+  data/.style={gs box base=gsnavy}, loss/.style={gs box base=gsoxblood}, output/.style={gs box base=gshunter},
+  group/.style={draw=gsparchedge, gs dashed, rounded corners=4pt, inner sep=6pt, line width=0.5pt},
+  flow/.style={gs link}, flowours/.style={gs link ours}, note/.style={gs note},
 }

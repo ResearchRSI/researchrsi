@@ -961,7 +961,7 @@ def next_data(d, st, cfg):
         "max_rounds": cfg["max_rounds"],
         "successes": {"count": len(successes(st)), "target": cfg["target_successes"]},
         "orchestrator": S.qualified(S.ORCHESTRATOR),
-        "allowed_agents": [S.qualified(a) for a in spec["agents"]],
+        "allowed_agents": [S.qualified(a) for a in S.agents_for(stage, cfg)],
         "reviewer_personas": personas,
         "instructions": do,
         "commands": [gs(d, cfg, x[3:].format(**fmt)) if x.startswith("gs ") else x for x in spec["commands"]],
@@ -1641,6 +1641,11 @@ def cmd_paper(a):
     pdf = os.path.join(p, f"{meta.get('name')}.pdf")
     if not os.path.exists(pdf):
         die(f"no built PDF at {pdf}")
+    from . import figteam    # scientist mode: every planned figure passed the visual critic (gs/figteam.py)
+    fig_problems = figteam.gate_problems(p, cfg, cfg.get("root"))
+    if fig_problems:
+        die(f"{a.paper_dir}: the figure team is not done (`gs fig gate --dir {a.paper_dir}`):\n  "
+            + "\n  ".join(fig_problems))
     meta["review_threshold"] = cfg["review_threshold"]
     write_json(os.path.join(p, "paper.json"), meta)
     r = st["review"]

@@ -1,0 +1,16 @@
+\documentclass[tikz,border=4pt]{standalone}
+\input{preamble}
+\input{icons}
+\begin{document}
+\begin{tikzpicture}
+  \gspanel{(0,0)}{18.9}{2.6}{The shared icon set}
+  \foreach \n/\i/\c [count=\k] in {dataset/gs dataset/gsnavy, network/gs network/gsours, chart/gs chart/gsbrass,
+      magnifier/gs magnifier/gsteal, document/gs document/gsinksoft, gear/gs gear/gswalnut,
+      checklist/gs checklist/gshunter, agent/gs agent/gsours, monitor/gs monitor/gsnavy, scale/gs scale/gsbrass,
+      bulb/gs bulb/gsbrass, flask/gs flask/gsteal, lock/gs lock/gsoxblood, check/gs check/gshunter,
+      cross/gs cross/gsoxblood} {
+    \pic[gs icon=\c] at (\k*1.2-0.2,1.3) {\i};
+    \node[gs note, anchor=base] at (\k*1.2-0.2,0.42) {\n};
+  }
+\end{tikzpicture}
+\end{document}
