@@ -26,6 +26,9 @@ def build_parser():
     __import__("gs.rebuttal").rebuttal.add_parsers(sub)  # P5: gs rebuttal (plan, check)
     __import__("gs.figcheck").figcheck.add_parsers(sub)  # P5: gs fig (check; tikz from gs/tikzbuild.py)
     __import__("gs.paper_integrity").paper_integrity.add_parsers(sub)  # P5: gs integrity (I1-I4 audit evidence)
+    __import__("gs.debate").debate.add_parsers(sub)  # v5: gs tourney (pair, status), gs debate (record)
+    __import__("gs.hyp").hyp.add_parsers(sub)  # v5: gs hyp (list, set)
+    __import__("gs.notebook").notebook.add_parsers(sub)  # v5: gs note (add, list)
     return ap
 
 

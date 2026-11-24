@@ -58,6 +58,7 @@ import re
 import tempfile
 
 from . import stages as S
+from . import debate as D
 
 PLUGIN_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEMPLATES = os.path.join(PLUGIN_ROOT, "templates")
@@ -71,7 +72,10 @@ LABELS = ("Good", "Bad", "Engineer")                      # Sec. 3.2: the Subset
 ABLATION_LABELS = ("Good", "Refine")                      # Sec. 3.4: d_abl
 VERDICTS = ("Accept", "Refine")                           # Sec. 3.6: d_meta
 LIMITATION_VERDICTS = ("sufficient", "insufficient")      # Sec. 3.1: the Limitation Verifier
-IDEA_SOURCES = ("initial", "seed", "evolved")             # Sec. 3.1 (h0 and the Idea Generator), Sec. 3.3 (evolver)
+IDEA_SOURCES = ("initial", "seed", "evolved", "synthesis")  # Sec. 3.1 (h0 and the Idea Generator), Sec. 3.3 (evolver);
+                                                             # synthesis: a referee's merge of two debated ideas (v5)
+POOL_SOURCES = ("initial", "seed", "synthesis")           # the seed pool H0 (synthesis only in scientist mode)
+MODES = ("scientist", "scientisttwo")
 PHASES = ("subset", "full")
 # Sec. 4.2: the four checks of the CoE Integrity Audit (Meng et al., 2026).
 AUDIT_ITEMS = ("score", "spec", "references", "method-code")
@@ -110,6 +114,28 @@ PAPER_DEFAULTS = (
     ("budget_h", 60.0, "not a parameter of the loop; Fig. 10(a): 2.5 days per task on average"),
 )
 DEFAULT_KEYS = tuple(k for k, _, _ in PAPER_DEFAULTS)
+
+# The research team layered on the loop (plan v5). `mode` scientist turns on stance proposers, the idea debate,
+# hypotheses with predictions, the hypothesis gate and the lab notebook; scientisttwo keeps the faithful v4 loop.
+TEAM_DEFAULTS = (
+    ("mode", "scientist", "plan v5: scientist adds the debate, hypotheses and notebook; scientisttwo is the faithful "
+                          "ScientistTwo loop"),
+    ("debate_rounds", 3, "plan v5: Swiss rounds of the idea tournament (scientist mode)"),
+    ("seed_order", "elo", "plan v5: the seed pool is run in Elo order after the debate (novelty: by novelty score)"),
+    ("elo_k", 32, "plan v5: Elo K factor"),
+    ("elo_start", 1200, "plan v5: Elo rating of a new idea"),
+    ("max_synthesis", 2, "plan v5: synthesis ideas a referee may add to the pool"),
+)
+TEAM_KEYS = tuple(k for k, _, _ in TEAM_DEFAULTS)
+
+
+def mode(cfg):
+    """scientist or scientisttwo; sessions made before v5 have no key and keep the faithful loop."""
+    return cfg.get("mode") or "scientisttwo"
+
+
+def team(cfg):
+    return mode(cfg) == "scientist"
 
 
 class StateError(Exception):
@@ -517,9 +543,19 @@ def successes(st):
 
 
 def seeds_ranked(st):
-    """H0 sorted by novelty score, highest first (Sec. 3.1); ties keep the order of registration."""
-    seeds = [(i, x) for i, x in live_ideas(st).items() if x["source"] in ("initial", "seed")]
+    """H0 sorted by novelty score, highest first (Sec. 3.1); ties keep the order of registration. After the debate
+    stage with seed_order elo (scientist mode), sorted by tournament rating first."""
+    seeds = [(i, x) for i, x in live_ideas(st).items() if x["source"] in POOL_SOURCES]
+    if st.get("seed_rank") == "elo":
+        r = (st.get("tournament") or {}).get("ratings") or {}
+        return [i for i, x in sorted(seeds, key=lambda kv: (-r.get(kv[0], 0.0), -(kv[1].get("novelty_score") or 0),
+                                                             kv[1]["seq"]))]
     return [i for i, x in sorted(seeds, key=lambda kv: (-(kv[1].get("novelty_score") or 0), kv[1]["seq"]))]
+
+
+def seed_count(st):
+    """Seeds that count against n_seed: h0 and the generated seeds (synthesis ideas have their own cap)."""
+    return len([i for i, x in live_ideas(st).items() if x["source"] in ("initial", "seed")])
 
 
 def unevaluated_seeds(st):
@@ -760,7 +796,9 @@ def step_of(st, cfg):
     if s == "limitations":
         return limitations_status(st, cfg)
     if s == "seeds":
-        return f"{len(seeds_ranked(st))}/{cfg['n_seed']} seeds"
+        return f"{seed_count(st)}/{cfg['n_seed']} seeds"
+    if s == "debate":
+        return D.status(st, cfg)
     if s == "evaluate":
         p = pending(st)
         return f"{p[0][0]} {p[0][1]}" if p and len(successes(st)) < cfg["target_successes"] else "round complete"
@@ -799,7 +837,7 @@ def problems_for(d, st, cfg):
     for i, x in live.items():
         if not os.path.exists(resolve(cfg, x["card"])):
             P.append(item(f"idea.{i}.card", f"{i}: card not found: {x['card']}", c(f'idea drop {i} --reason "card lost"')))
-    nseeds = len(seeds_ranked(st))
+    nseeds = seed_count(st)
     if nseeds > cfg["n_seed"]:
         P.append(item("seeds.cap", f"{nseeds} seeds, more than n_seed {cfg['n_seed']}: drop the least novel",
                       c('idea drop <id> --reason "ranked out"')))
@@ -821,8 +859,8 @@ def problems_for(d, st, cfg):
         if not init:
             G.append(item("seeds.initial", "the initial idea h0 is not registered",
                           c("idea add h0 --card <path> --source initial --novelty <novelty.json>")))
-        elif len(ranked) < cfg["n_seed"]:
-            G.append(item("seeds.count", f"{len(ranked)} of {cfg['n_seed']} seed ideas registered (n_seed)",
+        elif seed_count(st) < cfg["n_seed"]:
+            G.append(item("seeds.count", f"{seed_count(st)} of {cfg['n_seed']} seed ideas registered (n_seed)",
                           c("idea add <id> --card <path> --source seed --novelty <novelty.json>")))
         if init:
             s0 = st["ideas"][init[0]]["novelty_score"]
@@ -830,6 +868,22 @@ def problems_for(d, st, cfg):
             if low:
                 W.append(item("seeds.lower", f"seeds {', '.join(low)} score below h0 ({s0}); Sec. 3.1 expands the pool "
                               "with higher-novelty ideas"))
+    if stage == "debate":
+        ds = D.status(st, cfg)
+        if ds == "skip":
+            W.append(item("debate.skip", "fewer than two ideas in the pool: no debate"))
+        elif ds == "pair":
+            n = len(D.tour(st)["rounds"]) + 1
+            G.append(item(f"debate.pair{n}", f"debate round {n} of {cfg.get('debate_rounds', 3)} is not paired",
+                          c("tourney pair")))
+        elif ds == "debate":
+            for did, rnd, x, y in D.open_debates(st):
+                G.append(item(f"debate.{did}", f"debate {did} ({x} vs {y}): no referee verdict recorded",
+                              c(f"debate record --file {D.folder(cfg, did)}/verdict.json")))
+        for rec in D.tour(st)["debates"]:
+            if rec.get("proposed_synthesis") and not rec.get("synthesis"):
+                W.append(item(f"debate.synthesis.{rec['id']}", f"the referee of {rec['id']} proposed a synthesis "
+                              f"({rec['proposed_synthesis'].get('title')}); a proposer may write and register it"))
     if stage == "baseline":
         bl = st["baseline"]
         if not bl["experiments"]:
@@ -941,7 +995,8 @@ def next_data(d, st, cfg):
     pack = cfg.get("pack") or {}
     extra = [h for h in cfg.get("task_card", {}).get("required_sections", []) if h not in GENERIC_SECTIONS]
     personas = pack.get("reviewer_personas") or []
-    fmt = dict({k: cfg[k] for k in DEFAULT_KEYS}, ideas=cfg["paths"]["ideas"])
+    fmt = dict({k: cfg[k] for k in DEFAULT_KEYS}, ideas=cfg["paths"]["ideas"],
+               **{k: cfg.get(k, v) for k, v, _ in TEAM_DEFAULTS})
     do = spec["do"].format(pack=(", plus the pack's sections (" + ", ".join(extra) + ")") if extra else "",
                            personas=(f" with the personas {', '.join(personas)}") if personas else "", **fmt)
     pend = []
@@ -950,7 +1005,21 @@ def next_data(d, st, cfg):
             x = st["ideas"][i]
             pend.append({"id": i, "phase": phase, "source": x["source"], "novelty_score": x.get("novelty_score"),
                          "question": S.QUESTIONS[phase], "engineer_attempts": x["engineer_attempts"][phase],
-                         "engineer_budget": cfg["engineer_budget"], "card": x["card"]})
+                         "engineer_budget": cfg["engineer_budget"], "card": x["card"],
+                         "elo": ((st.get("tournament") or {}).get("ratings") or {}).get(i),
+                         "hypotheses": [{"id": h["id"], "status": h["status"]} for h in x.get("hypotheses") or []]})
+    agents = list(spec["agents"])
+    commands = list(spec["commands"])
+    extra = S.TEAM.get(stage) if team(cfg) else None
+    if extra:
+        agents += [x for x in extra["agents"] if x not in agents]
+        do = do + " " + extra["do"].format(notebook=cfg["paths"].get("notebook") or "research/notebook.md", **fmt)
+        commands += [x for x in extra["commands"] if x not in commands]
+    debates = []
+    if stage == "debate":
+        for did, rnd, x, y in D.open_debates(st):
+            debates.append({"id": did, "round": rnd, "a": x, "b": y, "folder": D.folder(cfg, did),
+                            "cards": {x: st["ideas"][x]["card"], y: st["ideas"][y]["card"]}})
     return {
         "schema": SCHEMA,
         "session": d,
@@ -960,12 +1029,14 @@ def next_data(d, st, cfg):
         "round": st["round"],
         "max_rounds": cfg["max_rounds"],
         "successes": {"count": len(successes(st)), "target": cfg["target_successes"]},
+        "mode": mode(cfg),
         "orchestrator": S.qualified(S.ORCHESTRATOR),
-        "allowed_agents": [S.qualified(a) for a in spec["agents"]],
+        "allowed_agents": [S.qualified(a) for a in agents],
         "reviewer_personas": personas,
         "instructions": do,
-        "commands": [gs(d, cfg, x[3:].format(**fmt)) if x.startswith("gs ") else x for x in spec["commands"]],
+        "commands": [gs(d, cfg, x[3:].format(**fmt)) if x.startswith("gs ") else x for x in commands],
         "pending": pend,
+        "debates": debates,
         "must_produce": [m.format(**fmt) for m in spec["must_produce"]],
         "gate_open": G,
         "problems": P,
@@ -988,7 +1059,8 @@ def next_json(root=None):
 
 def render_next(n):
     s = n["successes"]
-    L = [f"stage: {n['stage']} ({n['step']}; round {n['round']}/{n['max_rounds']}, successes {s['count']}/{s['target']})",
+    L = [f"stage: {n['stage']} ({n['step']}; round {n['round']}/{n['max_rounds']}, successes {s['count']}/{s['target']}; "
+         f"mode {n.get('mode', 'scientisttwo')})",
          f"agents: {', '.join(n['allowed_agents']) or 'none (the scientist works alone)'}",
          f"critic: {n['question']}",
          f"do:     {n['instructions']}"]
@@ -999,9 +1071,13 @@ def render_next(n):
         L.append("must produce:")
         L += [f"  {x}" for x in n["must_produce"]]
     for p in n["pending"]:
+        hy = ", ".join(f"{h['id']} {h['status']}" for h in p.get("hypotheses") or [])
         L.append(f"  pending: {p['id']} ({p['phase']}; {p['source']}; novelty score "
                  f"{p['novelty_score'] if p['novelty_score'] is not None else '-'}; engineer attempts "
-                 f"{p['engineer_attempts']}/{p['engineer_budget']}; card {p['card']})")
+                 f"{p['engineer_attempts']}/{p['engineer_budget']}; card {p['card']}"
+                 + (f"; hypotheses {hy}" if hy else "") + ")")
+    for x in n.get("debates") or []:
+        L.append(f"  debate: {x['id']} ({x['a']} vs {x['b']}) in {x['folder']}/")
     L += [f"warning: {w['text']}" for w in n["warnings"]]
     for title, items in (("problems to fix first:", n["problems"]), ("gate:", n["gate_open"])):
         if items:
@@ -1035,8 +1111,18 @@ def cmd_init(a):
     for key, default, _ in PAPER_DEFAULTS:
         v = getattr(a, key)
         loop[key] = default if v is None else v
+    for key, default, _ in TEAM_DEFAULTS:
+        v = getattr(a, key, None)
+        loop[key] = default if v is None else v
+    if loop["mode"] not in MODES:
+        die(f"--mode must be one of {', '.join(MODES)}")
+    if loop["seed_order"] not in ("elo", "novelty"):
+        die("--seed-order must be elo or novelty")
+    if loop["debate_rounds"] < 1 or loop["elo_k"] <= 0 or loop["max_synthesis"] < 0:
+        die("--debate-rounds and --elo-k must be positive, --max-synthesis at least 0")
     if loop["n_seed"] is None:
-        loop["n_seed"] = loop["n0"] + loop["max_rounds"] * loop["n_explore"]
+        # scientist mode adds one seed beyond what the rounds can run, so the debate ranks at least one idea out
+        loop["n_seed"] = loop["n0"] + loop["max_rounds"] * loop["n_explore"] + (1 if loop["mode"] == "scientist" else 0)
     may_be_zero = ("max_ablation_refines", "max_meta_refines", "novelty_refs", "max_rounds", "n_evolved", "n_explore",
                    "n_ablation_plans")
     for key in DEFAULT_KEYS:
@@ -1044,9 +1130,9 @@ def cmd_init(a):
             die(f"--{key.replace('_', '-')} {loop[key]} is out of range")
     os.makedirs(d, exist_ok=True)
     cfg = {"schema": SCHEMA, "root": root, **loop,
-           "sources": {k: s for k, _, s in PAPER_DEFAULTS},
+           "sources": dict({k: s for k, _, s in PAPER_DEFAULTS}, **{k: s for k, _, s in TEAM_DEFAULTS}),
            "paths": {"ideas": a.ideas or f"research/ideas/{slug}", "experiments_root": a.experiments_root,
-                     "paper_root": a.paper_root, "code": a.code or ""},
+                     "paper_root": a.paper_root, "code": a.code or "", "notebook": "research/notebook.md"},
            "pack": ({"name": pack["name"], "dir": pack["dir"], "reviewer_personas": pack.get("reviewer_personas", [])}
                     if pack else None),
            "task_card": {"file": CARD, "required_sections": sections}}
@@ -1056,6 +1142,7 @@ def cmd_init(a):
           "limitations": {"rounds": []},
           "baseline": {"experiments": None, "sota": None, "reproduced": False, "gates": []},
           "ideas": {}, "seed_order": [], "validations": {},
+          "tournament": {"ratings": {}, "rounds": [], "debates": []},
           "best": None, "best_history": [], "refines": [],
           "ablation": {"pass_seq": 0, "passes": 0, "plans": [], "labels": []},
           "draft_seq": 0,
@@ -1072,14 +1159,14 @@ def cmd_init(a):
             card = card.rstrip("\n") + "\n\n" + read(extra).strip() + "\n"
     write(os.path.join(d, CARD), card)
     write(os.path.join(d, "log.md"), f"# Log: {slug}\n\n")
-    log(d, st, "initialized" + (f" with pack {pack['name']}" if pack else ""))
+    log(d, st, "initialized" + (f" with pack {pack['name']}" if pack else "") + f" (mode {loop['mode']})")
     save(d, st)
     print(f"initialized {d} (project root {root})\n  fill {CARD}, then `gs check` and `gs advance`")
 
 
 def cmd_status(a):
     d, st, cfg = load(a.session)
-    print(f"{st['slug']}: stage {st['stage']} ({step_of(st, cfg)}), round {st['round']}/{cfg['max_rounds']}, "
+    print(f"{st['slug']}: stage {st['stage']} ({step_of(st, cfg)}), mode {mode(cfg)}, round {st['round']}/{cfg['max_rounds']}, "
           f"compute h {st['budget']['used_h']:.1f}/{cfg['budget_h']}")
     R = st["limitations"]["rounds"]
     if R:
@@ -1089,6 +1176,7 @@ def cmd_status(a):
     b = st["baseline"]
     print(f"baseline: {b['experiments'] or '-'} {'reproduced' if b['reproduced'] else 'not reproduced'}; "
           f"SOTA {b.get('sota') or '-'}")
+    rating = ((st.get("tournament") or {}).get("ratings")) or {}
     if st["ideas"]:
         print("ideas:")
         rank = {i: k for k, i in enumerate(st["seed_order"] or seeds_ranked(st))}
@@ -1098,8 +1186,20 @@ def cmd_status(a):
             rnd = "-" if x["round"] is None else x["round"]
             nov = "-" if x.get("novelty_score") is None else f"{x['novelty_score']:g}"
             eng = x["engineer_attempts"]
-            print(f"  {i:<6} {x['source']:<8} round {rnd}  nov {nov}  subset {x.get('label_subset') or '-':<9} "
+            elo = f"  elo {rating[i]:.0f}" if i in rating else ""
+            print(f"  {i:<6} {x['source']:<9} round {rnd}  nov {nov}{elo}  subset {x.get('label_subset') or '-':<9} "
                   f"full {x.get('label_full') or '-':<9} eng {eng['subset']}/{eng['full']}  {tag}{x.get('reason', '')[:60]}")
+            if x.get("hypotheses"):
+                from . import hyp as H
+                print(f"         hypotheses: {H.summary(x)}")
+    t = st.get("tournament") or {}
+    if t.get("debates"):
+        print(f"tournament: {len(t.get('rounds') or [])} round(s), {len(t['debates'])} debate(s); "
+              f"seed order {'Elo' if st.get('seed_rank') == 'elo' else 'novelty'}")
+    from . import notebook as NB
+    notes = NB.read_notes(d)
+    if notes:
+        print(f"notebook: {len(notes)} note(s) in {cfg['paths'].get('notebook') or NB.DEFAULT_MD}")
     print(f"successes: {len(successes(st))}/{cfg['target_successes']}")
     if st["best"]:
         bb = st["best"]
@@ -1180,6 +1280,20 @@ def cmd_advance(a):
         st["seed_order"] = seeds_ranked(st)
         log(d, st, "seeds sorted by novelty: " + ", ".join(
             f"{i} ({st['ideas'][i]['novelty_score']:g})" for i in st["seed_order"]))
+        if team(cfg):
+            D.ensure_ratings(st, cfg)
+            nxt = "debate"
+        else:
+            nxt = "baseline"
+    elif s == "debate":
+        why = D.status(st, cfg)
+        if cfg.get("seed_order", "elo") == "elo":
+            st["seed_rank"] = "elo"
+        st["seed_order"] = seeds_ranked(st)
+        r = D.tour(st)["ratings"]
+        log(d, st, ("debate skipped (fewer than two ideas); " if why == "skip" else "")
+            + f"seed pool ranked by {'Elo' if st.get('seed_rank') == 'elo' else 'novelty'}: "
+            + ", ".join(f"{i} ({r.get(i, 0):.0f})" for i in st["seed_order"]))
         nxt = "baseline"
     elif s == "baseline":
         st["round"] = 0
@@ -1401,7 +1515,25 @@ def idea_add(a, d, st, cfg):
     if not os.path.exists(resolve(cfg, a.card)):
         die(f"card not found: {a.card}")
     nov = None
-    if a.source == "evolved":
+    syn = None
+    hyps = None
+    if team(cfg):
+        from . import hyp as H
+        hyps, bad = H.from_card(resolve(cfg, a.card))
+        if bad:
+            die(f"{a.card}: " + "; ".join(bad) + " (scientist mode: every card states its hypotheses before any code "
+                "runs; `gs ideas card-template` shows the section)")
+    elif a.source == "synthesis":
+        die("synthesis ideas come from the debate, which runs in scientist mode only")
+    if a.source == "synthesis":
+        need_stage(st, "debate")
+        syn = D.synthesis_parent(st, cfg, a.debate, a.id)
+        traces = None
+        nov = read_novelty(cfg, a.novelty, a.id) if a.novelty else card_novelty(cfg, a.card, a.id)
+        if not nov:
+            die(f"{a.id} has no novelty score: run the novelty check first (--novelty <novelty.json>)")
+        rnd = None
+    elif a.source == "evolved":
         need_stage(st, "refine")
         rnd = st["round"] + 1
         n = [i for i, x in live_ideas(st).items() if x["source"] == "evolved" and x["round"] == rnd]
@@ -1421,17 +1553,27 @@ def idea_add(a, d, st, cfg):
             die("the initial idea h0 is already registered")
         if a.source == "seed" and not has_initial:
             die("register the initial idea h0 first (--source initial; Sec. 3.1)")
-        if len(seeds_ranked(st)) >= cfg["n_seed"]:
+        if seed_count(st) >= cfg["n_seed"]:
             die(f"the seed pool already has n_seed = {cfg['n_seed']} ideas")
         rnd = None
     st["ideas"][a.id] = {"card": a.card, "source": a.source, "round": rnd,
                          "novelty_score": nov["score"] if nov else None, "novelty": nov, "evolved_from": traces,
                          "labels": {"subset": [], "full": []}, "label_subset": None, "label_full": None,
                          "engineer_attempts": {"subset": 0, "full": 0}, "reason": "", "added": now(), "seq": tick(st)}
+    if hyps is not None:
+        from . import hyp as H
+        st["ideas"][a.id]["hypotheses"] = H.ledger(hyps)
+    if syn is not None:
+        st["ideas"][a.id]["synthesized_from"] = {"debate": syn["id"], "ideas": [syn["a"], syn["b"]]}
+        D.admit_synthesis(st, syn, a.id)
+    elif st["stage"] == "debate" and a.source in POOL_SOURCES:
+        D.ensure_ratings(st, cfg)
     if rnd is not None:
         st["ideas"][a.id]["scheduled_seq"] = st["ideas"][a.id]["seq"]
     log(d, st, f"idea {a.id} added ({a.source}" + (f", round {rnd}" if rnd is not None else "")
-        + (f", novelty {nov['score']:g} from {nov['file']}" if nov else "") + ")")
+        + (f", novelty {nov['score']:g} from {nov['file']}" if nov else "")
+        + (f", {len(hyps)} hypotheses" if hyps else "")
+        + (f", from debate {syn['id']}" if syn else "") + ")")
     save(d, st)
     print(f"{a.id} registered" + (f" for round {rnd}" if rnd is not None else " in the seed pool")
           + (f" (novelty score {nov['score']:g})" if nov else ""))
@@ -1465,6 +1607,13 @@ def idea_label(a, d, st, cfg, x):
         die(f"{a.experiments} was already labelled for {a.id}: "
             + ("the engineer's refined run goes to a new folder" if hist else "the full-set run goes to its own folder"))
     label, reason, comp = a.label, a.reason, None
+    if team(cfg) and val["status"] != "fail":
+        from . import hyp as H
+        left = H.stale(x)
+        if left:
+            die(f"{a.id}: hypotheses {', '.join(left)} have no status recorded since the previous label: the analyst "
+                "marks each supported, refuted or open with its evidence first ("
+                + gs(d, cfg, f"hyp set {a.id} --file {a.experiments}/analysis/hypotheses.json") + ")")
     if val["status"] == "fail" and label != "Bad":
         die(f"the validation filter found a rule violation in {a.experiments} ({val['evidence']}): the solution is "
             "discarded, label Bad")
@@ -1824,6 +1973,14 @@ def add_parsers(sub):
         typ = str if isinstance(default, str) else (float if isinstance(default, float) else int)
         p.add_argument("--" + key.replace("_", "-"), dest=key, type=typ, default=None,
                        help=f"default {default if default is not None else 'N0 + K * N_e'}: {source}".replace("%", "%%"))
+    p.add_argument("--mode", choices=MODES, default=None, help="scientist (default): the research team with the idea "
+                   "debate, hypotheses and the lab notebook; scientisttwo: the faithful ScientistTwo loop")
+    p.add_argument("--debate-rounds", dest="debate_rounds", type=int, default=None, help="default 3: Swiss rounds")
+    p.add_argument("--seed-order", dest="seed_order", choices=("elo", "novelty"), default=None,
+                   help="default elo: run the seed pool in tournament order (scientist mode)")
+    p.add_argument("--elo-k", dest="elo_k", type=float, default=None, help="default 32")
+    p.add_argument("--elo-start", dest="elo_start", type=float, default=None, help="default 1200")
+    p.add_argument("--max-synthesis", dest="max_synthesis", type=int, default=None, help="default 2")
     p.add_argument("--ideas")
     p.add_argument("--experiments-root", default="research/experiments")
     p.add_argument("--paper-root", default="paper")
@@ -1851,6 +2008,7 @@ def add_parsers(sub):
     p.add_argument("--card")
     p.add_argument("--source", choices=IDEA_SOURCES, default="seed")
     p.add_argument("--novelty", help="novelty.json from the novelty-checker")
+    p.add_argument("--debate", help="synthesis ideas: the debate whose referee proposed it")
     p.add_argument("--novelty-score", help=argparse.SUPPRESS)
     p.add_argument("--phase", choices=PHASES, default="subset")
     p.add_argument("--label")

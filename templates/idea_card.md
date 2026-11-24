@@ -18,6 +18,14 @@ fit: 4
 ## Hypothesis
 <one sentence: what changes, and what improves on which metric>
 
+## Hypotheses
+- H1: <a falsifiable statement about the mechanism or the effect>
+  - prediction: <metric, direction, magnitude, and where (subset, full set, which seeds or slices)>
+  - falsifier: <the result that would refute H1>
+- H2: <a second, independent statement; at least one hypothesis should test the mechanism, not only the gain>
+  - prediction: <metric, direction, magnitude, where>
+  - falsifier: <the result that would refute H2>
+
 ## Motivation
 <the limitation of G this addresses, citing the limitation ids>
 

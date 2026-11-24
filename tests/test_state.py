@@ -250,6 +250,7 @@ class Flow:
 
     def init(self, *extra):
         extra = extra if "--max-rounds" in extra else ("--max-rounds", "4", *extra)
+        extra = extra if "--mode" in extra else ("--mode", "scientisttwo", *extra)
         r = self.p.gs("init", "--problem", "Segment toy tumors with few labels", *extra)
         self.assertEqual(r.returncode, 0, r.out)
 
@@ -404,12 +405,12 @@ class DryRun(Base):
 
     def test_full_loop(self):
         p, ok, gs, S = self.p, self.ok, self.p.gs, self.p.state
-        r = gs("init", "--problem", "Segment toy tumors with few labels", "--max-rounds", "4")
+        r = gs("init", "--problem", "Segment toy tumors with few labels", "--max-rounds", "4", "--mode", "scientisttwo")
         ok(r.returncode == 0, "init", r.out)
         cfg = p.config()
         want = {**A2, "max_rounds": 4, "n_seed": 6}             # the dry run pins K = 4 to walk five rounds
         ok({k: cfg[k] for k in A2} == want, "config.json holds the A.2 defaults (K pinned)", {k: cfg[k] for k in A2})
-        ok(set(cfg["sources"]) == set(state.DEFAULT_KEYS) and all(cfg["sources"].values()),
+        ok(set(cfg["sources"]) == set(state.DEFAULT_KEYS) | set(state.TEAM_KEYS) and all(cfg["sources"].values()),
            "every default names its source", cfg["sources"])
 
         # framing
@@ -1137,7 +1138,8 @@ class NextJson(Base):
             for a in stages.SPEC[stage]["agents"]:
                 self.assertIn(a, stages.AGENTS, stage)
         self.assertEqual(set(stages.SPEC), set(stages.STAGES))
-        used = {a for sp in stages.SPEC.values() for a in sp["agents"]} | {stages.ORCHESTRATOR}
+        used = ({a for sp in stages.SPEC.values() for a in sp["agents"]} | {stages.ORCHESTRATOR}
+                | {a for sp in stages.TEAM.values() for a in sp["agents"]})
         self.assertEqual(used, set(stages.AGENTS), "every agent works in some stage")
         for stage in ("framing", "limitations", "seeds", "baseline", "refine", "draft", "done", "stopped"):
             s = self.p.state()
@@ -1327,7 +1329,7 @@ if __name__ == "__main__":
 
 class DefaultsMatchA2(Base):
     def test_plain_init_writes_the_a2_defaults(self):
-        r = self.p.gs("init", "--problem", "x")
+        r = self.p.gs("init", "--problem", "x", "--mode", "scientisttwo")
         self.assertEqual(r.returncode, 0, r.out)
         cfg = json.loads(read(os.path.join(self.p.d, "config.json")))
         self.assertEqual({k: cfg[k] for k in A2}, A2)

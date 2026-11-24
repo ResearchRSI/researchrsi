@@ -6,7 +6,7 @@ PLUGIN = "gated-scientist"
 
 # Paper order: 3.1 (limitations, seeds), 3.2 (baseline, evaluate), 3.3 (refine, select), 3.4 (ablate),
 # 3.5 (draft, review with rebuttal), 3.6 (meta), then the CoE integrity audit of Sec. 4.2.
-STAGES = ("framing", "limitations", "seeds", "baseline", "evaluate", "refine", "select", "ablate", "draft", "review",
+STAGES = ("framing", "limitations", "seeds", "debate", "baseline", "evaluate", "refine", "select", "ablate", "draft", "review",
           "meta", "audit", "done", "stopped")
 TERMINAL = ("done", "stopped")
 RUN_STAGES = ("baseline", "evaluate", "ablate", "review", "meta")   # stages that launch experiment runs
@@ -16,11 +16,13 @@ AGENTS = ("scientist", "limitation-extractor", "limitation-verifier", "idea-gene
           "baseline-coder", "subset-coder", "subset-critic", "subset-engineer", "fullset-coder", "fullset-critic",
           "fullset-engineer", "idea-evolver", "selector", "ablation-planner", "ablation-coder", "ablation-critic",
           "result-comparison", "drafter", "peer-reviewer", "rebuttal-planner", "rebuttal-coder", "paper-enhancer",
-          "meta-reviewer", "auditor")
+          "meta-reviewer", "auditor",
+          # the research team of scientist mode (plan v5)
+          "proposer", "advocate", "skeptic", "referee", "experiment-designer", "analyst", "diagnostician")
 # A.2: "the Idea Experiment Coding Agent, the Ablation Study Agent, the Rebuttal Agent, and the Draft Enhancer ...
 # use Claude Code with Opus 4.8". Every other agent used Gemini 3.6 Flash; here they run on Sonnet.
 OPUS_AGENTS = ("baseline-coder", "subset-coder", "subset-engineer", "fullset-coder", "fullset-engineer",
-               "ablation-coder", "rebuttal-coder", "paper-enhancer")
+               "ablation-coder", "rebuttal-coder", "paper-enhancer", "diagnostician")
 
 # Table 1, verbatim: the critic's question at each stage ("-" where the paper has no critic).
 QUESTIONS = {
@@ -35,6 +37,48 @@ QUESTIONS = {
     "draft": "-",
     "review": "Is review score good enough?",
     "meta": "Does it meet the venue bar?",
+    # scientist mode (plan v5), not in the paper's Table 1
+    "debate": "Which idea deserves the next run?",
+}
+
+
+# Scientist mode adds agents, instructions and commands to the faithful stages. `gs next` appends them when the
+# session's mode is scientist; scientisttwo sessions never see them.
+TEAM = {
+    "seeds": {
+        "agents": ("proposer",),
+        "do": "Scientist mode: after h0, spawn proposers in parallel, each with a different stance (theorist, "
+              "empiricist, domain-expert, contrarian, cross-field transfer), each writing one card; every card has "
+              "a `## Hypotheses` section (H1, H2 ... with statement, prediction and falsifier), or `gs idea add` "
+              "refuses it. Proposers read the lab notebook ({notebook}) first.",
+        "commands": ("gs ideas card-template", "gs note list"),
+    },
+    "evaluate": {
+        "agents": ("experiment-designer", "analyst", "diagnostician"),
+        "do": "Scientist mode, around each run: before the coder, the experiment-designer turns the card's "
+              "hypotheses into a frozen plan in <folder>/plan (`gs design`) with one claim per hypothesis. After "
+              "the run and its validation, the analyst writes <folder>/analysis/hypotheses.json and records it "
+              "(`gs hyp set <id> --file ...`), and adds what was learned to the notebook (`gs note add`); a label "
+              "is refused while a hypothesis has no status since the previous label. After a Bad or Engineer "
+              "label, the diagnostician finds the mechanism on development data in <folder>/diagnostics and writes "
+              "it to the notebook.",
+        "commands": ("gs design init <folder>/plan --card <card>", "gs hyp list --idea <id>",
+                     "gs hyp set <id> --file <folder>/analysis/hypotheses.json",
+                     "gs note add --kind finding|failure|mechanism|question --text \"...\" --idea <id> "
+                     "--evidence <file>"),
+    },
+    "refine": {
+        "agents": ("diagnostician",),
+        "do": "Scientist mode: the idea-evolver reads the lab notebook ({notebook}) and the hypothesis ledger "
+              "(`gs hyp list`) as well as the traces, and its card states hypotheses too. A refuted hypothesis is "
+              "not proposed again unless the card says what changed.",
+        "commands": ("gs note list", "gs hyp list"),
+    },
+    "ablate": {
+        "agents": ("analyst",),
+        "do": "Scientist mode: the analyst adds the ablation's findings to the lab notebook.",
+        "commands": ("gs note add --kind finding --text \"...\" --evidence <file>",),
+    },
 }
 
 
@@ -85,6 +129,24 @@ SPEC = {
                      "gs idea drop <id> --reason \"...\"", "gs advance"),
         "must_produce": ("one card per seed in {ideas}/cards/", "one novelty.json per seed with its score and "
                          "{novelty_refs} reference papers"),
+    },
+    "debate": {
+        "agents": ("advocate", "skeptic", "referee", "proposer", "novelty-checker"),
+        "question": QUESTIONS["debate"],
+        "do": "Scientist mode. Rank the seed pool by argument: {debate_rounds} Swiss rounds by Elo rating. "
+              "`gs tourney pair` pairs the next round and writes {ideas}/debates/round-N.json. For each debate, in "
+              "parallel: one advocate per idea (each writes advocate-<id>.md in the debate folder, arguing for its "
+              "idea and rebutting the other), one skeptic (skeptic.md, attacking both), then the referee, who reads "
+              "the cards, the transcript and the lab notebook and writes verdict.json; record it with "
+              "`gs debate record --file`. A referee may propose a synthesis of the two ideas: a proposer writes its "
+              "card with hypotheses, the novelty-checker scores it, and `gs idea add <id> --source synthesis "
+              "--debate <debate id>` adds it to the pool (at most {max_synthesis}). When every round is recorded, "
+              "`gs advance` ranks the pool by rating (seed_order {seed_order}).",
+        "commands": ("gs tourney pair", "gs tourney status", "gs debate record --file <debate folder>/verdict.json",
+                     "gs idea add <id> --card <path> --source synthesis --debate <debate id> --novelty <novelty.json>",
+                     "gs advance"),
+        "must_produce": ("{ideas}/debates/<debate id>/advocate-<a>.md, advocate-<b>.md, skeptic.md and verdict.json "
+                         "for every pairing",),
     },
     "baseline": {
         "agents": ("baseline-coder",),

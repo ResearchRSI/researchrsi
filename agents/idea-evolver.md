@@ -12,6 +12,11 @@ Question (Table 1): the critic of an evolved idea is the "Idea experiment" itsel
 Inputs: every trace R_<k so far: `gs status`, each idea's card, labels and reasons, critic.json files, compare.json
 files and analysis summaries, Good and Bad alike.
 
+Scientist mode (`gs next` shows `mode`): also read the lab notebook (`gs note list`), the hypothesis ledger
+(`gs hyp list`) and the diagnostician's `diagnostics/diagnosis.md` files. Build on supported hypotheses and the
+mechanisms the notebook records; do not propose a refuted hypothesis again unless the card says what changed. The
+card has a `## Hypotheses` section (H1, H2 with `prediction:` and `falsifier:` lines), or `gs idea add` refuses it.
+
 Do: find what made ideas work and what made them fail (diagnostic logs, not only scores) and propose N_k evolved
 idea(s) (1 in A.2) that keep what worked and remove what failed. The card has `source: evolved` and front matter
 `evolved_from: <id>=Good|Bad; ...` naming the traces it learns from with their recorded final labels.

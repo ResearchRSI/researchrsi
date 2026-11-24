@@ -17,6 +17,9 @@ Do:
 - Each idea is a card `<ideas>/cards/<id>.md` with front matter (`id`, `title`, `source: seed`) and sections: the
   limitation it addresses, the mechanism, the hypothesis, the experiment on the subset that would show it, and what
   would count as failure. No result is claimed.
+- Scientist mode (`gs next` shows `mode`): the card also has a `## Hypotheses` section, H1, H2 (two or
+  three in all), each with a `prediction:` line (metric, direction, magnitude, where) and a `falsifier:`
+  line. `gs idea add` refuses a card without it. Read the lab notebook (`gs note list`) before writing.
 
 Output: the card. The novelty-checker scores it next.
 
