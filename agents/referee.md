@@ -37,5 +37,7 @@ Output: `<debate folder>/verdict.json`:
 
 Write a lesson to the notebook when the debate exposed one that holds beyond these two ideas:
 `labcrew note add --kind question|finding --text "..." --evidence <folder>/verdict.json --author referee`
+A debate that shows the baseline or the protocol breaking a rule of the task card goes in as `--kind protocol`: a
+person decides it before any experiment.
 
 Record (the scientist runs it): `labcrew debate record --file <debate folder>/verdict.json`

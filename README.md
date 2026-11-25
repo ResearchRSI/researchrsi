@@ -100,6 +100,9 @@ sessions made under the old name (in `.gs/`) keep working.
 - **Numbers come from files.** A gain is read from the comparison file a script wrote, never typed by an agent.
   Every label, verdict, hypothesis status and notebook finding names its evidence file.
 - **The protocol does not move.** The metric and the evaluation script are hashed when the task card is locked.
+- **Protocol questions go to you.** When an agent finds that the baseline or the protocol breaks a rule of the task
+  card, it files a protocol question. The loop holds, and `labcrew run` exits, until you answer it with
+  `labcrew note answer`. Agents cannot answer it, and cannot reopen a stopped run (`labcrew resume` is yours too).
 - **Nothing is lost.** Every decision is in `.labcrew/log.md`, and every agent run in `.labcrew/activity.jsonl`.
 
 The hooks deter and record a shortcut-taking agent; they are not a security boundary against a process running as

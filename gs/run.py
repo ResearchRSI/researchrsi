@@ -12,6 +12,8 @@ next session resumes from `labcrew next`. The runner stops when:
   the usage limit was hit, without --wait-on-limit      exit 3 (with it: sleep until the reset time, then resume)
   two sessions in a row made no progress (state seq)    exit 4
   --max-sessions sessions ran                           exit 5
+  a protocol question waits for a person                exit 6 (`labcrew note list --kind protocol`; answer it
+                                                        with `labcrew note answer`, then rerun)
 
 Per session it keeps .labcrew/runs/<n>/session.jsonl (.gs/ in a pre-rename project), stderr.txt and prompt.txt, and adds the session's token usage per
 model (input, cache read, cache write, output) to runs/summary.json there. ANTHROPIC_API_KEY is removed from the
@@ -37,7 +39,7 @@ LIMIT_RE = re.compile(r"(hit your (?:\w+[ -])*limit|usage limit reached|rate lim
 RESET_RE = re.compile(r"resets?\s+(?:at\s+|on\s+)?([^·\n(|]+)", re.I)
 MONTHS = {m: i + 1 for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov",
                                           "dec"))}
-EXIT_DONE, EXIT_LIMIT, EXIT_STALLED, EXIT_MAX = 0, 3, 4, 5
+EXIT_DONE, EXIT_LIMIT, EXIT_STALLED, EXIT_MAX, EXIT_PERSON = 0, 3, 4, 5, 6
 RETRY_PAST_RESET_S = 1800
 
 START_PROMPT = ("Run the research loop in this repository with labcrew. If there is no session yet, start with `labcrew init` "
@@ -54,6 +56,15 @@ NOW = time.time
 
 
 # ---------------------------------------------------------------- state on disk
+
+def open_protocol(root):
+    """Seqs of the protocol questions no person has answered yet."""
+    try:
+        from . import notebook as NB
+        return [q.get("seq") for q in NB.open_protocol(os.path.dirname(SD.path(root, "state.json")))]
+    except (SystemExit, Exception):  # noqa: BLE001
+        return []
+
 
 def read_state(root):
     try:
@@ -329,6 +340,12 @@ def run(a):
         if a.until and S.until_reached(st.get("stage"), a.until):
             say(f"the loop reached stage {st['stage']} (--until {a.until})")
             return EXIT_DONE
+        waiting = open_protocol(root) if st else []
+        if waiting:
+            say(f"protocol question(s) {', '.join(f'[{x}]' for x in waiting)} wait for a person: read them with "
+                "`labcrew note list --kind protocol`, answer with `labcrew note answer <seq> --text \"...\"`, then "
+                "rerun `labcrew run`")
+            return EXIT_PERSON
         if sessions >= a.max_sessions:
             say(f"stopping after {sessions} sessions (--max-sessions); the loop is at stage {st.get('stage')}")
             return EXIT_MAX

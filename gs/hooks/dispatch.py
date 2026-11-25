@@ -456,9 +456,25 @@ def start(ev, root, c, st):
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": rules_text(c)}}))
 
 
+PERSON_ONLY = re.compile(r"(^|[\s;&|(`/])(labcrew|gs)\s+(resume|note\s+answer)\b")
+
+
+def person_only_check(tool, inp):
+    """G8: reopening a stopped session and answering a protocol question are a person's decisions, never an agent's."""
+    if tool != "Bash":
+        return None
+    cmd = strip_heredocs(str(inp.get("command", "")))
+    m = PERSON_ONLY.search(cmd)
+    if not m:
+        return None
+    what = "reopen a stopped session" if m.group(3) == "resume" else "answer a protocol question"
+    return ("G8", f"only a person may {what} (`labcrew {' '.join(m.group(3).split())}`). Stop the session and leave it "
+                  "to them; record what you found with `labcrew log`.")
+
+
 def pre(ev, root, c, st):
     tool, inp, cwd = ev.get("tool_name", ""), ev.get("tool_input") or {}, ev.get("cwd") or str(root)
-    hit = (g0_check(root, st, tool, inp, cwd) or g2_check(root, c, tool, inp, cwd)
+    hit = (person_only_check(tool, inp) or g0_check(root, st, tool, inp, cwd) or g2_check(root, c, tool, inp, cwd)
            or g1_edit_check(root, c, tool, inp, cwd) or g5().pre_check(root, st, tool, inp, cwd))
     if not hit:
         return

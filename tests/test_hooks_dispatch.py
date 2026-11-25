@@ -56,6 +56,14 @@ class HookReplay(unittest.TestCase):
     def sh(self, cmd):
         return subprocess.run(cmd, shell=True, cwd=self.root, env=self.env, capture_output=True, text=True)
 
+    def test_person_only_commands_denied(self):
+        for cmd in ("labcrew resume --reason fixed", "cd x && labcrew note answer 3 --text 'use the private one'",
+                    "/opt/labcrew/bin/gs resume --reason x"):
+            self.assertTrue(self.denied(self.pre("Bash", {"command": cmd})), cmd)
+        for cmd in ("labcrew note add --kind protocol --text 'x' --evidence f", "labcrew note list --kind protocol",
+                    "cat <<EOF > notes.md\nrun labcrew resume when fixed\nEOF"):
+            self.assertFalse(self.denied(self.pre("Bash", {"command": cmd})), cmd)
+
     # sealed split
     def test_read_test_denied(self):
         self.assertTrue(self.denied(self.pre("Read", {"file_path": str(self.root / "data/test.csv")})))

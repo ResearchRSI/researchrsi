@@ -6,7 +6,8 @@ so a failed idea informs the next round. Notes are appended to <session>/noteboo
 {"seq", "when", "kind", "idea", "text", "evidence", "author"}, and rendered to research/notebook.md (the config's
 paths.notebook). Appends take a lock file, so agents working in parallel can write without losing a note.
 
-  labcrew note add --kind finding|failure|mechanism|question --text "..." [--idea <id>] [--evidence <file>] [--author <agent>]
+  labcrew note add --kind finding|failure|mechanism|question|protocol --text "..." [--idea <id>] [--evidence <file>] [--author <agent>]
+  labcrew note answer <seq> --text "..."      a person's answer to a protocol question (agents may not run it)
   labcrew note list [--kind ...] [--idea <id>] [--json]
 """
 import json
@@ -15,7 +16,11 @@ import time
 
 from . import state as ST
 
-KINDS = ("finding", "failure", "mechanism", "question")
+KINDS = ("finding", "failure", "mechanism", "question", "protocol")
+# A protocol question is one the team may not settle itself: the baseline or the protocol seems to break a rule of the
+# task card (a privacy or fairness requirement, a wrong split, a metric that rewards the wrong thing). It holds the
+# loop until a person answers it with `labcrew note answer`.
+TITLES = {"mechanism": "Mechanisms", "protocol": "Protocol questions (a person decides)"}
 FILE = "notebook.jsonl"
 LOCK = "notebook.lock"
 DEFAULT_MD = "research/notebook.md"
@@ -84,11 +89,12 @@ def render(d, cfg, notes=None):
     notes = read_notes(d) if notes is None else notes
     L = ["# Lab notebook", "",
          "What the team learned, newest last. Written by `labcrew note add`; do not edit by hand.", ""]
+    ans = answers(notes)
     for kind in KINDS:
         ks = [n for n in notes if n.get("kind") == kind]
         if not ks:
             continue
-        L.append(f"## {kind.capitalize()}s" if kind != "mechanism" else "## Mechanisms")
+        L.append(f"## {TITLES.get(kind, kind.capitalize() + 's')}")
         L.append("")
         for n in ks:
             tail = []
@@ -99,6 +105,11 @@ def render(d, cfg, notes=None):
             if n.get("author"):
                 tail.append(n["author"])
             L.append(f"- [{n['seq']}] {n['text']}" + (f" ({'; '.join(tail)})" if tail else ""))
+            if n["seq"] in ans:
+                L.append(f"  - Answer ({ans[n['seq']]['when']}): {ans[n['seq']]['text']}")
+            elif kind == "protocol":
+                L.append("  - Open: the loop waits for a person's answer (`labcrew note answer "
+                         f"{n['seq']} --text \"...\"`).")
         L.append("")
     ST.write(md_path(cfg), "\n".join(L).rstrip("\n") + "\n")
 
@@ -115,7 +126,7 @@ def add(d, cfg, st, kind, text, idea=None, evidence=None, author=None):
         ST.die(f"unknown idea {idea}")
     if evidence and not os.path.exists(ST.resolve(cfg, evidence)):
         ST.die(f"evidence not found: {evidence}")
-    if kind in ("finding", "mechanism") and not evidence:
+    if kind in ("finding", "mechanism", "protocol") and not evidence:
         ST.die(f"a {kind} names the file that shows it (--evidence)")
     with Lock(os.path.join(d, LOCK)):
         notes = read_notes(d)
@@ -126,6 +137,42 @@ def add(d, cfg, st, kind, text, idea=None, evidence=None, author=None):
         notes.append(rec)
         render(d, cfg, notes)
     return rec
+
+
+def answers(notes):
+    """{question seq: its answer record}."""
+    return {n.get("answers"): n for n in notes if n.get("kind") == "answer"}
+
+
+def open_protocol(d):
+    notes = read_notes(d)
+    ans = answers(notes)
+    return [n for n in notes if n.get("kind") == "protocol" and n.get("seq") not in ans]
+
+
+def cmd_answer(a):
+    d, st, cfg = ST.load(a.session)
+    text = " ".join((a.text or "").split())
+    if len(text) < 10:
+        ST.die("an answer says what to do in a full sentence (--text)")
+    with Lock(os.path.join(d, LOCK)):
+        notes = read_notes(d)
+        q = next((n for n in notes if n.get("seq") == a.seq), None)
+        if not q or q.get("kind") not in ("protocol", "question"):
+            ST.die(f"note {a.seq} is not a question or a protocol question")
+        if a.seq in answers(notes):
+            ST.die(f"note {a.seq} is already answered")
+        rec = {"seq": max(n.get("seq", 0) for n in notes) + 1, "when": ST.now(), "kind": "answer", "answers": a.seq,
+               "text": text, "author": "person"}
+        with open(path(d), "a", encoding="utf-8", newline="\n") as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        notes.append(rec)
+        render(d, cfg, notes)
+    ST.log(d, st, f"protocol question {a.seq} answered: {text}" if q["kind"] == "protocol"
+           else f"question {a.seq} answered: {text}")
+    ST.save(d, st)
+    print(f"note {a.seq} answered")
+    return 0
 
 
 def cmd_add(a):
@@ -154,7 +201,7 @@ def add_parsers(sub):
     import argparse
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--session", help="session folder (default: the nearest .labcrew/ (or pre-rename .gs/) above the working directory)")
-    top = sub.add_parser("note", help="the lab notebook: add, list", description=__doc__,
+    top = sub.add_parser("note", help="the lab notebook: add, list, answer", description=__doc__,
                          formatter_class=argparse.RawDescriptionHelpFormatter)
     ns = top.add_subparsers(dest="note_cmd", metavar="<subcommand>")
     ns.required = True
@@ -170,3 +217,7 @@ def add_parsers(sub):
     p.add_argument("--idea")
     p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_list)
+    p = ns.add_parser("answer", parents=[common], help="a person's answer to a protocol question (not for agents)")
+    p.add_argument("seq", type=int)
+    p.add_argument("--text", required=True)
+    p.set_defaults(fn=cmd_answer)

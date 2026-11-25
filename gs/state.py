@@ -1017,6 +1017,11 @@ def next_data(d, st, cfg):
         for did, rnd, x, y in D.open_debates(st):
             debates.append({"id": did, "round": rnd, "a": x, "b": y, "folder": D.folder(cfg, did),
                             "cards": {x: st["ideas"][x]["card"], y: st["ideas"][y]["card"]}})
+    from . import notebook as NB
+    protocol = [] if stage in S.TERMINAL else NB.open_protocol(d)
+    for q in protocol:
+        G.append(item("protocol", f"protocol question [{q['seq']}] waits for a person: {q['text']}",
+                      f"stop the session; a person answers with `labcrew note answer {q['seq']} --text \"...\"`"))
     return {
         "schema": SCHEMA,
         "session": d,
@@ -1042,8 +1047,9 @@ def next_data(d, st, cfg):
         "warnings": W,
         "budget": {"used_h": round(st["budget"]["used_h"], 4), "cap_h": cfg["budget_h"]},
         "can_advance": stage not in S.TERMINAL and not P and not G and not S.until_reached(stage),
-        "stop_allowed": stage in S.TERMINAL or S.until_reached(stage),
+        "stop_allowed": stage in S.TERMINAL or S.until_reached(stage) or bool(protocol),
         "until": S.until_stage(),
+        "protocol_questions": [q["seq"] for q in protocol],
     }
 
 
@@ -1088,6 +1094,8 @@ def render_next(n):
                     L.append(f"    fix: {x['fix']}")
     b = n["budget"]
     L.append(f"budget: {b['used_h']:.1f}/{b['cap_h']} h")
+    if n.get("protocol_questions"):
+        L.append("a protocol question waits for a person: stop the session now and do not work around it")
     if n.get("until") and n["stage"] not in S.TERMINAL and S.until_reached(n["stage"], n["until"]):
         L.append(f"this run ends at stage {n['until']}: it is reached, so stop here and do not start its work")
     L.append(f"can advance: {'yes' if n['can_advance'] else 'no'}; stop allowed: {'yes' if n['stop_allowed'] else 'no'}")
@@ -1264,6 +1272,11 @@ def cmd_advance(a):
         print(f"this run ends at stage {S.until_stage()} (labcrew run --until); not advancing from {st['stage']}. "
               "Stop here.")
         return 0
+    from . import notebook as NB
+    open_q = [] if st["stage"] in S.TERMINAL else NB.open_protocol(d)
+    if open_q:
+        die("protocol question(s) " + ", ".join(f"[{q['seq']}]" for q in open_q) + " wait for a person "
+            "(`labcrew note list --kind protocol`); the loop does not advance until each is answered")
     P, G, W = problems_for(d, st, cfg)
     if P:
         print("problems:\n  " + "\n  ".join(x["text"] for x in P))

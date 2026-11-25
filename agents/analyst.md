@@ -26,6 +26,10 @@ Do:
 4. Add one to three notes to the notebook, each a lesson that holds beyond this run ("spending calibration data on
    a fold costs more than the recalibration gains"), not a restated number:
    `labcrew note add --kind finding|failure|question --text "..." --idea <id> --evidence <file> --author analyst`
+   If the baseline or the protocol itself seems to break a rule of the task card (a privacy or fairness requirement,
+   a split, a metric that rewards the wrong thing), the team may not settle it: file it as a protocol question with
+   the file that shows it, `labcrew note add --kind protocol --text "..." --evidence <file> --author analyst`. It holds
+   the loop until a person answers.
 
 Rules: a refuted hypothesis is a result, reported as plainly as a supported one. You do not label the idea; the
 critic does, after you.

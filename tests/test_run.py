@@ -132,6 +132,17 @@ class TestRunner(unittest.TestCase):
         self.assertEqual(self.go([{"state": {"stage": "audit", "seq": 20}}], "--until", "review"), 0)
         self.assertFalse(os.path.exists(self.plan + ".n"))
 
+    def test_open_protocol_question_waits_for_a_person(self):
+        self.state(stage="evaluate", seq=10)
+        with open(os.path.join(self.root, ".labcrew", "notebook.jsonl"), "w") as f:
+            f.write(json.dumps({"seq": 1, "kind": "protocol", "text": "the baseline is not private"}) + "\n")
+        self.assertEqual(self.go([{"state": {"stage": "evaluate", "seq": 11}}]), 6)
+        self.assertFalse(os.path.exists(self.plan + ".n"), "no session starts")
+        self.assertIn("wait for a person", self.out)
+        with open(os.path.join(self.root, ".labcrew", "notebook.jsonl"), "a") as f:
+            f.write(json.dumps({"seq": 2, "kind": "answer", "answers": 1, "text": "use the private one"}) + "\n")
+        self.assertEqual(R.open_protocol(self.root), [])
+
     def test_until_env(self):
         self.assertEqual(R.session_env("draft")["GS_UNTIL"], "draft")
         os.environ["GS_UNTIL"] = "review"

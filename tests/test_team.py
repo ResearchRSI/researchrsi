@@ -322,6 +322,31 @@ class TeamFlow(Base):
         self.assertIn("temperature alone helps the risk", md)
         self.assertIn("notebook: 7 note(s)", self.p.must("status").stdout)
 
+    def test_protocol_question_holds_the_loop_until_a_person_answers(self):
+        self.to_seeds("--mode", "scientist")
+        ev = self.p.json_file("research/experiments/x/analysis/verdicts.json", {"claims": {}})
+        self.refused(self.p.gs("note", "add", "--kind", "protocol", "--text", "the baseline adds too little noise"),
+                     "--evidence")
+        self.p.must("note", "add", "--kind", "protocol", "--text", "the baseline adds too little noise to be private",
+                    "--evidence", ev, "--author", "analyst")
+        n = self.p.next()
+        self.assertEqual(n["protocol_questions"], [1])
+        self.assertTrue(n["stop_allowed"])
+        self.assertFalse(n["can_advance"])
+        self.assertTrue(any(g["id"] == "protocol" for g in n["gate_open"]))
+        self.refused(self.p.gs("advance"), "wait for a person")
+        md = read(self.p.path("research", "notebook.md"))
+        self.assertIn("## Protocol questions (a person decides)", md)
+        self.assertIn("Open: the loop waits", md)
+        self.refused(self.p.gs("note", "answer", "1", "--text", "ok"), "full sentence")
+        self.p.must("note", "answer", "1", "--text", "Use the private baseline with rows clipped to norm 1.")
+        self.refused(self.p.gs("note", "answer", "1", "--text", "Use the private baseline instead."), "already")
+        n = self.p.next()
+        self.assertEqual(n["protocol_questions"], [])
+        self.assertFalse(any(g["id"] == "protocol" for g in n["gate_open"]))
+        self.assertIn("Answer (", read(self.p.path("research", "notebook.md")))
+        self.assertIn("protocol question 1 answered", read(os.path.join(self.p.root, self.session, "log.md")))
+
     def test_ideas_check_wants_hypotheses_in_scientist_mode(self):
         self.to_seeds("--mode", "scientist")
         d = self.p.path("research", "ideas", "toy")

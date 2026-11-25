@@ -23,6 +23,10 @@ Do:
 4. Add the mechanism to the notebook:
    `labcrew note add --kind mechanism --text "..." --idea <id> --evidence <folder>/diagnostics/<file> --author diagnostician`
    and any open question as `--kind question`.
+   If the baseline or the protocol itself seems to break a rule of the task card (a privacy or fairness requirement,
+   a split, a metric that rewards the wrong thing), the team may not settle it: file it as a protocol question with
+   the file that shows it, `labcrew note add --kind protocol --text "..." --evidence <file> --author diagnostician`. It holds
+   the loop until a person answers.
 
 Rules: a diagnosis is not a new attempt at the idea; do not tune it to win. Budget: a few CPU minutes, logged with
 `labcrew budget --add-h <hours>` by the scientist. If no analysis separates the mechanisms, say so in the notebook as a
