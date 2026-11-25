@@ -39,6 +39,7 @@ every debate recorded) are enforced by labcrew.
   `labcrew debate record --file <folder>/verdict.json`. A proposed synthesis: a proposer writes the card, the
   novelty-checker scores it, `labcrew idea add <id> --source synthesis --debate <debate id>`. Pair the next round until
   `labcrew next` says the tournament is done; `labcrew advance` then ranks the pool by Elo.
+- A card revised after `labcrew idea add` and before any run: `labcrew hyp sync <id>` (labcrew next asks for it).
 - baseline (3.2): baseline-coder; `labcrew baseline --experiments <folder> --sota <sota.json>`.
 - evaluate (3.2), for each pending idea in order: subset-coder; a fresh subset-coder in validation mode
   (`labcrew validate`); subset-critic (`labcrew idea label --phase subset`). Scientist mode: the experiment-designer plans

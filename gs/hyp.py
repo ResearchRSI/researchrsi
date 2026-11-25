@@ -13,6 +13,7 @@ refuted or open with the file that shows it; in scientist mode a critic's label 
 hypothesis of the idea since its previous label.
 
   labcrew hyp list [--idea <id>] [--json]
+  labcrew hyp sync <idea>      re-read a card revised before any of its hypotheses was tested
   labcrew hyp set <idea> <H> --status supported|refuted|open --evidence <file> --reason "..." [--experiments <folder>]
   labcrew hyp set <idea> --file <folder>/analysis/hypotheses.json
       {"idea": id, "experiments": folder, "hypotheses": [{"id": "H1", "status", "evidence", "reason"}, ...]}
@@ -101,6 +102,47 @@ def ledger(hyps):
     """State records for freshly parsed hypotheses: status untested."""
     return [{"id": h["id"], "statement": h["statement"], "prediction": h["prediction"], "falsifier": h["falsifier"],
              "status": "untested", "evidence": None, "reason": "", "seq": None, "history": []} for h in hyps]
+
+
+def card_differs(cfg, x):
+    """True when the idea's card now states other hypotheses than the ledger holds (a card revised after it was
+    registered)."""
+    card = x.get("card")
+    if not card or not os.path.isfile(ST.resolve(cfg, card)):
+        return False
+    hyps, probs = from_card(ST.resolve(cfg, card))
+    if probs:
+        return False
+    key = lambda h: (h["id"], " ".join(str(h.get("statement") or "").split()),
+                     " ".join(str(h.get("prediction") or "").split()), " ".join(str(h.get("falsifier") or "").split()))
+    return [key(h) for h in hyps] != [key(h) for h in x.get("hypotheses") or []]
+
+
+def tested(x):
+    return any(h.get("status") != "untested" for h in x.get("hypotheses") or []) or \
+        any(x["labels"][ph] for ph in ST.PHASES)
+
+
+def cmd_sync(a):
+    d, st, cfg = ST.load(a.session)
+    x = st["ideas"].get(a.idea)
+    if not x:
+        ST.die(f"unknown idea {a.idea}")
+    if tested(x):
+        ST.die(f"{a.idea} already has a tested hypothesis or a critic label: its hypotheses are fixed. A changed idea "
+               "is a new card (`labcrew idea add <id> --source evolved`)")
+    hyps, probs = from_card(ST.resolve(cfg, x["card"]))
+    if probs:
+        ST.die(f"{x['card']}: " + "; ".join(probs))
+    if not card_differs(cfg, x):
+        print(f"{a.idea}: the ledger already matches its card")
+        return 0
+    x["hypotheses"] = ledger(hyps)
+    ST.log(d, st, f"hypotheses of {a.idea} re-read from its revised card, before any run: "
+                  + ", ".join(h["id"] for h in hyps))
+    ST.save(d, st)
+    print(f"{a.idea}: {len(hyps)} hypotheses re-read from {x['card']}")
+    return 0
 
 
 def last_label_seq(x):
@@ -224,7 +266,7 @@ def add_parsers(sub):
     import argparse
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--session", help="session folder (default: the nearest .labcrew/ (or pre-rename .gs/) above the working directory)")
-    top = sub.add_parser("hyp", help="the hypothesis ledger: list, set", description=__doc__,
+    top = sub.add_parser("hyp", help="the hypothesis ledger: list, set, sync", description=__doc__,
                          formatter_class=argparse.RawDescriptionHelpFormatter)
     hs = top.add_subparsers(dest="hyp_cmd", metavar="<subcommand>")
     hs.required = True
@@ -241,3 +283,6 @@ def add_parsers(sub):
     p.add_argument("--experiments", help="the run folder the evidence comes from")
     p.add_argument("--file", help="analysis/hypotheses.json written by the analyst: every status at once")
     p.set_defaults(fn=cmd_set)
+    p = hs.add_parser("sync", parents=[common], help="re-read a card revised before any of its hypotheses was tested")
+    p.add_argument("idea")
+    p.set_defaults(fn=cmd_sync)

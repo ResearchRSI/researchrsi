@@ -347,6 +347,24 @@ class TeamFlow(Base):
         self.assertIn("Answer (", read(self.p.path("research", "notebook.md")))
         self.assertIn("protocol question 1 answered", read(os.path.join(self.p.root, self.session, "log.md")))
 
+    def test_hyp_sync_after_a_card_revision(self):
+        self.to_debate(n_seed=2)
+        card = self.p.path("research", "ideas", "toy", "cards", "S1.md")
+        write(card, read(card).replace("- H1:", "- H1: (revised)", 1))
+        gates = [g for g in self.p.next()["gate_open"] if g["id"] == "hyp.sync"]
+        self.assertEqual([g["fix"] for g in gates], ["labcrew hyp sync S1"])
+        self.p.must("hyp", "sync", "S1")
+        self.assertTrue(self.p.state()["ideas"]["S1"]["hypotheses"][0]["statement"].startswith("(revised)"))
+        self.assertFalse([g for g in self.p.next()["gate_open"] if g["id"] == "hyp.sync"])
+        self.assertIn("already matches", self.p.must("hyp", "sync", "S1").stdout)
+        s = self.p.state()
+        s["ideas"]["S1"]["hypotheses"][0]["status"] = "refuted"
+        self.p.set_state(s)
+        write(card, read(card).replace("(revised)", "(again)", 1))
+        self.refused(self.p.gs("hyp", "sync", "S1"), "fixed")
+        self.assertFalse([g for g in self.p.next()["gate_open"] if g["id"] == "hyp.sync"],
+                         "a tested idea is not asked to resync")
+
     def test_ideas_check_wants_hypotheses_in_scientist_mode(self):
         self.to_seeds("--mode", "scientist")
         d = self.p.path("research", "ideas", "toy")

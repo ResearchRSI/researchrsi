@@ -1018,6 +1018,12 @@ def next_data(d, st, cfg):
             debates.append({"id": did, "round": rnd, "a": x, "b": y, "folder": D.folder(cfg, did),
                             "cards": {x: st["ideas"][x]["card"], y: st["ideas"][y]["card"]}})
     from . import notebook as NB
+    from . import hyp as HY
+    if mode(cfg) == "scientist" and stage not in S.TERMINAL:
+        for iid, x in st["ideas"].items():
+            if not x.get("dropped") and not HY.tested(x) and HY.card_differs(cfg, x):
+                G.append(item("hyp.sync", f"{iid}: its card was revised after registration and states other "
+                              "hypotheses than the ledger", f"labcrew hyp sync {iid}"))
     protocol = [] if stage in S.TERMINAL else NB.open_protocol(d)
     for q in protocol:
         G.append(item("protocol", f"protocol question [{q['seq']}] waits for a person: {q['text']}",
