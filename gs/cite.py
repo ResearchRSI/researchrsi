@@ -14,7 +14,11 @@ own venues with a `venues.json` in the pack folder, taken from `--pack <name|dir
    "journals": ["ACRONYM", ...],            (journal venues: a journal extension is a different publication)
    "booktitles": {"ACRONYM": "<canonical booktitle>"}}
 
-Optional env: S2_API_KEY, OPENALEX_MAILTO (see gs/lit_http.py).
+Sources. Identity comes from Semantic Scholar, OpenAlex, arXiv and doi.org; venue versions without a DOI (JMLR,
+NeurIPS Datasets and Benchmarks, ...) are dated from DBLP, Semantic Scholar, OpenAlex and arXiv journal references.
+Rate limits (HTTP 429) are waited out with Retry-After and backoff, within a budget of a few minutes per run.
+
+Optional env: S2_API_KEY, LABCREW_MAILTO (see gs/lit_http.py). No contact address is sent by default.
 """
 import json
 import os
@@ -29,12 +33,14 @@ from . import lit, lit_config, lit_http
 log = lit.log
 
 
-def fail_fast_on_s2():
-    """Identity is covered by OpenAlex, arXiv and doi.org; Semantic Scholar adds venue and author detail. Without a
-    key its shared pool is often throttled, so skip it briefly instead of waiting a minute per call; the missing
-    detail is reported as CHECK_SKIPPED and a rerun completes it."""
-    if not os.environ.get("S2_API_KEY"):
-        lit_http.FAST_FAIL_HOSTS.add("api.semanticscholar.org")
+RATE_WAIT_TOTAL, RATE_WAIT_PER_HOST = 300, 180  # seconds a verify run may spend waiting out HTTP 429s
+
+
+def wait_out_rate_limits():
+    """Semantic Scholar's keyless pool and OpenAlex answer bursts with 429. A rate limit says nothing about a
+    reference, so verify waits (Retry-After, backoff, slower pacing) within a per-run budget; only a source still
+    refusing after that is reported (LOOKUP_FAILED or CHECK_SKIPPED)."""
+    lit_http.set_rate_budget(RATE_WAIT_TOTAL, RATE_WAIT_PER_HOST)
 
 
 # ---------------------------------------------------------------- BibTeX parsing
@@ -212,6 +218,8 @@ def ref_from_bib(e, source=""):
     if not doi:
         m = DOI_RE.search(f.get("url", "") + " " + f.get("note", ""))
         doi = m.group(1) if m else ""
+    if lit.is_placeholder_doi(doi):
+        doi = ""  # ACM's 10.5555 prefix is not a registered DOI: verify through title, authors and year
     # An arXiv DOI (10.48550/arXiv.X) is the preprint itself: verify it through its arXiv id.
     m = re.match(r"10\.48550/arxiv\.(.+)", lit.norm_doi(doi))
     if m:
@@ -271,9 +279,9 @@ VENUES = {  # acronym -> regex over a normalized (lowercase) venue string
     "ACL": r"\bacl\b|annual meeting of the association for computational linguistics",
     "EMNLP": r"\bemnlp\b|empirical methods in natural language processing",
     "NAACL": r"\bnaacl\b|north american chapter",
-    "TPAMI": r"\btpami\b|pattern analysis and machine intelligence",
+    "TPAMI": r"\btpami\b|pattern analysis and machine intelligence|pattern anal\. ?mach\. ?intell",
     "IJCV": r"\bijcv\b|international journal of computer vision",
-    "JMLR": r"\bjmlr\b|journal of machine learning research",
+    "JMLR": r"\bjmlr\b|journal of machine learning research|j\. ?mach\. ?learn\. ?res",
     "TMLR": r"\btmlr\b|transactions on machine learning research",
     "KDD": r"\bkdd\b|knowledge discovery and data mining",
     "WACV": r"\bwacv\b|winter conference on applications of computer vision",
@@ -344,6 +352,8 @@ def doi_check(doi, title, year):
     (seen in practice: a 2025 'posted-content' DOI from an unrelated publisher for a 2017 paper)."""
     if not doi:
         return False, "no DOI"
+    if lit.is_placeholder_doi(doi):
+        return False, "placeholder DOI (not registered)"
     if doi.startswith("10.48550/"):
         return True, "arXiv DOI"
     c = doi_csl(doi)
@@ -370,12 +380,19 @@ def extra_info(rec):
     Each check is optional: a failure is recorded in skipped_checks, never fatal."""
     info = {"retracted": False, "withdrawn": False, "s2_venue": "", "s2_journal": "", "skipped_checks": [],
             "pub_types": [], "pub_date": "", "authors": [a.strip() for a in rec["authors"].split(";") if a.strip()],
-            "status_checked": time.strftime("%Y-%m-%d")}
+            "venue_versions": [], "status_checked": time.strftime("%Y-%m-%d")}
     if rec.get("openalex"):
         try:
-            w = lit.oa_get(f"/works/{rec['openalex']}", {"select": "is_retracted,publication_year,authorships"})
+            w = lit.oa_get(f"/works/{rec['openalex']}",
+                           {"select": "is_retracted,publication_year,authorships,primary_location,locations"})
             if w:
                 info["retracted"] = bool(w.get("is_retracted"))
+                names = [(a.get("author") or {}).get("display_name", "") for a in w.get("authorships") or []]
+                for loc in [w.get("primary_location") or {}] + list(w.get("locations") or []):
+                    src = (loc or {}).get("source") or {}
+                    if src.get("type") in OA_VENUE_TYPES:
+                        add_version(info, src.get("display_name"), w.get("publication_year"), names, "OpenAlex",
+                                    src.get("type"))
         except Exception as e:
             info["skipped_checks"].append(f"retraction (OpenAlex: {e})")
     else:
@@ -395,6 +412,8 @@ def extra_info(rec):
             info["pub_date"] = p.get("publicationDate") or ""
             if p.get("authors"):
                 info["authors"] = [x.get("name", "") for x in p["authors"]]
+            add_version(info, info["s2_venue"] or info["s2_journal"], p.get("year"), info["authors"],
+                        "Semantic Scholar")
     if rec.get("arxiv"):
         try:
             body = lit.http_get("https://export.arxiv.org/api/query?" +
@@ -405,16 +424,108 @@ def extra_info(rec):
             blob = (comment.group(1) if comment else "") + " " + (summary.group(1)[:300] if summary else "")
             info["withdrawn"] = bool(re.search(r"\bwithdrawn?\b", blob, re.I))
             info["arxiv_comment"] = re.sub(r"\s+", " ", comment.group(1)).strip() if comment else ""
+            jref = re.search(r"<arxiv:journal_ref[^>]*>(.*?)</arxiv:journal_ref>", text, re.S)
+            if jref:
+                jref = re.sub(r"\s+", " ", jref.group(1)).strip()
+                add_version(info, jref, year_in(jref), [], "arXiv journal reference")
+            names = [re.sub(r"\s+", " ", n).strip() for n in re.findall(r"<name>(.*?)</name>", text, re.S)]
+            if names:
+                info.setdefault("author_lists", []).append(names)  # the arXiv version's own author list
         except Exception as e:
             info["skipped_checks"].append(f"withdrawal (arXiv: {e})")
+    elif not rec.get("doi"):
+        # Found without an arXiv id or DOI (e.g. by title while Semantic Scholar was unavailable): the arXiv record
+        # of the same work, if any, can carry the venue in its journal reference.
+        try:
+            ax = lit.resolve_arxiv_title(rec["title"])
+            first = surname((rec["authors"].split(";") or [""])[0])
+            if ax and lit.title_score(ax["title"], rec["title"]) >= 0.9 and \
+                    (not first or same_surname(first, surname(ax["authors"].split(";")[0]))):
+                add_version(info, ax["venue"], year_in(ax["venue"]), [], "arXiv journal reference")
+                info.setdefault("author_lists", []).append([a.strip() for a in ax["authors"].split(";") if a.strip()])
+        except Exception as e:
+            log(f"    arXiv title lookup failed: {e}")
+    if not rec.get("doi") and not DBLP_DOWN:
+        # No DOI for the published version (JMLR, NeurIPS Datasets and Benchmarks, many proceedings): DBLP lists
+        # the venue record with its own year and author list. It is optional: when it cannot be reached, it is
+        # noted once and left out for the rest of the run.
+        try:
+            for v in dblp_versions(rec):
+                add_version(info, v["venue"], v["year"], v["authors"], "DBLP")
+        except Exception as e:
+            DBLP_DOWN.append(str(e))
+            info["skipped_checks"].append(f"venue versions (DBLP: {e}; not queried again in this run)")
     return info
 
 
+DBLP_DOWN = []  # set when DBLP fails in this run (verify clears it)
+
+
+OA_VENUE_TYPES = ("journal", "conference", "book series", "ebook platform")
+DBLP_VENUE_TYPES = ("Journal Articles", "Conference and Workshop Papers", "Parts in Books or Collections")
+
+
+def unique_authors(names):
+    """An author list without the duplicates some databases carry ('R. Weiss' and 'Ron J. Weiss' for one person)."""
+    out, seen = [], set()
+    for n in names or []:
+        n = (n or "").strip()
+        parts = delatex(n).replace(",", " ").split()
+        key = (surname(n), (parts[0][:1].lower() if "," not in n else (parts[1][:1].lower() if len(parts) > 1 else ""))
+               if parts else "")
+        if n and key not in seen:
+            seen.add(key)
+            out.append(n)
+    return out
+
+
+def year_in(s):
+    m = re.findall(r"\b(?:19|20)\d{2}\b", s or "")
+    return m[-1] if m else ""
+
+
+def add_version(info, venue, year, authors, source, source_type=""):
+    """Record a publication venue reported for this work (journal or proceedings; never a repository copy or a
+    preprint server), with the year and author list that source gives for that version."""
+    venue = re.sub(r"\s+", " ", delatex(venue or "")).strip()
+    if not venue or lit.is_repository(venue, source_type) or PREPRINT_RE.search(venue):
+        return
+    v = {"venue": venue, "year": str(year or ""), "authors": [a for a in authors or [] if a], "source": source}
+    if not any(x["venue"].lower() == venue.lower() and x["year"] == v["year"] and x["source"] == source
+               for x in info.setdefault("venue_versions", [])):
+        info["venue_versions"].append(v)
+
+
+def dblp_versions(rec):
+    """Venue records in DBLP with the same title and first author as `rec` (CoRR preprints left out)."""
+    title = re.sub(r"[^\w\s-]", " ", rec.get("title") or "").strip()
+    if not title:
+        return []
+    d = lit_http.dblp_get({"q": title, "h": 10})
+    hits = (((d or {}).get("result") or {}).get("hits") or {}).get("hit") or []
+    first = surname(([a for a in rec.get("authors", "").split(";") if a.strip()] or [""])[0])
+    out = []
+    for h in hits if isinstance(hits, list) else [hits]:
+        i = (h or {}).get("info") or {}
+        if i.get("type") not in DBLP_VENUE_TYPES or lit.title_score(i.get("title", ""), rec["title"]) < 0.9:
+            continue
+        au = (i.get("authors") or {}).get("author") or []
+        names = [re.sub(r"\s+\d{4}$", "", a.get("text", "") if isinstance(a, dict) else str(a))
+                 for a in (au if isinstance(au, list) else [au])]
+        if first and names and not same_surname(first, surname(names[0])):
+            continue  # same title, other authors: a different work
+        venue = i.get("venue") or ""
+        out.append({"venue": " ".join(venue) if isinstance(venue, list) else venue, "year": i.get("year", ""),
+                    "authors": names})
+    return out
+
+
 def best_venue(rec, info):
+    """The publication venue: a journal or proceedings, never a preprint server or a repository copy."""
     for v in (info.get("s2_venue"), info.get("s2_journal"), rec.get("venue")):
-        if v and not PREPRINT_RE.search(v):
+        if v and not PREPRINT_RE.search(v) and not lit.is_repository(v):
             return v
-    return ""
+    return next((v["venue"] for v in info.get("venue_versions") or []), "")
 
 
 NON_PAPER_TYPES = {"misc", "online", "software", "dataset", "electronic", "manual", "www", "webpage"}
@@ -492,7 +603,8 @@ def cache_usable(entry):
     if REFRESH or not entry or not entry[1]:
         return False
     info = entry[3] or {}
-    transient = [s for s in info.get("skipped_checks", []) if "no OpenAlex record" not in s]
+    transient = [s for s in info.get("skipped_checks", []) if "no OpenAlex record" not in s
+                 and not s.startswith("venue versions (DBLP")]  # DBLP is optional: its absence is not retried
     if transient:
         return False
     checked = info.get("status_checked", "")
@@ -506,6 +618,8 @@ def cache_usable(entry):
 def check_ref(ref, cache):
     """Resolve one reference and compare it with the verified record."""
     issues = []
+    if lit.is_placeholder_doi(ref.get("doi")):
+        ref = {**ref, "doi": ""}  # ACM's 10.5555 prefix: no registered DOI, so identify by title
     ident = ref.get("doi") or (f"arxiv:{ref['arxiv']}" if ref.get("arxiv") else "") or ref.get("title") or ref.get("raw", "")
     if not ident:
         return {"status": "error", "issues": [("error", "NO_IDENTIFIER", "no title, DOI or arXiv id to look up")]}
@@ -592,6 +706,9 @@ def check_ref(ref, cache):
 def finish(ref, rec, info, issues):
     rec = dict(rec)
     doi_year, doi_venues = "", []
+    if lit.is_placeholder_doi(rec.get("doi")):
+        rec["doi"] = ""  # e.g. a cached record from before placeholders were dropped
+    versions = info.get("venue_versions") or []
     if rec.get("doi"):
         ok, why = doi_check(rec["doi"], rec["title"], rec.get("year"))
         if not ok:
@@ -614,22 +731,54 @@ def finish(ref, rec, info, issues):
         # when OpenAlex already supplied the record, so its absence is then a note (summarized at
         # the top of report.md); a check that cannot apply (no OpenAlex record) is also a note.
         s2_only = ("semanticscholar" in s or "s2:" in s or "Semantic Scholar" in s) and rec.get("openalex")
-        issues.append(("info" if ("no OpenAlex record" in s or s2_only) else "warn", "CHECK_SKIPPED", s))
+        # DBLP only adds venue versions without a DOI; its absence leaves the other sources' evidence intact.
+        note = "no OpenAlex record" in s or s2_only or s.startswith("venue versions (DBLP")
+        issues.append(("info" if note else "warn", "CHECK_SKIPPED", s))
     found_authors = info.get("authors") or [a.strip() for a in rec["authors"].split(";") if a.strip()]
     if ref.get("authors"):
         ba = bib_authors(ref["authors"])
         named = [s for s, full in ba if full != "others"]
+        has_others = any(full == "others" for _, full in ba)
         if named and found_authors:
+            # Versions can list different authors (scikit-learn: 16 in JMLR, 19 on arXiv v4). Compare with the
+            # version whose list fits the citation best.
+            def misfit(names):
+                sn = [surname(x) for x in names]
+                missing = sum(not any(same_surname(n, f) for f in sn) for n in named)
+                return (not same_surname(named[0], sn[0]), missing, 0 if has_others else abs(len(named) - len(names)))
+            lists = [unique_authors(x) for x in [found_authors, [a.strip() for a in rec["authors"].split(";")]]
+                     + list(info.get("author_lists") or []) + [v["authors"] for v in versions]]
+            lists = [x for x in lists if x]
+            found_authors = min(lists, key=misfit)
             found_surnames = [surname(x) for x in found_authors]
-            if not same_surname(named[0], found_surnames[0]):
+            first_ok = same_surname(named[0], found_surnames[0])
+            if not first_ok:
                 issues.append(("error", "FIRST_AUTHOR_MISMATCH",
                                f"bib first author {ba[0][1]!r} vs verified {found_authors[0]!r}"))
-            has_others = any(full == "others" for _, full in ba)
-            if not has_others and len(named) != len(found_authors):
+            missing = [n for n in named if not any(same_surname(n, f) for f in found_surnames)]
+            count_off = not has_others and len(named) != len(found_authors)
+            # The cited venue is a known version whose own author list no reachable source gives (the arXiv
+            # journal reference names the venue, not its authors): the count cannot be compared with it.
+            t_cited = venue_tags(ref.get("venue", ""))
+            cited = [v for v in versions if t_cited & venue_tags(v["venue"])]
+            venue_unlisted = bool(cited) and not any(v["authors"] for v in cited)
+            if (count_off or missing) and first_ok and (len({tuple(x) for x in lists}) > 1 or venue_unlisted):
+                # The versions disagree among themselves (an author added on arXiv, a name merged in one database).
+                # A citation whose every author appears in some version, with a count inside the versions' range
+                # (or a venue version of unknown length), matches one of them.
+                pool = [surname(x) for lst in lists for x in lst]
+                counts = [len(x) for x in lists]
+                if all(any(same_surname(n, f) for f in pool) for n in named) and \
+                        (has_others or venue_unlisted or min(counts) <= len(named) <= max(counts)):
+                    count_off, missing = False, []
+                    issues.append(("info", "AUTHORS_VARY",
+                                   f"author lists differ between versions ({min(counts)} to {max(counts)} authors"
+                                   + ("; none known for the cited venue version" if venue_unlisted else "")
+                                   + "); every cited author appears in a known version"))
+            if count_off:
                 issues.append(("warn", "AUTHOR_COUNT", f"bib lists {len(named)} authors, verified record has "
                                                        f"{len(found_authors)}"))
-            missing = [n for n in named if not any(same_surname(n, f) for f in found_surnames)]
-            if missing and len(missing) <= len(named) // 2 + 1 and same_surname(named[0], found_surnames[0]):
+            if missing and len(missing) <= len(named) // 2 + 1 and first_ok:
                 issues.append(("warn", "AUTHOR_NAMES", f"surnames not in verified record: {', '.join(missing)}"))
     venue = best_venue(rec, info)
     tagged = [v for v in doi_venues if venue_tags(v)]
@@ -637,6 +786,10 @@ def finish(ref, rec, info, issues):
         venue = tagged[0]  # e.g. "Computer Vision - ECCV 2022" rather than "Lecture Notes in Computer Science"
     bib_venue = ref.get("venue", "")
     t_bib, t_found = venue_tags(bib_venue), venue_tags(venue)
+    cited_version = next((v for v in versions if t_bib & venue_tags(v["venue"])), None)
+    if cited_version and not doi_year and not (t_bib & t_found):
+        # A source reports the work at the cited venue (no DOI to settle it otherwise): compare with that version.
+        venue, t_found = cited_version["venue"], venue_tags(cited_version["venue"])
     version_mismatch = bool(t_bib and t_found and not (t_bib & t_found)
                             and bool(t_bib & JOURNALS) != bool(t_found & JOURNALS))
     bib_is_preprint = bool(PREPRINT_RE.search(bib_venue + " " + ref.get("type", ""))) or \
@@ -648,8 +801,15 @@ def finish(ref, rec, info, issues):
                        f"({doi_year or rec.get('year', '')}). If you mean the "
                        f"{'journal' if t_bib & JOURNALS else 'conference'} version, add its DOI so it can be verified"))
     elif bib_is_preprint and venue and not PREPRINT_RE.search(venue):
-        issues.append(("warn", "PUBLISHED_VERSION", f"cited as a preprint but published in {venue}"
-                                                    + (f" (DOI {rec['doi']})" if rec.get("doi") else "")))
+        if doi_year:
+            issues.append(("warn", "PUBLISHED_VERSION", f"cited as a preprint but published in {venue}"
+                                                        + (f" (DOI {rec['doi']})" if rec.get("doi") else "")))
+        else:
+            # The venue version has no DOI, so it cannot be verified by identifier: citing the preprint is sound.
+            year = next((v["year"] for v in versions if v["venue"] == venue and v["year"]), "")
+            issues.append(("info", "PUBLISHED_VERSION_NO_DOI",
+                           f"cited as a preprint; a version in {venue}{f' ({year})' if year else ''} is also "
+                           "listed, without a DOI to verify it against"))
     elif bib_venue and venue and t_bib and t_found and not (t_bib & t_found):
         issues.append(("warn", "VENUE_MISMATCH", f"bib venue {bib_venue!r} vs verified {venue!r}"))
     bib_year = str(ref.get("year", "")).strip()[:4]
@@ -666,12 +826,19 @@ def finish(ref, rec, info, issues):
         years = [int(y) for y in ((info.get("pub_date") or "")[:4], str(rec.get("year", ""))) if str(y).isdigit()]
         earliest = min(years) if years else None
         pub_year = bib_year or str(earliest or "")
-        if bib_year.isdigit() and earliest and earliest <= int(bib_year) <= earliest + 1:
+        # A venue version without a DOI (JMLR 2011, NeurIPS Datasets and Benchmarks 2021) carries its own year.
+        venue_years = {int(v["year"]): v for v in versions if str(v.get("year", "")).isdigit()}
+        if bib_year.isdigit() and int(bib_year) in venue_years:
+            pass  # dated by a venue record (DBLP, Semantic Scholar, OpenAlex or the arXiv journal reference)
+        elif bib_year.isdigit() and earliest and earliest <= int(bib_year) <= earliest + 1:
             issues.append(("info", "YEAR_UNCONFIRMED", f"no DOI record; first appeared {earliest}, cited as "
                                                        f"{bib_year} (plausible, not confirmed)"))
-        elif bib_year and earliest and not version_mismatch:
-            issues.append(("warn", "YEAR_MISMATCH", f"bib year {bib_year}, but the work first appeared in {earliest}; "
-                                                    "no DOI record to confirm, so not changed automatically"))
+        elif bib_year and (earliest or venue_years) and not version_mismatch:
+            known = [f"first appeared {earliest}"] if earliest else []
+            known += [f"{v['venue']} {y} ({v['source']})" for y, v in sorted(venue_years.items())]
+            issues.append(("warn", "YEAR_MISMATCH", f"bib year {bib_year}, but the known versions are dated: "
+                                                    f"{'; '.join(known)}. No DOI record to confirm, so not changed "
+                                                    "automatically"))
     if rec.get("doi") and not ref.get("doi") and not bib_is_preprint:
         issues.append(("info", "DOI_MISSING", f"DOI available: {rec['doi']}"))
     if ref.get("doi") and rec.get("doi") and ref["doi"] != rec["doi"] and \
@@ -703,7 +870,8 @@ def load_refs(path):
 def cmd_verify(a):
     global REFRESH
     REFRESH = a.refresh
-    fail_fast_on_s2()
+    wait_out_rate_limits()
+    DBLP_DOWN.clear()
     load_pack_venues(a.pack, a.session)
     refs = load_refs(a.refs)
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)

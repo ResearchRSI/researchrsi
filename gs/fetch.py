@@ -12,7 +12,7 @@ PDF text extraction uses `pdftotext` (poppler) when it is on the PATH, else the 
 neither, paper.pdf is still saved and a warning says how to get the text; nothing fails.
 
 Prints a one-line JSON summary. Exit code 3 when no full text could be obtained (metadata and abstract only).
-Optional env: S2_API_KEY, OPENALEX_MAILTO (see gs/lit_http.py).
+Optional env: S2_API_KEY, LABCREW_MAILTO (see gs/lit_http.py).
 """
 import difflib
 import html

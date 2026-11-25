@@ -54,6 +54,12 @@ class FakeNet:
             raise urllib.error.HTTPError(url, 400, "bad request (simulated)", {}, None)
         for rx, target in self.routes:
             if re.search(rx, url):
+                if callable(target):  # computes the answer (or raises), e.g. a 429 before success
+                    target = target(url)
+                if isinstance(target, (dict, list)):
+                    return json.dumps(target).encode(), "application/json"
+                if isinstance(target, str) and target.lstrip().startswith("<"):
+                    return target.encode(), "application/atom+xml"
                 if isinstance(target, int):
                     raise urllib.error.HTTPError(url, target, "simulated", {}, None)
                 if isinstance(target, bytes):
@@ -74,10 +80,10 @@ class NetCase(unittest.TestCase):
                         mock.patch.dict(os.environ, {}, clear=False)]
         for p in self.patches:
             p.start()
-        for k in ("S2_API_KEY", "OPENALEX_MAILTO"):
+        for k in ("S2_API_KEY", "OPENALEX_MAILTO", "LABCREW_MAILTO"):
             os.environ.pop(k, None)
         lit_http.reset()
-        lit_http.FAST_FAIL_HOSTS.clear()
+        cite._CSL.clear()  # doi.org answers are cached per process; each test has its own world
         self.cwd = os.getcwd()
         os.chdir(self.tmp)
 
@@ -85,7 +91,7 @@ class NetCase(unittest.TestCase):
         os.chdir(self.cwd)
         for p in reversed(self.patches):
             p.stop()
-        lit_http.FAST_FAIL_HOSTS.clear()
+        lit_http.reset()
         cite.load_pack_venues(None, os.path.join(self.tmp, "no-session"))
         shutil.rmtree(self.tmp, ignore_errors=True)
 
@@ -139,6 +145,12 @@ class TestSearch(NetCase):
             self.assertEqual(headers["User-Agent"], "labcrew/0.1")
             self.assertNotIn("x-api-key", headers)
             self.assertNotIn("mailto", url)
+
+    def test_labcrew_mailto_is_the_contact_variable(self):
+        os.environ["LABCREW_MAILTO"] = "contact-from-env"
+        self.gs("lit", "search", "--block", "conformal", "--source", "openalex", "--out", os.path.join(self.tmp, "a.jsonl"))
+        oa = [u for u, _ in self.net.calls if "openalex" in u]
+        self.assertTrue(oa and all("mailto=contact-from-env" in u for u in oa))
 
     def test_contact_and_key_only_from_env(self):
         os.environ["OPENALEX_MAILTO"] = "contact-from-env"
@@ -307,7 +319,312 @@ class TestCite(NetCase):
         self.assertIn("PUBLISHED_VERSION", codes)
         self.assertEqual(rep[0]["match"]["doi"], "10.1234/cpup.2023")
         self.assertTrue(os.path.exists(os.path.join(self.tmp, "cc", "report.md")))
-        self.assertIn("api.semanticscholar.org", lit_http.FAST_FAIL_HOSTS)  # no key: fail fast on S2
+        self.assertIsNotNone(lit_http.RATE_BUDGET)  # verify waits out rate limits within a budget
+
+
+# ---------------------------------------------------------------- versions, placeholders and rate limits
+
+def arxiv_feed(aid, title, published, authors, journal_ref=""):
+    jr = f"<arxiv:journal_ref>{journal_ref}</arxiv:journal_ref>" if journal_ref else ""
+    names = "".join(f"<author><name>{a}</name></author>" for a in authors)
+    return (f'<?xml version="1.0" encoding="UTF-8"?><feed xmlns="http://www.w3.org/2005/Atom" '
+            f'xmlns:arxiv="http://arxiv.org/schemas/atom"><entry><id>http://arxiv.org/abs/{aid}v4</id>'
+            f"<published>{published}T00:00:00Z</published><title>{title}</title><summary>A toolkit.</summary>"
+            f"{names}{jr}</entry></feed>")
+
+
+SK_TITLE = "Scikit-learn: Machine Learning in Python"
+SK_ARXIV_AUTHORS = ["Fabian Pedregosa", "Gael Varoquaux", "Alexandre Gramfort", "Gilles Louppe"]
+
+
+def oa_work(source, source_type="repository", wid="W900", year=2012, authors=SK_ARXIV_AUTHORS, title=SK_TITLE):
+    loc = {"source": {"display_name": source, "type": source_type} if source else None,
+           "landing_page_url": "https://example.org/handle/1"}
+    return {"id": f"https://openalex.org/{wid}", "doi": None, "display_name": title, "publication_year": year,
+            "publication_date": f"{year}-01-02", "cited_by_count": 100, "is_retracted": False,
+            "ids": {"openalex": f"https://openalex.org/{wid}"}, "primary_location": loc, "locations": [loc],
+            "authorships": [{"author": {"display_name": a}} for a in authors], "type": "article"}
+
+
+def dblp_hits(*infos):
+    return {"result": {"hits": {"@total": str(len(infos)), "hit": [{"info": i} for i in infos]}}}
+
+
+DBLP_JMLR = {"title": "Scikit-learn: Machine Learning in Python.", "venue": "J. Mach. Learn. Res.", "year": "2011",
+             "type": "Journal Articles", "authors": {"author": [{"text": "Fabian Pedregosa"},
+                                                                {"text": "Gael Varoquaux 0001"},
+                                                                {"text": "Alexandre Gramfort"}]}}
+DBLP_CORR = {"title": "Scikit-learn: Machine Learning in Python.", "venue": "CoRR", "year": "2012",
+             "type": "Informal and Other Publications", "authors": {"author": [{"text": "Fabian Pedregosa"}]}}
+
+
+def sk_routes(oa=None, journal_ref="", dblp=None, extra=(), arxiv_authors=SK_ARXIV_AUTHORS, searchable=False):
+    """A scikit-learn-like world: arXiv 1201.0490 (2012, 4 authors), a repository copy in OpenAlex, and (optionally)
+    a JMLR 2011 version with 3 authors and no DOI. searchable: arXiv title search finds the preprint."""
+    oa = oa if oa is not None else oa_work("ORBi (University of Liège)")
+    feed = arxiv_feed("1201.0490", SK_TITLE, "2012-01-02", arxiv_authors, journal_ref)
+    return list(extra) + [
+        (r"^https://export\.arxiv\.org/api/query\?.*id_list=1201\.0490", feed),
+        (r"^https://export\.arxiv\.org/api/query\?",
+         feed if searchable else arxiv_feed("9999.99999", "Unrelated", "2020-01-01", ["X Y"])),
+        (r"^https://api\.semanticscholar\.org/", 404),
+        (r"^https://api\.openalex\.org/works/doi:10\.48550/arxiv\.1201\.0490", oa),
+        (r"^https://api\.openalex\.org/works/W900", oa),
+        (r"^https://api\.openalex\.org/works\?", {"results": [oa]}),
+        (r"^https://dblp\.org/search/publ/api\?", dblp if dblp is not None else 404),
+    ]
+
+
+SK_PREPRINT = r"""@article{pedregosa2011scikit,
+  title = {Scikit-learn: Machine Learning in {P}ython},
+  author = {Pedregosa, Fabian and Varoquaux, Ga{\"e}l and Gramfort, Alexandre and Louppe, Gilles},
+  journal = {arXiv preprint arXiv:1201.0490},
+  year = {2012},
+  eprint = {1201.0490},
+  archivePrefix = {arXiv}
+}
+"""
+SK_JMLR = r"""@article{pedregosa2011scikit,
+  title = {Scikit-learn: Machine Learning in {P}ython},
+  author = {AUTHORS},
+  journal = {Journal of Machine Learning Research},
+  volume = {12},
+  pages = {2825--2830},
+  year = {YEAR}EXTRA
+}
+"""
+
+
+def sk_jmlr(authors="Pedregosa, Fabian and Varoquaux, Ga{\\\"e}l and Gramfort, Alexandre", year="2011", extra=""):
+    return SK_JMLR.replace("AUTHORS", authors).replace("YEAR", year).replace("EXTRA", extra)
+
+
+class TestCiteVersions(NetCase):
+    """Repository copies, venue versions without a DOI and ACM placeholder DOIs (false failures seen in a real
+    audit), and the strict cases that must keep failing."""
+
+    def verify(self, bib_text, routes):
+        self.net.routes = routes
+        bib = os.path.join(self.tmp, "refs.bib")
+        with open(bib, "w", encoding="utf-8") as f:
+            f.write(bib_text)
+        out = os.path.join(self.tmp, "cc", "report.jsonl")
+        code, _ = self.gs("cite", "verify", bib, "--out", out, "--refresh")
+        rep = read_jsonl(out)
+        self.assertEqual(len(rep), 1)
+        return code, rep[0], {i["code"]: i for i in rep[0]["issues"]}
+
+    def test_repository_copy_is_not_a_published_version(self):
+        for name, stype in (("ORBi (University of Liège)", "repository"), ("TU/e Research Portal", None)):
+            _, r, codes = self.verify(SK_PREPRINT, sk_routes(oa=oa_work(name, stype)))
+            self.assertEqual(r["status"], "ok", r["issues"])
+            self.assertNotIn("PUBLISHED_VERSION", codes)
+            self.assertNotIn(name, r["match"]["venue"])
+
+    def test_venue_without_doi_cited_as_published_verifies(self):
+        # JMLR 2011 with 3 authors; the arXiv/OpenAlex records say 2012 with 4 authors.
+        code, r, codes = self.verify(sk_jmlr(), sk_routes(dblp=dblp_hits(DBLP_JMLR, DBLP_CORR)))
+        self.assertEqual(code, 0, r["issues"])
+        self.assertEqual(r["status"], "ok", r["issues"])
+        self.assertFalse({"YEAR_MISMATCH", "AUTHOR_COUNT", "AUTHOR_NAMES", "VERSION_MISMATCH"} & set(codes))
+        self.assertEqual(r["match"]["pub_year"], "2011")
+
+    def test_venue_version_tolerates_and_others(self):
+        _, r, codes = self.verify(sk_jmlr(authors="Pedregosa, Fabian and others"),
+                                  sk_routes(dblp=dblp_hits(DBLP_JMLR)))
+        self.assertEqual(r["status"], "ok", r["issues"])
+
+    def test_preprint_of_a_venue_version_without_doi_passes(self):
+        routes = sk_routes(journal_ref="Journal of Machine Learning Research (2011)", dblp=dblp_hits(DBLP_JMLR))
+        code, r, codes = self.verify(SK_PREPRINT, routes)
+        self.assertEqual(code, 0, r["issues"])
+        self.assertEqual(r["status"], "ok", r["issues"])
+        self.assertNotIn("PUBLISHED_VERSION", codes)
+        self.assertEqual(codes["PUBLISHED_VERSION_NO_DOI"]["severity"], "info")
+        self.assertNotIn("AUTHOR_COUNT", codes)  # the arXiv version's 4 authors, as cited
+
+    def test_acm_placeholder_doi_is_no_doi(self):
+        title = "On Over-fitting in Model Selection and Subsequent Selection Bias in Performance Evaluation"
+        s2 = {"paperId": "f" * 40, "title": title, "year": 2010, "venue": "Journal of machine learning research",
+              "publicationVenue": {"name": "Journal of machine learning research"},
+              "journal": {"name": "J. Mach. Learn. Res."}, "publicationTypes": ["JournalArticle"],
+              "publicationDate": "2010-03-01", "authors": [{"name": "G. Cawley"}, {"name": "N. Talbot"}],
+              "externalIds": {"DOI": "10.5555/1756006.1859921"}, "url": "https://www.semanticscholar.org/paper/f"}
+        bib = r"""@article{cawley2010overfitting,
+  title = {On Over-fitting in Model Selection and Subsequent Selection Bias in Performance Evaluation},
+  author = {Cawley, Gavin C. and Talbot, Nicola L. C.},
+  journal = {Journal of Machine Learning Research},
+  volume = {11},
+  year = {2010},
+  doi = {10.5555/1756006.1859921}
+}
+"""
+        routes = [(r"^https://api\.semanticscholar\.org/graph/v1/paper/search/match", {"data": [s2]}),
+                  (r"^https://api\.semanticscholar\.org/graph/v1/paper/f{40}", s2),
+                  (r"^https://doi\.org/10\.5555", 404)] + ROUTES
+        code, r, codes = self.verify(bib, routes)
+        self.assertEqual(r["status"], "ok", r["issues"])
+        self.assertFalse({"DOI_REJECTED", "BAD_DOI", "DOI_DIFFERENT"} & set(codes))
+        self.assertFalse([u for u, _ in self.net.calls if "doi.org/10.5555" in u or "10.5555" in u])
+        self.assertEqual(cite.ref_from_bib(cite.parse_bib(bib)[0])["doi"], "")
+
+    def test_dblp_browser_check_is_a_note_not_a_failure(self):
+        wall = lambda url: "<!doctype html><title>Making sure you're not a bot!</title>"  # noqa: E731
+        routes = sk_routes(journal_ref="Journal of Machine Learning Research (2011)")
+        routes[routes.index((r"^https://dblp\.org/search/publ/api\?", 404))] = (r"^https://dblp\.org/", wall)
+        four = "Pedregosa, Fabian and Varoquaux, Gael and Gramfort, Alexandre and Louppe, Gilles"
+        _, r, codes = self.verify(sk_jmlr(authors=four, extra=",\n  eprint = {1201.0490},\n  archivePrefix = {arXiv}"),
+                                  routes)
+        self.assertEqual(r["status"], "ok", r["issues"])  # the arXiv journal reference dates the JMLR version
+        self.assertEqual(codes["CHECK_SKIPPED"]["severity"], "info")
+        self.assertEqual(len([u for u, _ in self.net.calls if "dblp.org" in u]), 1)
+
+    def test_versions_with_different_author_lists(self):
+        # arXiv lists 5 authors, OpenAlex 4; the citation names 4 that all appear in a version.
+        five = SK_ARXIV_AUTHORS + ["Vincent Dubourg"]
+        cited = "Pedregosa, Fabian and Varoquaux, Gael and Gramfort, Alexandre and Dubourg, Vincent"
+        eprint = ",\n  eprint = {1201.0490},\n  archivePrefix = {arXiv}"
+        routes = sk_routes(journal_ref="Journal of Machine Learning Research (2011)", arxiv_authors=five)
+        _, r, codes = self.verify(sk_jmlr(authors=cited, extra=eprint), routes)
+        self.assertEqual(r["status"], "ok", r["issues"])
+        self.assertIn("AUTHORS_VARY", codes)
+        # A name that no version lists is still reported.
+        _, r, codes = self.verify(sk_jmlr(authors=cited.replace("Dubourg", "Fakename"), extra=eprint), routes)
+        self.assertEqual(r["status"], "fix")
+        self.assertIn("AUTHOR_NAMES", codes)
+
+    def test_venue_version_of_unknown_length(self):
+        # The JMLR version is known only from the arXiv journal reference (no author list); the citation names 3 of
+        # the arXiv version's 4 authors. A name no version lists is still reported.
+        eprint = ",\n  eprint = {1201.0490},\n  archivePrefix = {arXiv}"
+        routes = sk_routes(journal_ref="Journal of Machine Learning Research (2011)")
+        _, r, codes = self.verify(sk_jmlr(extra=eprint), routes)
+        self.assertEqual(r["status"], "ok", r["issues"])
+        self.assertIn("AUTHORS_VARY", codes)
+        _, r, codes = self.verify(sk_jmlr(authors="Pedregosa, Fabian and Varoquaux, Gael and Fakename, Ann",
+                                          extra=eprint), routes)
+        self.assertNotEqual(r["status"], "ok")
+        self.assertIn("AUTHOR_NAMES", codes)
+
+    def test_arxiv_journal_reference_found_by_title(self):
+        # Found by title in OpenAlex only (no DOI, no arXiv id, Semantic Scholar and DBLP silent): the arXiv record
+        # of the same work dates the JMLR version.
+        four = "Pedregosa, Fabian and Varoquaux, Gael and Gramfort, Alexandre and Louppe, Gilles"
+        routes = sk_routes(journal_ref="Journal of Machine Learning Research (2011)", searchable=True)
+        _, r, codes = self.verify(sk_jmlr(authors=four), routes)
+        self.assertEqual(r["status"], "ok", r["issues"])
+
+    # --- strict cases stay strict
+
+    def test_wrong_year_for_every_version_still_fails(self):
+        _, r, codes = self.verify(sk_jmlr(year="2015", extra=",\n  eprint = {1201.0490},\n  archivePrefix = {arXiv}"),
+                                  sk_routes(dblp=dblp_hits(DBLP_JMLR)))
+        self.assertNotEqual(r["status"], "ok")
+        self.assertEqual(codes["YEAR_MISMATCH"]["severity"], "warn")
+
+    def test_wrong_authors_still_fail(self):
+        code, r, codes = self.verify(sk_jmlr(authors="Smith, John and Jones, Mary and Brown, Ann"),
+                                     sk_routes(dblp=dblp_hits(DBLP_JMLR)))
+        self.assertEqual(code, 1)
+        self.assertEqual(r["status"], "error")
+
+    def test_wrong_authors_with_identifier_still_fail(self):
+        _, r, codes = self.verify(sk_jmlr(authors="Smith, John and Jones, Mary and Brown, Ann",
+                                          extra=",\n  eprint = {1201.0490},\n  archivePrefix = {arXiv}"),
+                                  sk_routes(dblp=dblp_hits(DBLP_JMLR)))
+        self.assertEqual(r["status"], "error")
+        self.assertIn("FIRST_AUTHOR_MISMATCH", codes)
+
+    def test_hallucinated_title_still_fails(self):
+        bib = sk_jmlr().replace("Scikit-learn: Machine Learning in {P}ython",
+                                "Quantum Gradient Folding for Self-Healing Tabular Learners")
+        code, r, codes = self.verify(bib, sk_routes(dblp=dblp_hits(DBLP_JMLR)))
+        self.assertEqual(code, 1)
+        self.assertIn("NOT_FOUND", codes)
+
+    def test_doi_of_another_paper_still_fails(self):
+        csl ={"title": "A Completely Different Paper About Cats", "type": "journal-article",
+               "issued": {"date-parts": [[2023]]}, "container-title": "Cat Journal"}
+        routes = [(r"^https://doi\.org/10\.1234/cpup\.2023", csl)] + ROUTES
+        _, r, codes = self.verify(BIB.split("@inproceedings")[0].replace(
+            "journal = {arXiv preprint arXiv:2301.00001},\n  eprint = {2301.00001},\n  archivePrefix = {arXiv},\n",
+            "journal = {ICML},\n  doi = {10.1234/cpup.2023},\n"), routes)
+        self.assertEqual(r["status"], "error")
+        self.assertIn("BAD_DOI", codes)
+
+
+class TestRateLimits(NetCase):
+    """429 answers are waited out (Retry-After, backoff, slower pacing) within a per-run budget."""
+
+    def flaky(self, n_429, retry_after="7", then="openalex_work_a.json"):
+        state = {"n": 0}
+
+        def answer(url):
+            state["n"] += 1
+            if state["n"] <= n_429:
+                raise urllib.error.HTTPError(url, 429, "Too Many Requests", {"Retry-After": retry_after}, None)
+            with open(os.path.join(FIX, then), "rb") as f:
+                return json.loads(f.read())
+        return answer, state
+
+    def test_retry_after_is_honored_and_counted(self):
+        answer, state = self.flaky(2)
+        self.net.routes = [(r"^https://api\.openalex\.org/works/W111", answer)] + ROUTES
+        lit_http.set_rate_budget(300, 180)
+        w = lit.oa_get("/works/W111", {})
+        self.assertEqual(w["display_name"], "Conformal Prediction with Universal Portfolios")
+        self.assertEqual(state["n"], 3)
+        self.assertEqual(lit_http._waited["api.openalex.org"], 14.0)  # 2 x Retry-After 7 s
+        self.assertGreaterEqual(lit_http._gap["api.openalex.org"], 1.0)  # paced more slowly afterwards
+
+    def test_retry_after_http_date_and_cap(self):
+        err = urllib.error.HTTPError("u", 429, "x", {"Retry-After": "Wed, 21 Oct 2015 07:28:00 GMT"}, None)
+        self.assertEqual(lit_http.retry_after(err), 0.0)  # a date in the past: retry now
+        answer, _ = self.flaky(1, retry_after="3600")
+        self.net.routes = [(r"^https://api\.openalex\.org/works/W111", answer)] + ROUTES
+        lit_http.set_rate_budget(300, 180)
+        lit.oa_get("/works/W111", {})
+        self.assertEqual(lit_http._waited["api.openalex.org"], lit_http.MAX_WAIT)
+
+    def test_budget_exhausted_raises_rate_limited(self):
+        answer, state = self.flaky(10 ** 6, retry_after="60")
+        self.net.routes = [(r"^https://api\.openalex\.org/", answer)] + ROUTES
+        lit_http.set_rate_budget(300, 180)
+        with self.assertRaises(lit_http.RateLimited):
+            lit.oa_get("/works/W111", {})
+        self.assertEqual(state["n"], 4)  # three 60 s waits fill the 180 s share, the fourth 429 gives up
+        n = state["n"]
+        with self.assertRaises(lit_http.RateLimited):
+            lit.oa_get("/works/W111", {})
+        self.assertEqual(state["n"], n + 1)  # budget spent: one try, no more waiting
+
+    def test_verify_waits_out_429_instead_of_skipping(self):
+        oa, _ = self.flaky(3)
+        s2, _ = self.flaky(3, then="s2_paper_a.json")
+        self.net.routes = [(r"^https://api\.openalex\.org/works/(doi:10\.1234/cpup\.2023|W111)\?", oa),
+                           (r"^https://api\.semanticscholar\.org/graph/v1/paper/ARXIV:2301\.00001", s2)] + ROUTES
+        bib = os.path.join(self.tmp, "refs.bib")
+        with open(bib, "w", encoding="utf-8") as f:
+            f.write(BIB.split("@inproceedings")[0])
+        out = os.path.join(self.tmp, "cc", "report.jsonl")
+        self.gs("cite", "verify", bib, "--out", out)
+        r = read_jsonl(out)[0]
+        codes = {i["code"] for i in r["issues"]}
+        self.assertFalse({"LOOKUP_FAILED", "CHECK_SKIPPED"} & codes, r["issues"])
+        self.assertEqual(r["match"]["s2_id"], "a" * 40)
+
+    def test_verify_reports_lookup_failed_only_after_retries(self):
+        always, state = self.flaky(10 ** 6, retry_after="30")
+        self.net.routes = [(r"^https://(api\.openalex\.org|api\.semanticscholar\.org|export\.arxiv\.org)/", always)]
+        bib = os.path.join(self.tmp, "refs.bib")
+        with open(bib, "w", encoding="utf-8") as f:
+            f.write(sk_jmlr())
+        out = os.path.join(self.tmp, "cc", "report.jsonl")
+        code, _ = self.gs("cite", "verify", bib, "--out", out)
+        r = read_jsonl(out)[0]
+        self.assertEqual([i["code"] for i in r["issues"]], ["LOOKUP_FAILED"])
+        self.assertGreater(state["n"], 3)  # each source was retried before giving up
+        self.assertLessEqual(lit_http._waited[""], cite.RATE_WAIT_TOTAL)
 
 
 if __name__ == "__main__":

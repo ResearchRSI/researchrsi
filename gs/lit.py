@@ -16,7 +16,7 @@ Files
 Exit codes of search and chase: 0 every source answered, 2 some failed (partial results), 1 all failed.
 
 Other modules call this one in-process: `search_records()`, `resolve()`, `dedup()`, `read_any()`, `write_jsonl()`.
-Optional environment variables (see gs/lit_http.py): S2_API_KEY, OPENALEX_MAILTO.
+Optional environment variables (see gs/lit_http.py): S2_API_KEY, LABCREW_MAILTO (or OPENALEX_MAILTO).
 """
 import csv
 import difflib
@@ -41,6 +41,24 @@ SOURCES = ("openalex", "s2", "arxiv")
 log = H.log
 STATS = {}         # filled by the search functions for the current source, written to the run log
 LAST_ERRORS = []   # lookup failures (network, rate limit) during the most recent resolve()
+
+# ACM's prefix for Digital Library records without a registered DOI: such "DOIs" never resolve at doi.org.
+PLACEHOLDER_DOI_PREFIXES = ("10.5555/",)
+PREPRINT_SERVER_RE = re.compile(r"arxiv|corr\b|preprint|biorxiv|medrxiv|ssrn|research square", re.I)
+# Hosts of copies (institutional repositories, archives, aggregators): a record there is not a publication venue.
+REPOSITORY_RE = re.compile(r"repositor|research portal|\borbi\b|\bhal\b|archive ouverte|zenodo|figshare|eprints?\b|"
+                           r"dspace|scholarworks|digital commons|\bosf\b|research ?gate|europe pmc|pubmed central|"
+                           r"citeseer|institutional|open archive|university library|kitopen|\bopus\b", re.I)
+
+
+def is_placeholder_doi(doi):
+    return norm_doi(doi).startswith(PLACEHOLDER_DOI_PREFIXES)
+
+
+def is_repository(name, source_type=""):
+    """A repository or archive host (OpenAlex source type 'repository', or a known name), not a journal or
+    proceedings. Preprint servers count as repositories here too."""
+    return source_type == "repository" or bool(name and (REPOSITORY_RE.search(name) or PREPRINT_SERVER_RE.search(name)))
 
 
 class LitError(ValueError):
@@ -94,6 +112,8 @@ def record(**kw):
     r["arxiv"] = norm_arxiv(r["arxiv"]) or arxiv_from_doi(r["doi"])
     if r["doi"].startswith("10.48550/arxiv."):
         r["doi"] = ""  # arXiv's own DOI is just the preprint again; keep the arxiv id instead
+    if r["doi"].startswith(PLACEHOLDER_DOI_PREFIXES):
+        r["doi"] = ""  # a placeholder, not a registered DOI: the record is identified by its other fields
     r["title"] = re.sub(r"\s+", " ", str(r["title"])).strip()
     r["year"] = str(r["year"]) if r["year"] else ""
     r["citations"] = int(r["citations"]) if str(r["citations"]).isdigit() else ""
@@ -132,11 +152,14 @@ def from_oa(w, found_by):
     src = loc.get("source") or {}
     landing = loc.get("landing_page_url") or ""
     arx = ids.get("arxiv") or (landing if "arxiv.org" in landing else "")
+    venue = src.get("display_name") or ""
+    if is_repository(venue, src.get("type") or "") and not PREPRINT_SERVER_RE.search(venue):
+        venue = ""  # an institutional repository copy (ORBi, a university research portal, HAL) is not a venue
     return record(
         title=w.get("display_name"), year=w.get("publication_year"),
         authors="; ".join((a.get("author") or {}).get("display_name", "")
                           for a in (w.get("authorships") or [])),
-        venue=src.get("display_name"), doi=w.get("doi"), arxiv=arx,
+        venue=venue, doi=w.get("doi"), arxiv=arx,
         openalex=(w.get("id") or "").rsplit("/", 1)[-1], citations=w.get("cited_by_count"),
         url=landing or w.get("doi") or w.get("id"),
         abstract=oa_abstract(w.get("abstract_inverted_index")), sources="openalex",
