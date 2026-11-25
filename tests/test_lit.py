@@ -627,5 +627,19 @@ class TestRateLimits(NetCase):
         self.assertLessEqual(lit_http._waited[""], cite.RATE_WAIT_TOTAL)
 
 
+
+class TitleLabels(unittest.TestCase):
+    """An article-type label in front of a title is the same work; an erratum or a reply is not."""
+
+    def test_labels(self):
+        cited = "Selecting a Classification Method by Cross-Validation"
+        self.assertGreaterEqual(lit.title_score("Technical Note: Selecting a Classification Method by "
+                                                "Cross-Validation", cited), 0.99)
+        self.assertGreaterEqual(lit.title_score("Selecting a classification method by cross-validation", cited), 0.99)
+        self.assertLess(lit.title_score("Erratum: Selecting a Classification Method by Cross-Validation", cited), 0.9)
+        self.assertLess(lit.title_score("Reply to: Selecting a Classification Method by Cross-Validation", cited),
+                        0.9)
+
+
 if __name__ == "__main__":
     unittest.main()

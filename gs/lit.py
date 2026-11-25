@@ -430,8 +430,23 @@ def id_kind(s):
     return "title", s
 
 
+# Article-type labels some records put in front of the title ("Technical Note: Selecting a classification method
+# ...", Machine Learning 1993). They do not name a different work, unlike "Erratum:", "Correction:" or "Reply to:",
+# which are not stripped.
+TITLE_LABEL_RE = re.compile(r"^\s*(technical note|research note|short note|short paper|brief communication|"
+                            r"letter|research article|original article|regular article)\s*[:.\-]\s*", re.I)
+
+
+OTHER_WORK_RE = re.compile(r"^\s*(erratum|errata|correction|corrigendum|retraction|retracted|addendum|"
+                           r"reply|response|comment|comments|rejoinder|discussion)\b", re.I)
+
+
 def title_score(a, b):
-    return difflib.SequenceMatcher(None, norm_title(a), norm_title(b)).ratio()
+    a2, b2 = TITLE_LABEL_RE.sub("", a or ""), TITLE_LABEL_RE.sub("", b or "")
+    score = max(difflib.SequenceMatcher(None, norm_title(x), norm_title(y)).ratio() for x, y in ((a, b), (a2, b2)))
+    if bool(OTHER_WORK_RE.match(a2)) != bool(OTHER_WORK_RE.match(b2)):
+        score = min(score, 0.5)   # an erratum, a reply or a comment is a different work from the paper it names
+    return score
 
 
 def resolve_s2(ident):
