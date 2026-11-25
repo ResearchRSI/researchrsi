@@ -20,6 +20,8 @@ Do one check per call, as the scientist asks:
 
 Tools (`labcrew integrity <cmd> -h` for options), in order:
 - `labcrew integrity score|spec|references|method-code`: write `audit/<item>.json` with the mechanical checks.
+  `score` reruns from clean checkouts, in parallel; above 120 runs it checks a random sample stratified by folder
+  and records the seed. Use the default sample; do not pass `--inplace` unless the clean checkout cannot run.
 - `labcrew integrity close spec|references|method-code`: after you fill the open auditor checks, set pass or fail.
   `references` opens such checks only for references a source could not be reached for; each needs a DOI, arXiv
   id or URL.

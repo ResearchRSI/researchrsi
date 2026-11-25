@@ -6,11 +6,13 @@ whose status is "open" still holds checks for the auditor agent; `labcrew integr
 fail once they are filled. Then: `labcrew audit --item <item> --status pass|fail --evidence audit/<item>.json`.
 
 Subcommands
-  score [--paper <dir>] [--experiments <dir> ...] [--runs R ...] [--max-runs N] [--inplace] [--dry-run]
+  score [--paper <dir>] [--experiments <dir> ...] [--runs R ...] [--max-runs N | --all] [--jobs N] [--inplace]
+        [--dry-run]
         I1 score verification: reruns the recorded command of every finished run behind the paper's main results
         (the experiments folders of paper.json "results", else the best's folder), from a clean git worktree of the
         commit each run recorded (with its recorded uncommitted patch), and compares every recorded metric with
-        the rerun's (--rtol, --atol)
+        the rerun's (--rtol, --atol). More than 120 runs are checked on a random sample stratified by folder, with
+        the seed recorded (--max-runs N for another size, --all for every run); --jobs reruns in parallel
   spec
         I2 specification compliance and protocol immutability: the task card is locked; the sealed split matches
         its seal hashes and is out of the project; final evaluations stayed within the limit per promoted version (an
@@ -244,8 +246,7 @@ def import_source(rec, att_dir, metrics_file, _depth=0):
 def rerun(rec, att_dir, exp_dir, work, checkouts, inplace, timeout_h):
     """Run one recorded attempt again into a scratch folder. Returns (metrics, notes, where it ran)."""
     from . import exp as E
-    out = os.path.join(work, rec.get("run", "run"), rec.get("attempt", "a"))
-    os.makedirs(out, exist_ok=True)
+    out = tempfile.mkdtemp(prefix=f"{rec.get('run', 'run')}-{rec.get('attempt', 'a')}-", dir=work)
     with open(os.path.join(out, "config.json"), "w", encoding="utf-8") as f:
         json.dump(rec.get("config") or {}, f)
     att_abs = os.path.abspath(att_dir)
@@ -299,7 +300,84 @@ def close_enough(x, y, rtol, atol):
     return abs(x - y) <= atol + rtol * abs(x)
 
 
+AUTO_SAMPLE = 120     # without --max-runs or --all, a larger set of runs is checked on a random sample of this size
+
+
+def sample_runs(todo, n, seed):
+    """A random sample of n runs, stratified by experiments folder: every folder gets up to 3 runs first (while n
+    allows), the rest in proportion to the folder's size. The seed is recorded so that the same sample can be drawn again."""
+    import random
+    rng = random.Random(seed)
+    by = {}
+    for item in todo:
+        by.setdefault(item[0], []).append(item)
+    take = {e: 0 for e in by}
+    for r in range(1, 4):                       # up to 3 per folder, one round at a time, never more than n in all
+        for e, v in by.items():
+            if len(v) >= r and sum(take.values()) < n:
+                take[e] = r
+    left = max(0, n - sum(take.values()))
+    total = sum(len(v) - take[e] for e, v in by.items()) or 1
+    for e, v in by.items():
+        take[e] = min(len(v), take[e] + round(left * (len(v) - take[e]) / total))
+    out = []
+    for e, v in by.items():
+        out += sorted(rng.sample(v, take[e]), key=v.index)
+    return out
+
+
+def score_one(item, root, work, checkouts, lock, a):
+    """(check, finding or None) for one finished run."""
+    e, run, rec, att = item
+    tag = f"{os.path.relpath(e, root)}:{run}/{rec.get('attempt')}"
+    recorded = {k: (v.get("value") if isinstance(v, dict) else v) for k, v in (rec.get("metrics") or {}).items()}
+    recorded = {k: float(v) for k, v in recorded.items() if isinstance(v, (int, float)) and not isinstance(v, bool)}
+    timing = sorted(k for k in recorded if TIMING.search(k))
+    recorded = {k: v for k, v in recorded.items() if k not in timing}
+    if not recorded and rec.get("phase") == "adhoc":
+        return check(tag, None, "an ad hoc run with no metric (a diagnosis or a smoke test): nothing in the paper can "
+                                "come from it, so there is nothing to rerun"), None
+    if not recorded:
+        return check(tag, False, "the record holds no metric to compare"), f"{tag}: no recorded metric"
+    target, via = (rec, att, e), ""
+    if not rec.get("command"):
+        src, why = import_source(rec, att, metrics_name(e))
+        if not src:
+            return check(tag, False, why), f"{tag}: {why}"
+        target, via = src, f"imported; reran its source {src[0]['_source']}, "
+    t0 = time.time()
+    try:
+        got, notes, where = rerun(*target, work, LockedCheckouts(checkouts, lock), a.inplace, a.timeout)
+    except RuntimeError as err:
+        return (check(tag, False, f"clean checkout failed: {err}; rerun with --inplace to use the working tree"),
+                f"{tag}: clean checkout failed ({err})")
+    pairs, bad = {}, []
+    for k, v in recorded.items():
+        w = got.get(k)
+        pairs[k] = [v, w]
+        if w is None or not close_enough(v, w, a.rtol, a.atol):
+            bad.append(f"{k} recorded {v:.6g}, rerun {'missing' if w is None else f'{w:.6g}'}")
+    if timing:
+        notes = notes + [f"timing not compared: {', '.join(timing[:6])}{' ...' if len(timing) > 6 else ''}"]
+    c = check(tag, not bad, via + ("; ".join(bad + notes) or f"every metric reproduced ({where})"),
+              metrics=pairs, ran_in=where, seconds=round(time.time() - t0, 2))
+    return c, (f"{tag}: " + "; ".join(bad + notes)) if bad else None
+
+
+class LockedCheckouts:
+    """Checkouts shared by parallel reruns: creating a worktree is serialized."""
+
+    def __init__(self, inner, lock):
+        self.inner, self.lock = inner, lock
+
+    def get(self, *args):
+        with self.lock:
+            return self.inner.get(*args)
+
+
 def cmd_score(a):
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
     d, st, cfg, root = ctx(a)
     pdir = paper_dir(a, st, cfg, required=not a.experiments)
     folders = experiment_folders(a, st, cfg, root, pdir)
@@ -310,71 +388,38 @@ def cmd_score(a):
         if not os.path.isdir(os.path.join(e, "runs")):
             S.die(f"{e} has no runs/ folder")
         todo += [(e, run, rec, att) for run, rec, att in finished_runs(e, set(a.runs) if a.runs else None)]
-    if a.max_runs and len(todo) > a.max_runs:
-        step = len(todo) / a.max_runs
-        todo = [todo[int(i * step)] for i in range(a.max_runs)]
+    found = len(todo)
+    n = a.max_runs if a.max_runs else (0 if a.all or a.runs else AUTO_SAMPLE)
+    seed = a.sample_seed if a.sample_seed is not None else int.from_bytes(os.urandom(4), "big")
+    sample = None
+    if n and found > n:
+        todo = sample_runs(todo, n, seed)
+        sample = {"of": found, "rerun": len(todo), "seed": seed, "rule": "random, stratified by experiments folder "
+                  "(at least 3 per folder), drawn with this seed (`--max-runs N --sample-seed S` draws it again)"}
     if a.dry_run:
         for e, run, rec, _ in todo:
             print(f"{os.path.relpath(e, root)} {run}: {rec.get('command')}  (cwd {rec.get('cwd')}, commit "
                   f"{(rec.get('code') or {}).get('commit')})")
-        print(f"{len(todo)} run(s) would be rerun")
+        print(f"{len(todo)} run(s) would be rerun" + (f" (a sample of {found}, seed {seed})" if sample else ""))
         return 0
-    checks, findings = [], []
+    if sample:
+        print(f"checking a random sample of {len(todo)} of {found} runs (seed {seed}); --all reruns every run")
     work = tempfile.mkdtemp(prefix="gs-integrity-score-")
-    checkouts = Checkouts(work)
+    checkouts, lock = Checkouts(work), threading.Lock()
     try:
-        for e, run, rec, att in todo:
-            tag = f"{os.path.relpath(e, root)}:{run}/{rec.get('attempt')}"
-            recorded = {k: (v.get("value") if isinstance(v, dict) else v) for k, v in (rec.get("metrics") or {}).items()}
-            recorded = {k: float(v) for k, v in recorded.items() if isinstance(v, (int, float)) and not isinstance(v, bool)}
-            timing = sorted(k for k in recorded if TIMING.search(k))
-            recorded = {k: v for k, v in recorded.items() if k not in timing}
-            if not recorded and rec.get("phase") == "adhoc":
-                checks.append(check(tag, None, "an ad hoc run with no metric (a diagnosis or a smoke test): nothing "
-                                    "in the paper can come from it, so there is nothing to rerun"))
-                continue
-            if not recorded:
-                checks.append(check(tag, False, "the record holds no metric to compare"))
-                findings.append(f"{tag}: no recorded metric")
-                continue
-            target, via = (rec, att, e), ""
-            if not rec.get("command"):
-                src, why = import_source(rec, att, metrics_name(e))
-                if not src:
-                    checks.append(check(tag, False, why))
-                    findings.append(f"{tag}: {why}")
-                    continue
-                target, via = src, f"imported; reran its source {src[0]['_source']}, "
-            t0 = time.time()
-            try:
-                got, notes, where = rerun(*target, work, checkouts, a.inplace, a.timeout)
-            except RuntimeError as err:
-                checks.append(check(tag, False, f"clean checkout failed: {err}; rerun with --inplace to use the "
-                                    "working tree"))
-                findings.append(f"{tag}: clean checkout failed ({err})")
-                continue
-            pairs, bad = {}, []
-            for k, v in recorded.items():
-                w = got.get(k)
-                pairs[k] = [v, w]
-                if w is None or not close_enough(v, w, a.rtol, a.atol):
-                    bad.append(f"{k} recorded {v:.6g}, rerun {'missing' if w is None else f'{w:.6g}'}")
-            ok = not bad
-            if timing:
-                notes = notes + [f"timing not compared: {', '.join(timing[:6])}{' ...' if len(timing) > 6 else ''}"]
-            checks.append(check(tag, ok, via + ("; ".join(bad + notes) or f"every metric reproduced ({where})"),
-                                metrics=pairs, ran_in=where, seconds=round(time.time() - t0, 2)))
-            if not ok:
-                findings.append(f"{tag}: " + "; ".join(bad + notes))
+        with ThreadPoolExecutor(max_workers=max(1, a.jobs)) as pool:
+            results = list(pool.map(lambda it: score_one(it, root, work, checkouts, lock, a), todo))
     finally:
         checkouts.close()
         shutil.rmtree(work, ignore_errors=True)
+    checks = [c for c, _ in results]
+    findings = [f for _, f in results if f]
     if not todo:
         findings.append("no finished run found to rerun")
     status = "pass" if any(c["ok"] for c in checks) and all(c["ok"] is not False for c in checks) else "fail"
     rec = evidence("score", status, checks, findings, paper=os.path.relpath(pdir, root) if pdir else None,
                    experiments=[os.path.relpath(e, root) for e in folders], rtol=a.rtol, atol=a.atol,
-                   sampled=bool(a.max_runs or a.runs))
+                   sampled=bool(sample or a.runs), sample=sample)
     save(out_path(a, root, "score"), rec, root, d)
     return 0 if status == "pass" else 1
 
@@ -796,7 +841,11 @@ def add_parsers(sub):
     p.add_argument("--paper")
     p.add_argument("--experiments", action="append", metavar="DIR")
     p.add_argument("--runs", nargs="*", help="rerun only these runs")
-    p.add_argument("--max-runs", type=int, default=0, help="rerun an evenly spaced sample of at most N runs")
+    p.add_argument("--max-runs", type=int, default=0,
+                   help=f"rerun a random sample of at most N runs, stratified by folder (default {AUTO_SAMPLE})")
+    p.add_argument("--all", action="store_true", help="rerun every run, however many")
+    p.add_argument("--sample-seed", type=int, help="the seed of the sample (default: random, recorded)")
+    p.add_argument("--jobs", type=int, default=min(8, os.cpu_count() or 1), help="reruns at the same time")
     p.add_argument("--rtol", type=float, default=1e-4)
     p.add_argument("--atol", type=float, default=1e-8)
     p.add_argument("--timeout", type=float, metavar="HOURS")

@@ -373,6 +373,20 @@ class Score(Base):
         self.assertEqual(rec["status"], "pass")
         self.assertEqual([c["ok"] for c in rec["checks"]].count(None), 1)
 
+    def test_sample_is_stratified_and_seeded(self):
+        from gs import paper_integrity as PI
+        todo = [("a", f"r{i}", {}, "") for i in range(50)] + [("b", f"q{i}", {}, "") for i in range(4)]
+        one = PI.sample_runs(todo, 10, 7)
+        self.assertEqual(one, PI.sample_runs(todo, 10, 7), "the same seed draws the same sample")
+        self.assertEqual(len(one), 10)
+        self.assertGreaterEqual(sum(1 for x in one if x[0] == "b"), 3, "a small folder keeps at least 3 runs")
+        r = self.gs("integrity", "score", "--experiments", "exp", "--max-runs", "1", "--sample-seed", "3",
+                    cwd=self.root)
+        self.assertEqual(r.returncode, 0, r.out)
+        rec = jload(os.path.join(self.root, "audit", "score.json"))
+        self.assertEqual((rec["sample"]["of"], rec["sample"]["rerun"], rec["sample"]["seed"]), (2, 1, 3))
+        self.assertEqual(len(PI.sample_runs(todo, 2, 1)), 2, "--max-runs is a hard cap")
+
     def test_dry_run_and_sample(self):
         r = self.gs("integrity", "score", "--experiments", "exp", "--dry-run", "--max-runs", "1", cwd=self.root)
         self.assertEqual(r.returncode, 0, r.out)
