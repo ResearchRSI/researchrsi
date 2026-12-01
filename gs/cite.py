@@ -824,6 +824,7 @@ def finish(ref, rec, info, issues):
         # Without a DOI (OpenReview, most NeurIPS/ICLR/ICML papers) the databases usually date the
         # arXiv version, so the publication year cannot be confirmed here and is never changed.
         years = [int(y) for y in ((info.get("pub_date") or "")[:4], str(rec.get("year", ""))) if str(y).isdigit()]
+        incomplete = any(c == "CHECK_SKIPPED" for _, c, _ in issues)
         earliest = min(years) if years else None
         pub_year = bib_year or str(earliest or "")
         # A venue version without a DOI (JMLR 2011, NeurIPS Datasets and Benchmarks 2021) carries its own year.
@@ -833,6 +834,15 @@ def finish(ref, rec, info, issues):
         elif bib_year.isdigit() and earliest and earliest <= int(bib_year) <= earliest + 1:
             issues.append(("info", "YEAR_UNCONFIRMED", f"no DOI record; first appeared {earliest}, cited as "
                                                        f"{bib_year} (plausible, not confirmed)"))
+        elif bib_year.isdigit() and incomplete and (
+                (earliest and earliest <= int(bib_year) <= earliest + 3)
+                or any(abs(int(bib_year) - y) <= 1 for y in venue_years)):
+            # A source that dates venue versions did not answer (rate limit): a journal year a little after the
+            # preprint, or a year next to a listed version's, cannot be judged, so it is not called wrong.
+            known = [f"first appeared {earliest}"] if earliest else []
+            known += [f"{v['venue']} {y} ({v['source']})" for y, v in sorted(venue_years.items())]
+            issues.append(("info", "YEAR_UNCONFIRMED", f"no DOI record and the venue evidence is incomplete; cited "
+                                                       f"as {bib_year}, known: {'; '.join(known)} (not confirmed)"))
         elif bib_year and (earliest or venue_years) and not version_mismatch:
             known = [f"first appeared {earliest}"] if earliest else []
             known += [f"{v['venue']} {y} ({v['source']})" for y, v in sorted(venue_years.items())]

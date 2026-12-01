@@ -51,6 +51,15 @@ REPOSITORY_RE = re.compile(r"repositor|research portal|\borbi\b|\bhal\b|archive 
                            r"citeseer|institutional|open archive|university library|kitopen|\bopus\b", re.I)
 
 
+def split_joined(name):
+    """One author entry that holds several full names ("Ron Cole, Mark Fanty", as dataset registries record their
+    creators) split into those names. A surname-first name ("Cole, Ron") is one name and is left as it is."""
+    parts = [x.strip() for x in (name or "").split(",")]
+    if len(parts) > 1 and all(len(x.split()) >= 2 for x in parts):
+        return parts
+    return [name] if name else []
+
+
 def is_placeholder_doi(doi):
     return norm_doi(doi).startswith(PLACEHOLDER_DOI_PREFIXES)
 
@@ -157,8 +166,8 @@ def from_oa(w, found_by):
         venue = ""  # an institutional repository copy (ORBi, a university research portal, HAL) is not a venue
     return record(
         title=w.get("display_name"), year=w.get("publication_year"),
-        authors="; ".join((a.get("author") or {}).get("display_name", "")
-                          for a in (w.get("authorships") or [])),
+        authors="; ".join(n for a in (w.get("authorships") or [])
+                          for n in split_joined((a.get("author") or {}).get("display_name", ""))),
         venue=venue, doi=w.get("doi"), arxiv=arx,
         openalex=(w.get("id") or "").rsplit("/", 1)[-1], citations=w.get("cited_by_count"),
         url=landing or w.get("doi") or w.get("id"),

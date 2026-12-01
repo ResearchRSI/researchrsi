@@ -13,6 +13,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 import tempfile
 import unittest
 
@@ -362,6 +363,59 @@ class Score(Base):
         r = self.gs("integrity", "score", "--experiments", "exp", "--runs", "adhoc.d1", cwd=self.root)
         self.assertEqual(r.returncode, 0, r.out)
         self.assertIn("clean checkout", jload(os.path.join(self.root, "audit", "score.json"))["checks"][0]["ran_in"])
+
+    def test_input_committed_after_the_run_is_copied_in(self):
+        # A gate record written before the run but committed after it: the clean checkout of the run's commit gets it.
+        write(os.path.join(self.root, "train.py"), TRAIN.replace(
+            "0.5 + seed / 100", "0.5 + seed / 100 + int(open('exp/gate.txt').read()) / 1000"))
+        git(self.root, "add", "train.py")
+        git(self.root, "commit", "-qm", "reads the gate record")
+        write(os.path.join(self.root, "exp", "gate.txt"), "3")
+        os.utime(os.path.join(self.root, "exp", "gate.txt"), (time.time() - 60, time.time() - 60))
+        r = self.gs("exp", "run", "exp", "--adhoc", "g1", "--arm", "A1", "--seed", "1", "--", sys.executable,
+                    "train.py", "{seed}", "{run_dir}", cwd=self.root)
+        self.assertEqual(r.returncode, 0, r.out)
+        git(self.root, "add", "exp/gate.txt")
+        git(self.root, "commit", "-qm", "gate record")
+        r = self.gs("integrity", "score", "--experiments", "exp", "--runs", "adhoc.g1", cwd=self.root)
+        self.assertEqual(r.returncode, 0, r.out)
+        c = jload(os.path.join(self.root, "audit", "score.json"))["checks"][0]
+        self.assertIn("committed later but on disk before the run started: exp/gate.txt", c["ran_in"])
+
+    def test_input_written_after_the_run_is_not_copied_in(self):
+        write(os.path.join(self.root, "train.py"), TRAIN.replace(
+            "0.5 + seed / 100", "0.5 + seed / 100 + int(open('exp/gate.txt').read()) / 1000"))
+        git(self.root, "add", "train.py")
+        git(self.root, "commit", "-qm", "reads the gate record")
+        write(os.path.join(self.root, "exp", "gate.txt"), "3")
+        r = self.gs("exp", "run", "exp", "--adhoc", "g2", "--arm", "A1", "--seed", "1", "--", sys.executable,
+                    "train.py", "{seed}", "{run_dir}", cwd=self.root)
+        self.assertEqual(r.returncode, 0, r.out)
+        write(os.path.join(self.root, "exp", "gate.txt"), "4")       # rewritten after the run, then committed
+        os.utime(os.path.join(self.root, "exp", "gate.txt"), (time.time() + 60, time.time() + 60))
+        git(self.root, "add", "exp/gate.txt")
+        git(self.root, "commit", "-qm", "gate record")
+        r = self.gs("integrity", "score", "--experiments", "exp", "--runs", "adhoc.g2", cwd=self.root)
+        self.assertEqual(r.returncode, 1, r.out)
+
+    def test_ignored_cache_is_not_linked(self):
+        # A cache of results the runs wrote would let a rerun recompute nothing.
+        write(os.path.join(self.root, ".gitignore"), "cache/\n")
+        write(os.path.join(self.root, "train.py"), TRAIN.replace(
+            "0.5 + seed / 100", "(float(open('cache/acc').read()) if os.path.exists('cache/acc') else 0.5 + seed / 100)"
+        ).replace("import json", "import json, os"))
+        git(self.root, "add", ".gitignore", "train.py")
+        git(self.root, "commit", "-qm", "caches")
+        r = self.gs("exp", "run", "exp", "--adhoc", "c1", "--arm", "A1", "--seed", "1", "--", sys.executable,
+                    "train.py", "{seed}", "{run_dir}", cwd=self.root)
+        self.assertEqual(r.returncode, 0, r.out)
+        p = os.path.join(self.root, "exp", "runs", "adhoc.c1", "a1", "run.json")
+        rec = jload(p)
+        rec["metrics"]["test/acc"]["value"] = 0.9                    # a wrong record, and a cache that agrees with it
+        jsave(p, rec)
+        write(os.path.join(self.root, "cache", "acc"), "0.9")
+        r = self.gs("integrity", "score", "--experiments", "exp", "--runs", "adhoc.c1", cwd=self.root)
+        self.assertEqual(r.returncode, 1, r.out)
 
     def test_adhoc_run_without_metric_is_skipped(self):
         r = self.gs("exp", "run", "exp", "--adhoc", "look", "--", sys.executable, "-c", "print('looked')",

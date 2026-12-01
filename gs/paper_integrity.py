@@ -182,20 +182,23 @@ class Checkouts:
     def __init__(self, base):
         self.base, self.made = base, {}
 
-    def get(self, repo, commit, patch=None):
-        key = (repo, commit, patch)
+    def get(self, repo, commit, patch=None, late=()):
+        key = (repo, commit, patch, tuple(late))
         if key in self.made:
             return self.made[key]
         wt = os.path.join(self.base, f"wt-{len(self.made)}-{commit[:12]}")
         git(repo, "worktree", "add", "--detach", wt, commit, check_=True)
         if patch:
             git(wt, "apply", "--whitespace=nowarn", patch, check_=True)
+        for rel in late:
+            os.makedirs(os.path.dirname(os.path.join(wt, rel)), exist_ok=True)
+            shutil.copy2(os.path.join(repo, rel), os.path.join(wt, rel))
         link_ignored(repo, wt)
         self.made[key] = wt
         return wt
 
     def close(self):
-        for (repo, _, _), wt in self.made.items():
+        for (repo, *_), wt in self.made.items():
             git(repo, "worktree", "remove", "--force", wt)
         self.made = {}
 
@@ -204,19 +207,51 @@ NOT_LINKED = {".git", ".gs", ".labcrew", "__pycache__"}
 
 
 def link_ignored(repo, wt):
-    """Link the files git ignores (data, caches of inputs) from the project into a clean worktree, so a rerun finds the
-    same inputs. The sealed split is not among them: it lives in the hooks' vault, outside the project."""
+    """Link the files git ignores (data, downloaded inputs) from the project into a clean worktree, so a rerun finds the
+    same inputs. A cache of results is not linked: a rerun that read it would recompute nothing. The sealed split is not among them: it lives in the hooks' vault, outside the project."""
     r = git(repo, "ls-files", "--others", "--ignored", "--exclude-standard", "--directory")
     for rel in r.stdout.splitlines():
         rel = rel.strip().rstrip("/")
         parts = rel.split("/")
-        if not rel or NOT_LINKED & set(parts) or rel.endswith((".pyc", ".log")):
+        if not rel or NOT_LINKED & set(parts) or rel.endswith((".pyc", ".log")) or is_cache(rel):
             continue
         src, dst = os.path.join(repo, rel), os.path.join(wt, rel)
         if os.path.lexists(dst) or not os.path.exists(src):
             continue
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         os.symlink(os.path.abspath(src), dst)
+
+
+CACHE = re.compile(r"(^|[._-])(cache|caches|cached|joblib|memo)($|[._-])", re.I)
+
+
+def is_cache(rel):
+    """A path under a folder named like a cache: results the runs stored to reuse, not an input of theirs."""
+    return any(CACHE.search(p) for p in rel.split("/"))
+
+
+def late_inputs(top, commit, start):
+    """Files that the run's commit lacks but a later commit added, and that were already on disk, unchanged since,
+    when the run started (a gate record or a plan written before the run and committed after it). A clean checkout
+    of the commit gets copies of them, so the rerun sees what the run saw. Run folders, caches and files never
+    committed are not included: what the runs themselves wrote is not an input."""
+    import datetime
+    try:
+        t0 = datetime.datetime.fromisoformat(str(start)).timestamp()
+    except (TypeError, ValueError):
+        return []
+    r = git(top, "diff", "--name-only", "--no-renames", "--diff-filter=A", commit, "HEAD")
+    if r.returncode != 0:
+        return []
+    changed = set(git(top, "diff", "--name-only", "HEAD").stdout.split("\n"))
+    out = []
+    for f in sorted(set(r.stdout.split("\n")) - {""} - changed):
+        path = os.path.join(top, f)
+        if "/runs/" in f"/{f}" or is_cache(f) or not os.path.isfile(path):
+            continue
+        if os.path.getmtime(path) <= t0:
+            out.append(f)
+    return out
 
 
 def import_source(rec, att_dir, metrics_file, _depth=0):
@@ -259,13 +294,18 @@ def rerun(rec, att_dir, exp_dir, work, checkouts, inplace, timeout_h):
     if not inplace and repo and commit and commit != "no commit yet" and git_top(repo):
         top = git_top(repo)
         patch = os.path.join(exp_dir, code["patch"]) if code.get("dirty") and code.get("patch") else None
-        wt = checkouts.get(top, commit, patch)
+        late = late_inputs(top, commit, rec.get("start"))
+        wt = checkouts.get(top, commit, patch, late)
         exp_abs = os.path.abspath(exp_dir)
         token = "\0EXPDIR\0"
         cmd = subst(subst(subst(rec["command"], [(exp_abs, token)] + pairs), [(top, wt)]), [(token, exp_abs)])
         rel = os.path.relpath(os.path.abspath(cwd), top)
         cwd = os.path.join(wt, rel) if not rel.startswith("..") else cwd
         where = f"clean checkout of {commit[:12]}" + (" with its recorded patch" if patch else "")
+        if late:
+            shown = ", ".join(late[:4])
+            where += (f" plus {len(late)} input file(s) committed later but on disk before the run started: "
+                      f"{shown}{' ...' if len(late) > 4 else ''}")
     else:
         cmd = subst(rec["command"], pairs)
     env = dict(os.environ)

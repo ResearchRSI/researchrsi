@@ -514,6 +514,27 @@ class TestCiteVersions(NetCase):
         _, r, codes = self.verify(sk_jmlr(authors=four), routes)
         self.assertEqual(r["status"], "ok", r["issues"])
 
+    def test_journal_year_unconfirmed_while_venue_sources_are_out(self):
+        # DBLP did not answer and no source lists the JMLR version: a journal year two years after the preprint
+        # cannot be judged (it is not called wrong); one far from every known date still is.
+        wall = lambda url: "<!doctype html><title>Making sure you're not a bot!</title>"  # noqa: E731
+        routes = sk_routes()
+        routes[routes.index((r"^https://dblp\.org/search/publ/api\?", 404))] = (r"^https://dblp\.org/", wall)
+        four = "Pedregosa, Fabian and Varoquaux, Gael and Gramfort, Alexandre and Louppe, Gilles"
+        eprint = ",\n  eprint = {1201.0490},\n  archivePrefix = {arXiv}"
+        _, r, codes = self.verify(sk_jmlr(authors=four, year="2014", extra=eprint), routes)
+        self.assertEqual(r["status"], "ok", r["issues"])
+        self.assertIn("YEAR_UNCONFIRMED", codes)
+        _, r, codes = self.verify(sk_jmlr(authors=four, year="2019", extra=eprint), routes)
+        self.assertEqual(codes["YEAR_MISMATCH"]["severity"], "warn")
+
+    def test_registry_author_entry_holding_several_names(self):
+        # Dataset registries (UCI through DataCite, then OpenAlex) can store all creators as one author.
+        w = oa_work("UCI Machine Learning Repository", "repository", authors=["Ron Cole, Mark Fanty"], title="ISOLET")
+        self.assertEqual(lit.from_oa(w, "test")["authors"], "Ron Cole; Mark Fanty")
+        self.assertEqual(lit.split_joined("Cole, Ron"), ["Cole, Ron"])
+        self.assertEqual(lit.split_joined("van der Berg, Jan"), ["van der Berg, Jan"])
+
     # --- strict cases stay strict
 
     def test_wrong_year_for_every_version_still_fails(self):
