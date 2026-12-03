@@ -2,7 +2,7 @@
 
 ## paperanchor/
 
-The checker package of PaperAnchor (https://github.com/thanh-huy-nguyen/paperanchor), MIT License, copied without
+The checker package of PaperAnchor (https://github.com/ScientistCrew/paperanchor), MIT License, copied without
 changes from commit c9e3105161ab (version 0.1.0). Its license is `paperanchor/LICENSE`.
 
 labcrew uses it as hook gate G5 (`gs/hooks/g5_paper.py`): every number added to a paper's .tex files must
