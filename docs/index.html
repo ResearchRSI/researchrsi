@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LabCrew: a research crew of Claude Code agents</title>
+<meta name="description" content="LabCrew is a Claude Code plugin that runs a research lab as 37 agents: they read the field, argue ideas, test hypotheses, and write and defend the paper, with a command-line tool that records every hand-off and refuses any step the evidence does not carry.">
+<meta property="og:title" content="LabCrew: a research crew of Claude Code agents">
+<meta property="og:description" content="Give it a state-of-the-art paper, its code and its benchmark. It finds the method's limits, argues about how to beat them, runs the experiments, and returns a new method with a reviewed and audited paper.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Ccircle cx='22' cy='22' r='21' fill='%234E2A84'/%3E%3Cpath d='M17 12 V30 H29' fill='none' stroke='%23F6F1E7' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='29' cy='14' r='2.2' fill='%23F6F1E7'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F6F1E7;--paper2:#EDE5D3;--card:#FFFDF8;--edge:#D6C8AA;--rule:#E4D9C2;
+  --ink:#1F1A16;--muted:#4D453E;--soft:#6B6158;
+  --purple:#4E2A84;--purple-dk:#381D60;--lilac:#B6ACD1;--lav:#F1EEF7;
+  --brass:#8C6B28;--brass-lt:#D2AE62;--green:#2F5D3A;--ox:#8E2332;--navy:#2D4B73;
+  --night:#1A1423;--night2:#251D31;--nrule:#3B3049;--nink:#F3ECDF;--nmuted:#C9BFD9;
+  --serif:"Source Serif 4",Georgia,serif;--display:"Cormorant Garamond",Georgia,serif;
+  --sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--serif);font-size:18px;line-height:1.62;overflow-x:hidden}
+a{color:var(--purple);text-underline-offset:2px}
+img{max-width:100%;height:auto;display:block}
+code{font-family:var(--mono);font-size:.84em;background:var(--paper2);border:1px solid var(--rule);border-radius:5px;padding:1px 5px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+@media (max-width:600px){.wrap{padding:0 16px}body{font-size:17px}}
+
+/* nav */
+nav{position:sticky;top:0;z-index:20;background:rgba(246,241,231,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--edge)}
+nav .wrap{display:flex;align-items:center;gap:20px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font-family:var(--display);font-size:28px;font-weight:700;letter-spacing:.01em}
+.brand svg{width:30px;height:30px;flex:none}
+nav .links{margin-left:auto;display:flex;gap:22px;align-items:center;font-family:var(--sans);font-size:15px}
+nav .links a{color:var(--muted);text-decoration:none}
+nav .links a:hover{color:var(--purple)}
+nav .gh{border:1px solid var(--purple);border-radius:999px;padding:5px 14px;color:var(--purple)!important;white-space:nowrap}
+@media (max-width:880px){nav .links a:not(.gh){display:none}}
+
+/* hero */
+.hero{position:relative;padding:68px 0 56px;border-bottom:1px solid var(--edge);
+  background-color:var(--paper);
+  background-image:linear-gradient(var(--rule) 1px,transparent 1px),linear-gradient(90deg,var(--rule) 1px,transparent 1px);
+  background-size:32px 32px;background-position:-1px -1px}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(246,241,231,.55),rgba(246,241,231,.92) 70%);pointer-events:none}
+.hero .wrap{position:relative}
+.hero .lead{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:48px;align-items:end;border-left:3px solid var(--ox);padding-left:28px}
+@media (max-width:900px){.hero .lead{grid-template-columns:minmax(0,1fr);gap:22px;padding-left:18px}}
+.kicker{font-family:var(--sans);font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ox)}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(60px,9vw,112px);line-height:.92;margin:10px 0 16px;color:var(--purple-dk);letter-spacing:-.01em}
+.tagline{font-style:italic;font-size:clamp(22px,2.6vw,29px);line-height:1.32;margin:0;color:var(--ink)}
+.lede{color:var(--muted);margin:0 0 22px}
+.btns{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:10px;text-decoration:none;font-family:var(--sans);font-weight:600;font-size:15px;border:1px solid var(--purple)}
+.btn.primary{background:var(--purple);color:#fff}
+.btn.ghost{color:var(--purple);background:var(--card)}
+.btn:hover{transform:translateY(-1px)}
+.herofig{margin-top:44px;background:#fff;border:1px solid var(--edge);border-radius:16px;padding:18px;box-shadow:0 14px 40px rgba(46,30,20,.10)}
+.herofig .scroll{overflow-x:auto}
+.herofig .hint{display:none;font-family:var(--sans);font-size:13px;color:var(--soft);margin:8px 4px 0}
+@media (max-width:600px){.herofig{padding:8px;border-radius:12px;margin-top:30px}.herofig .scroll img{min-width:820px}.herofig .hint{display:block}}
+
+/* sections */
+section{padding:84px 0}
+@media (max-width:600px){section{padding:60px 0}}
+section.alt{background:var(--paper2);border-top:1px solid var(--edge);border-bottom:1px solid var(--edge)}
+section.dark{background:var(--night);color:var(--nink)}
+.eyebrow{font-family:var(--sans);font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--brass);margin:0 0 8px}
+section.dark .eyebrow{color:var(--brass-lt)}
+h2{font-family:var(--display);font-weight:700;font-size:clamp(36px,4.6vw,52px);line-height:1.05;margin:0 0 16px;color:var(--purple-dk)}
+section.dark h2{color:var(--nink)}
+h3{font-family:var(--display);font-weight:700;font-size:27px;line-height:1.15;margin:0 0 6px}
+.sub{color:var(--muted);max-width:780px;margin:0 0 36px}
+section.dark .sub{color:var(--nmuted)}
+.prose{max-width:760px}
+.prose p{margin:0 0 18px}
+.cap{font-size:15.5px;color:var(--soft);margin:12px 2px 0;line-height:1.5}
+section.dark .cap{color:var(--nmuted)}
+.figure{background:#fff;border:1px solid var(--edge);border-radius:14px;padding:16px}
+@media (max-width:600px){.figure{padding:8px}}
+
+/* teams */
+.teams{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+@media (max-width:980px){.teams{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.teams{grid-template-columns:minmax(0,1fr)}}
+.team{background:var(--card);border:1px solid var(--edge);border-top:4px solid var(--c);border-radius:12px;padding:20px 20px 18px}
+.team .n{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--purple);color:#fff;font-family:var(--sans);font-weight:600;font-size:14px;margin-bottom:10px}
+.team h3{color:var(--c)}
+.team .who{font-family:var(--sans);font-size:14px;color:var(--muted);line-height:1.5;margin:0 0 12px}
+.team .what{font-size:16px;margin:0;border-top:1px solid var(--rule);padding-top:10px}
+.conductor{margin-top:18px;display:flex;gap:14px;align-items:flex-start;background:var(--lav);border:1px solid var(--lilac);border-radius:12px;padding:16px 20px;font-size:16.5px}
+.conductor svg{flex:none;width:26px;height:26px;margin-top:2px}
+
+/* loop */
+.loop{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr) 44px minmax(0,1fr) 44px minmax(0,1fr);align-items:stretch;margin-top:46px}
+.step{background:var(--card);border:1px solid var(--edge);border-radius:12px;padding:18px 18px 16px}
+.step .tag{font-family:var(--sans);font-size:12.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--brass)}
+.step h3{font-size:25px;color:var(--purple-dk);margin:4px 0 6px}
+.step p{margin:0;font-size:16px;color:var(--muted)}
+.arrow{display:flex;align-items:center;justify-content:center}
+.arrow span{width:30px;height:30px;border-radius:50%;background:var(--purple);display:flex;align-items:center;justify-content:center}
+.arrow svg{width:16px;height:16px}
+.loopback{grid-column:1/-1;display:flex;align-items:center;gap:12px;margin-top:14px;font-family:var(--sans);font-size:14.5px;color:var(--purple)}
+.loopback::before,.loopback::after{content:"";flex:1;height:2px;background:repeating-linear-gradient(90deg,var(--lilac) 0 8px,transparent 8px 14px)}
+@media (max-width:900px){
+  .loop{grid-template-columns:minmax(0,1fr)}
+  .arrow{height:40px}.arrow span{transform:rotate(90deg)}
+}
+
+/* integrity */
+.guards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media (max-width:900px){.guards{grid-template-columns:minmax(0,1fr)}}
+.guard{background:var(--night2);border:1px solid var(--nrule);border-radius:14px;padding:22px}
+.guard .ic{width:34px;height:34px;margin-bottom:10px}
+.guard h3{color:var(--nink);font-size:26px}
+.guard p{margin:0;color:var(--nmuted);font-size:16.5px}
+.audit{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.6fr);gap:28px;align-items:start}
+@media (max-width:900px){.audit{grid-template-columns:minmax(0,1fr)}}
+.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:600px){.checks{grid-template-columns:minmax(0,1fr)}}
+.check{border:1px solid var(--nrule);border-radius:10px;padding:12px 14px;background:rgba(255,255,255,.03)}
+.check b{font-family:var(--sans);font-weight:600;color:var(--brass-lt);font-size:14px;letter-spacing:.06em;margin-right:6px}
+.check span{display:block;color:var(--nink);font-size:16px;margin-top:2px}
+.check small{display:block;color:var(--nmuted);font-size:14.5px;line-height:1.45;margin-top:4px}
+.modes{margin-top:26px;color:var(--nmuted);font-size:15.5px;max-width:860px}
+.modes code{background:var(--night2);border-color:var(--nrule);color:var(--nink)}
+
+/* dashboard */
+.browser{background:#fff;border:1px solid var(--edge);border-radius:14px;overflow:hidden;box-shadow:0 16px 44px rgba(46,30,20,.12)}
+.browser .bar{display:flex;align-items:center;gap:7px;padding:10px 14px;background:var(--paper2);border-bottom:1px solid var(--edge);font-family:var(--mono);font-size:13px;color:var(--soft);min-width:0}
+.browser .bar i{width:11px;height:11px;border-radius:50%;background:var(--edge);flex:none}
+.browser .bar span{margin-left:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.viewport{position:relative;max-height:720px;overflow:hidden;display:block}
+.viewport::after{content:"";position:absolute;left:0;right:0;bottom:0;height:110px;background:linear-gradient(rgba(255,255,255,0),#fff)}
+@media (max-width:600px){.viewport{max-height:440px}}
+.open{position:absolute;z-index:2;bottom:16px;left:50%;transform:translateX(-50%);font-family:var(--sans);font-size:14px;font-weight:600;background:var(--purple);color:#fff;text-decoration:none;border-radius:999px;padding:7px 16px;white-space:nowrap}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:22px;align-items:start}
+@media (max-width:800px){.pair{grid-template-columns:minmax(0,1fr)}}
+.pair a{display:block;border:1px solid var(--edge);border-radius:12px;overflow:hidden;background:#fff}
+.cmd{display:inline-block;font-family:var(--mono);font-size:15px;background:var(--night);color:var(--nink);border-radius:8px;padding:6px 12px;margin:0 0 26px;max-width:100%;overflow-x:auto;white-space:nowrap}
+.cmd .c{color:#A79FB4}
+
+/* run story */
+.runhead{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:44px;align-items:start}
+@media (max-width:960px){.runhead{grid-template-columns:minmax(0,1fr);gap:20px}}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:520px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{background:var(--card);border:1px solid var(--edge);border-radius:12px;padding:14px 16px}
+.stat .num{font-family:var(--display);font-weight:700;font-size:40px;line-height:1;color:var(--purple)}
+.stat .what{font-family:var(--sans);font-size:13.5px;color:var(--muted);line-height:1.35;margin-top:6px}
+.timeline{position:relative;margin:54px 0 0;padding:0;list-style:none}
+.timeline::before{content:"";position:absolute;left:150px;top:6px;bottom:6px;width:2px;background:var(--edge)}
+.timeline li{position:relative;display:grid;grid-template-columns:130px minmax(0,1fr);gap:40px;padding:0 0 26px}
+.timeline .when{font-family:var(--sans);font-size:14px;color:var(--soft);text-align:right;padding-top:3px;line-height:1.35}
+.timeline .when b{display:block;color:var(--ink);font-weight:600}
+.timeline li::before{content:"";position:absolute;left:144px;top:7px;width:14px;height:14px;border-radius:50%;background:var(--k,var(--purple));box-shadow:0 0 0 4px var(--paper2)}
+.timeline h4{font-family:var(--serif);font-weight:600;font-size:19px;margin:0 0 3px}
+.timeline p{margin:0;color:var(--muted);font-size:16.5px}
+.timeline .who{font-family:var(--sans);font-size:12.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--k,var(--purple))}
+@media (max-width:700px){
+  .timeline::before{left:6px}
+  .timeline li{grid-template-columns:minmax(0,1fr);gap:4px;padding-left:30px}
+  .timeline li::before{left:0}
+  .timeline .when{text-align:left}
+  .timeline .when b{display:inline;margin-right:6px}
+}
+.legend{display:flex;flex-wrap:wrap;gap:18px;font-family:var(--sans);font-size:14px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.verdict{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:40px}
+@media (max-width:800px){.verdict{grid-template-columns:minmax(0,1fr)}}
+.verdict div{background:var(--card);border:1px solid var(--edge);border-left:4px solid var(--k);border-radius:10px;padding:18px 20px}
+.verdict h3{color:var(--k);font-size:25px}
+.verdict p{margin:0;font-size:16.5px;color:var(--muted)}
+.pages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:40px;max-width:900px}
+.pages a{display:block;border:1px solid var(--edge);border-radius:6px;overflow:hidden;box-shadow:0 10px 28px rgba(46,30,20,.12);background:#fff}
+
+/* gallery */
+.gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+@media (max-width:800px){.gallery{grid-template-columns:minmax(0,1fr)}}
+.gallery figure{margin:0;background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:14px;display:flex;flex-direction:column}
+.gallery figure.wide{grid-column:1/-1}
+.gallery .img{background:#fff;border-radius:8px;border:1px solid var(--rule);overflow:hidden;display:flex;align-items:center;justify-content:center;flex:1}
+.gallery figcaption{font-size:15.5px;color:var(--muted);margin-top:10px;line-height:1.5}
+.gallery figcaption b{font-family:var(--sans);font-weight:600;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--brass);display:block;margin-bottom:2px}
+.gallery .img.page{align-items:flex-start;max-height:420px}
+
+/* install */
+@media (max-width:600px){.code{font-size:13px}}
+.code{position:relative;background:var(--night2);color:var(--nink);border:1px solid var(--nrule);border-radius:12px;padding:38px 20px 18px;font-family:var(--mono);font-size:14.5px;line-height:1.6;overflow-x:auto;max-width:100%}
+.code .label{position:absolute;top:11px;left:20px;font-family:var(--sans);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#A79FB4}
+.code pre{margin:0;white-space:pre;font-family:inherit}
+.code .c{color:#A79FB4;font-style:italic}.code .k{color:#C9B6EE}.code .s{color:#E2C686}
+.copy{position:absolute;top:8px;right:10px;background:transparent;color:var(--brass-lt);border:1px solid #6C5A30;border-radius:8px;padding:3px 10px;font-size:13px;cursor:pointer;font-family:var(--sans)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:20px}
+@media (max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+.req{color:var(--nmuted);font-size:16px;margin:22px 0 0;max-width:860px}
+.req a{color:var(--lilac)}
+
+/* links + footer */
+.linkgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+@media (max-width:900px){.linkgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.linkgrid{grid-template-columns:minmax(0,1fr)}}
+.linkgrid a{display:block;background:var(--card);border:1px solid var(--edge);border-radius:12px;padding:16px 18px;text-decoration:none;color:var(--ink)}
+.linkgrid a:hover{border-color:var(--purple)}
+.linkgrid b{display:block;font-family:var(--display);font-size:23px;color:var(--purple-dk);line-height:1.15}
+.linkgrid span{font-size:15px;color:var(--muted)}
+footer{border-top:1px solid var(--edge);padding:30px 0 40px;color:var(--soft);font-family:var(--sans);font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="LabCrew home">
+      <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21" fill="#4E2A84"/><circle cx="22" cy="22" r="17" fill="none" stroke="#F6F1E7" stroke-opacity=".5"/><path d="M17 12 V30 H29" fill="none" stroke="#F6F1E7" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="29" cy="14" r="2.2" fill="#F6F1E7"/></svg>
+      LabCrew
+    </a>
+    <div class="links">
+      <a href="#how">How it works</a>
+      <a href="#integrity">Integrity</a>
+      <a href="#dashboard">Dashboard</a>
+      <a href="#run">A real run</a>
+      <a href="#outputs">Outputs</a>
+      <a href="#install">Install</a>
+      <a class="gh" href="https://github.com/ScientistCrew/labcrew">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="lead">
+      <div>
+        <div class="kicker">Claude Code plugin &middot; 37 agents &middot; MIT</div>
+        <h1>LabCrew</h1>
+        <p class="tagline">A research crew that argues before it spends compute, and names the file behind every claim.</p>
+      </div>
+      <div>
+        <p class="lede">Give it a state-of-the-art paper, its code and its benchmark. It finds the method's limits, argues
+          about how to beat them, runs the experiments, and returns a new method with a reviewed and audited paper.</p>
+        <div class="btns">
+          <a class="btn primary" href="#install">Quick start</a>
+          <a class="btn ghost" href="#run">See a real run</a>
+        </div>
+      </div>
+    </div>
+    <div class="herofig">
+      <div class="scroll"><img src="assets/hero.png" width="2394" height="818" alt="LabCrew in one picture: a paper, its code and its benchmark go in; four teams read the field, argue the ideas, test hypotheses, and write and defend the paper; a paper, code and a full log come out. Every hand-off is recorded, the test split stays sealed, and a live dashboard shows the team at work."></div>
+      <p class="hint">Scroll sideways to see the whole crew.</p>
+    </div>
+  </div>
+</header>
+
+<section id="how">
+  <div class="wrap">
+    <p class="eyebrow">How it works</p>
+    <h2>One model tries the first idea. A lab argues first.</h2>
+    <p class="sub">Asked to improve a method, a single model runs with whatever comes to mind. A lab works differently:
+      people with different instincts propose ideas, argue about them before spending compute, state what each idea
+      predicts, and learn from the ones that fail. LabCrew runs that lab as four teams of Claude Code agents.</p>
+
+    <div class="teams">
+      <div class="team" style="--c:var(--navy)">
+        <span class="n">1</span>
+        <h3>Read the field</h3>
+        <p class="who">Limitation extractor, limitation verifier, novelty checker</p>
+        <p class="what">The method's verified limitations, and the closest prior work for every idea.</p>
+      </div>
+      <div class="team" style="--c:var(--brass)">
+        <span class="n">2</span>
+        <h3>Argue the ideas</h3>
+        <p class="who">Five stance proposers (theorist, empiricist, domain expert, contrarian, cross-field), advocate, skeptic, referee, idea generator</p>
+        <p class="what">Idea cards with falsifiable hypotheses, debate transcripts, and an Elo ladder that decides what runs first.</p>
+      </div>
+      <div class="team" style="--c:var(--green)">
+        <span class="n">3</span>
+        <h3>Test the hypotheses</h3>
+        <p class="who">Experiment designer, coders, critics, engineers, analyst, diagnostician, idea evolver, selector, ablation team, result comparison</p>
+        <p class="what">A reproduced baseline, experiments with paired statistics, every hypothesis marked with the file that settles it.</p>
+      </div>
+      <div class="team" style="--c:var(--ox)">
+        <span class="n">4</span>
+        <h3>Write and defend</h3>
+        <p class="who">Figure planner, diagrammer, plotter, table setter, visual critic, drafter, peer reviewer, rebuttal team, paper enhancer, meta-reviewer, auditor</p>
+        <p class="what">A paper with designed figures, reviewed and revised with new experiments, then audited against the code and the logs.</p>
+      </div>
+    </div>
+    <div class="conductor">
+      <svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#4E2A84"/><path d="M8 18 L18 8" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="8" cy="18" r="2.2" fill="#fff"/></svg>
+      <div>A scientist agent conducts the crew. It asks <code>labcrew next</code> what the loop needs, starts the right
+        agents in parallel where the work allows, and records their results with <code>labcrew</code>. Coding,
+        engineering, diagnosis, diagrams and the visual critique run on Opus; the other roles run on Sonnet.</div>
+    </div>
+
+    <div class="loop" aria-label="How an idea earns its compute">
+      <div class="step"><div class="tag">Step 1</div><h3>Proposed</h3>
+        <p>Proposers with different stances write idea cards. Each card states what should change, on which metric, in which direction, and what result would prove it wrong.</p></div>
+      <div class="arrow" aria-hidden="true"><span><svg viewBox="0 0 16 16"><path d="M3 8h9M8.5 4l4 4-4 4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+      <div class="step"><div class="tag">Step 2</div><h3>Argued</h3>
+        <p>Ideas meet in pairs. An advocate argues for each, a skeptic attacks both, and a referee decides on stated criteria, sometimes merging two ideas into a new one.</p></div>
+      <div class="arrow" aria-hidden="true"><span><svg viewBox="0 0 16 16"><path d="M3 8h9M8.5 4l4 4-4 4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+      <div class="step"><div class="tag">Step 3</div><h3>Tested</h3>
+        <p>The experiment designer plans the runs before any code is written. Coders run the idea on a subset, then on the full benchmark if the critic calls it Good.</p></div>
+      <div class="arrow" aria-hidden="true"><span><svg viewBox="0 0 16 16"><path d="M3 8h9M8.5 4l4 4-4 4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+      <div class="step"><div class="tag">Step 4</div><h3>Learned from</h3>
+        <p>A diagnostician works out why a failed idea failed. Findings go to the lab notebook, which every proposer reads before the next round.</p></div>
+      <div class="loopback">the notebook feeds the next round of ideas</div>
+    </div>
+  </div>
+</section>
+
+<section class="dark" id="integrity">
+  <div class="wrap">
+    <p class="eyebrow">The integrity layer</p>
+    <h2>The evidence decides, not the agent</h2>
+    <p class="sub">Every hand-off goes through <code style="background:var(--night2);border-color:var(--nrule);color:var(--nink)">labcrew</code>,
+      a small command-line ledger. It refuses a step that the files on disk do not carry, and it keeps a few decisions
+      for a person.</p>
+    <div class="guards">
+      <div class="guard">
+        <svg class="ic" viewBox="0 0 34 34" aria-hidden="true"><rect x="7" y="15" width="20" height="15" rx="3" fill="#D2AE62"/><path d="M11 15v-4a6 6 0 0 1 12 0v4" fill="none" stroke="#D2AE62" stroke-width="2.6"/><circle cx="17" cy="22" r="2.2" fill="#1A1423"/></svg>
+        <h3>A sealed test split</h3>
+        <p>When the task card is locked, <code style="background:var(--night);border-color:var(--nrule);color:var(--nink)">labcrew exp seal</code> moves the test split out of the project and hashes the metric and the evaluation script. The test split is scored once per promoted method, after selection is over.</p>
+      </div>
+      <div class="guard">
+        <svg class="ic" viewBox="0 0 34 34" aria-hidden="true"><path d="M9 4h12l6 6v20H9z" fill="none" stroke="#D2AE62" stroke-width="2.4" stroke-linejoin="round"/><path d="M13 17l3 3 6-7" fill="none" stroke="#D2AE62" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <h3>Evidence-gated hand-offs</h3>
+        <p>A gain is read from the comparison file a script wrote, never typed by an agent. Every label, verdict, hypothesis status and notebook finding names its evidence file, and every number in the paper must recompute from the data.</p>
+      </div>
+      <div class="guard">
+        <svg class="ic" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="11" r="5.5" fill="none" stroke="#D2AE62" stroke-width="2.4"/><path d="M6 30c1.5-6.5 6-9.5 11-9.5s9.5 3 11 9.5" fill="none" stroke="#D2AE62" stroke-width="2.4" stroke-linecap="round"/></svg>
+        <h3>Protocol questions go to a person</h3>
+        <p>When an agent finds that the baseline or the protocol breaks a rule of the task, it files a protocol question. The loop holds and <code style="background:var(--night);border-color:var(--nrule);color:var(--nink)">labcrew run</code> exits until you answer with <code style="background:var(--night);border-color:var(--nrule);color:var(--nink)">labcrew note answer</code>.</p>
+      </div>
+      <div class="guard audit">
+        <div>
+          <svg class="ic" viewBox="0 0 34 34" aria-hidden="true"><circle cx="15" cy="15" r="9" fill="none" stroke="#D2AE62" stroke-width="2.6"/><path d="M22 22l7 7" stroke="#D2AE62" stroke-width="3" stroke-linecap="round"/></svg>
+          <h3>An end audit before the loop closes</h3>
+          <p>An auditor checks the finished paper against the repository on four items. A failed item sends the paper back for a fix, or stops the run with the reason in the log.</p>
+        </div>
+        <div class="checks">
+          <div class="check"><b>I1</b><span>Score verification</span><small>Reruns a seeded sample of the runs behind the paper, each from a clean checkout of the commit it recorded, and compares every metric.</small></div>
+          <div class="check"><b>I2</b><span>Specification and protocol</span><small>The task card is locked, the sealed split matches its hashes and stayed out of the project, and the protocol files never changed.</small></div>
+          <div class="check"><b>I3</b><span>Reference verification</span><small>Every reference is verified against public registries as cited, and every cited key exists.</small></div>
+          <div class="check"><b>I4</b><span>Method-code alignment</span><small>One item per paragraph or equation of the method section and per changed file, each matched to the code or the text.</small></div>
+        </div>
+      </div>
+    </div>
+    <p class="modes">The hooks run in feedback mode by default: right after an action that breaks a rule, they tell the
+      agent what broke. The plugin option <code>mode: gate</code> denies such actions before they run. Either way the
+      hooks deter and record; they are not a security boundary against a process running as the same user, so add
+      Claude Code's sandbox and permission deny rules where that matters.</p>
+  </div>
+</section>
+
+<section id="dashboard">
+  <div class="wrap">
+    <p class="eyebrow">Live dashboard</p>
+    <h2>Watch the lab at work</h2>
+    <p class="sub">One page shows the stage map, the agents working now, every idea with its lineage, the debates and
+      the ladder, each hypothesis with its outcome, the lab notebook, the experiments with their intervals, the review
+      scores, the audit, and the paper's figures with their critiques.</p>
+    <div class="cmd">labcrew dash <span class="c"># http://127.0.0.1:8765, or --once page.html for a snapshot</span></div>
+    <div class="browser">
+      <div class="bar"><i></i><i></i><i></i><span>127.0.0.1:8765 &middot; pmsvm-showcase2</span></div>
+      <a class="viewport" href="assets/dashboard.png">
+        <img src="assets/dashboard.png" width="1908" height="3456" alt="The dashboard of the PMSVM run: the stage map ending in Stopped, the last 24 agent runs on one time axis, and the eight ideas with their lineage, verdicts and gains">
+        <span class="open">Open the full screenshot</span>
+      </a>
+    </div>
+    <div class="pair">
+      <a href="assets/dashboard_debates.png"><img src="assets/dashboard_debates.png" width="1908" height="1525" loading="lazy" alt="The tournament ladder and the debates of the PMSVM run, with each referee's reason"></a>
+      <a href="assets/dashboard_evidence.png"><img src="assets/dashboard_evidence.png" width="1908" height="2210" loading="lazy" alt="The experiment folders of the PMSVM run with verdicts and intervals, the review score per round, the four audit checks, and the sealed test scores"></a>
+    </div>
+    <p class="cap">Screenshots of the static snapshot of the PMSVM run described below. Left: the debate ladder and the
+      referees' reasons. Right: every experiment folder with its verdict and interval, the review score per round, the
+      meta-review and audit, and the sealed test scores.</p>
+  </div>
+</section>
+
+<section class="alt" id="run">
+  <div class="wrap">
+    <p class="eyebrow">A real run</p>
+    <div class="runhead">
+      <div class="prose">
+        <h2>The crew questioned its baseline before trying to beat it</h2>
+        <p>We gave LabCrew a published method, the private multi-class SVM (PMSVM, arXiv 2510.04027), with its official
+          code and a benchmark of six small datasets at four privacy budgets, and let it run unattended. The run is
+          worth reading less for its final accuracy than for what the crew caught on the way.</p>
+        <p>The official code turned out not to be differentially private: its noise assumes feature rows of norm at
+          most 1, but it trains on min-max scaled rows whose norm reaches the square root of the feature count. After
+          we corrected the task, the crew found a subtler leak in the corrected baseline, filed it as a protocol
+          question, and waited for a person. Four ideas then beat both the reference and a certified private
+          baseline. The paper on the best of them did not convince the crew's own reviewers, and it shrank, round by
+          round, to what the evidence supports.</p>
+      </div>
+      <div>
+        <div class="stats">
+          <div class="stat"><div class="num">8</div><div class="what">idea cards: a first idea, five stances, a synthesis and an evolution</div></div>
+          <div class="stat"><div class="num">9</div><div class="what">debates in 3 rounds set the order of the runs</div></div>
+          <div class="stat"><div class="num">27</div><div class="what">experiment folders, 37.8 of 60 budgeted compute hours</div></div>
+          <div class="stat"><div class="num">13</div><div class="what">headless sessions, resumed from the state on disk</div></div>
+          <div class="stat"><div class="num">3&ndash;4</div><div class="what">out of 10 from the crew's own reviewers, four rounds</div></div>
+          <div class="stat"><div class="num">109</div><div class="what">of 119 audit reruns exact; none gave a different number</div></div>
+        </div>
+      </div>
+    </div>
+
+    <ol class="timeline">
+      <li style="--k:var(--ox)"><div class="when"><b>Nov 24</b>15:27, first run</div><div><span class="who">Diagnostician</span><h4>The official code is not private</h4><p>Noise is calibrated for rows of norm 1 while the code trains on rows of norm up to the square root of the feature count. We corrected the task: the baseline now scales rows to unit norm.</p></div></li>
+      <li style="--k:var(--purple)"><div class="when"><b>Nov 24</b>19:43</div><div><span class="who">labcrew</span><h4>Second run starts on the corrected task</h4><p>The test split is sealed and the task card locked, with six protocol files hashed.</p></div></li>
+      <li style="--k:var(--ox)"><div class="when"><b>Nov 24</b>19:56</div><div><span class="who">Limitation verifier</span><h4>The first list of limitations is sent back</h4><p>It missed that the baseline takes its class list from the training rows, so its weights depend on rows a private model must not reveal.</p></div></li>
+      <li style="--k:var(--purple)"><div class="when"><b>Nov 24</b>21:31</div><div><span class="who">Advocates, skeptic, referee</span><h4>Nine debates rank seven ideas</h4><p>Referees ask for card fixes before any result is read; one debate merges two ideas into a synthesis.</p></div></li>
+      <li style="--k:var(--brass)"><div class="when"><b>Nov 24</b>22:56</div><div><span class="who">Analyst</span><h4>A protocol question stops the runner</h4><p>On Cornell, one class has a single training row, so the corrected baseline is still not private. The analyst asks whether ideas should be judged against it.</p></div></li>
+      <li style="--k:var(--brass)"><div class="when"><b>Nov 28</b>19:02</div><div><span class="who">A person</span><h4>The bar is raised</h4><p>Keep the reference, and count an idea as Good only if it beats both the reference and a certified private baseline, each with a paired interval above zero.</p></div></li>
+      <li style="--k:var(--green)"><div class="when"><b>Nov 28</b>23:02</div><div><span class="who">Analyst, critics, selector</span><h4>Four ideas clear both bars</h4><p>They hold three distinct methods, one shared observation: rows share a direction, and removing a private estimate of it makes the noise cost less. Recentering is selected.</p></div></li>
+      <li style="--k:var(--ox)"><div class="when"><b>Nov 29</b>03:23</div><div><span class="who">Peer reviewer, rebuttal coder</span><h4>The first paper is rated 3 of 10</h4><p>Rebuttal experiments show that tuned private gradient descent beats the proposed classifier.</p></div></li>
+      <li style="--k:var(--purple)"><div class="when"><b>Nov 30</b>22:04</div><div><span class="who">Meta-reviewer</span><h4>The method is sent back</h4><p>The refined method, recentering followed by private gradient descent, is kept because it is strictly better on the compared metric.</p></div></li>
+      <li style="--k:var(--ox)"><div class="when"><b>Dec 1</b>12:29</div><div><span class="who">Peer reviewer, paper enhancer</span><h4>The rewritten paper is rated 3, then 4 of 10</h4><p>It becomes a component study: centering helps private linear classifiers, much of it for free, and the paper adds no new method.</p></div></li>
+      <li style="--k:var(--green)"><div class="when"><b>Dec 3</b>01:05</div><div><span class="who">Auditor</span><h4>The audit reruns 119 of 3,102 runs from clean checkouts</h4><p>109 reproduce exactly and none differ; 10 cannot start from a clean checkout, mostly because their harness needs files committed or appended after the run. The tool counts that as a failed check, so the run ends as stopped.</p></div></li>
+    </ol>
+    <div class="legend"><span><i style="background:var(--ox)"></i>a problem found</span><span><i style="background:var(--brass)"></i>a person's decision</span><span><i style="background:var(--green)"></i>evidence passed</span><span><i style="background:var(--purple)"></i>the loop moves on</span></div>
+
+    <div class="verdict">
+      <div style="--k:var(--green)"><h3>What the run shows</h3><p>The paper is honest and checkable. Every number traces to a
+        recorded run, the claims shrank when the evidence did, the abstract says a tuned prior method is slightly more
+        accurate, and an outsider can rerun the work from the repository.</p></div>
+      <div style="--k:var(--ox)"><h3>What it does not show</h3><p>Strong science. Neither paper reached its own reviewers' bar,
+        and the main finding is a careful measurement of a published step, not a new method. LabCrew makes the work
+        trustworthy; it does not yet make it important.</p></div>
+    </div>
+
+    <div class="pages">
+      <a href="showcase/centering-private-linear-classifiers.pdf"><img src="assets/pmsvm_page1.png" width="1100" height="1424" loading="lazy" alt="First page of the final PMSVM paper: Centering Helps Private Linear Classifiers, Much of It for Free"></a>
+      <a href="showcase/centering-private-linear-classifiers.pdf"><img src="assets/pmsvm_page2.png" width="1100" height="1424" loading="lazy" alt="Second page of the final PMSVM paper, with the teaser figure and the contribution list"></a>
+    </div>
+    <p class="cap">The first two pages of the final paper, written, reviewed and revised by the crew
+      (<a href="showcase/centering-private-linear-classifiers.pdf">PDF, 38 pages</a>).</p>
+  </div>
+</section>
+
+<section id="outputs">
+  <div class="wrap">
+    <p class="eyebrow">Outputs</p>
+    <h2>What a run leaves behind</h2>
+    <p class="sub">Each run ends with a paper, the code of the best method, and a full log. The figure team plans the
+      figures from the results, draws diagrams from a shared icon set, and has a visual critic look at every render;
+      a paper is not registered while a planned figure lacks a passing critique.</p>
+    <div class="gallery">
+      <figure class="wide"><div class="img"><img src="assets/pmsvm_teaser.png" width="1800" height="784" loading="lazy" alt="PMSVM teaser: noise on weights against recenter-then-descend, and accuracy bars on development and unused datasets"></div>
+        <figcaption><b>PMSVM run &middot; teaser</b>The problem and the result in one figure: the published weight-noise pipeline beside recentering before private descent, with accuracy on development and unused datasets.</figcaption></figure>
+      <figure><div class="img"><img src="assets/pmsvm_method.png" width="1800" height="629" loading="lazy" alt="PMSVM method diagram in five stages: bound rows, private mean, recenter and rescale, noisy steps, classify"></div>
+        <figcaption><b>PMSVM run &middot; method</b>Five stages drawn from the shared icon set, with the private steps marked by a lock.</figcaption></figure>
+      <figure><div class="img"><img src="assets/pmsvm_main.png" width="1600" height="965" loading="lazy" alt="PMSVM main result: accuracy per dataset for the reference, certified and recentered methods"></div>
+        <figcaption><b>PMSVM run &middot; main result</b>Accuracy per dataset for every method, development datasets above and unused datasets below.</figcaption></figure>
+      <figure class="wide"><div class="img"><img src="assets/modemix_teaser.png" width="1800" height="690" loading="lazy" alt="ModeMix teaser: clusters favor the mixture, heavy tails favor nearest neighbors, and choosing the family pays"></div>
+        <figcaption><b>Toy run &middot; ModeMix</b>On the CPU toy benchmark the crew proposed letting cross-validation choose between a Gaussian mixture and nearest neighbors. Its paper reports that the one confirmatory test missed the planned gain (<a href="showcase/modemix.pdf">PDF</a>).</figcaption></figure>
+      <figure><div class="img"><img src="assets/rocp_main.png" width="1198" height="543" loading="lazy" alt="Main result figure of a conformal prediction run: a dumbbell per validation seed and grouped bars by loss matrix"></div>
+        <figcaption><b>Conformal prediction run &middot; main result</b>From the style gallery: a dumbbell per validation seed, baseline to ours, and grouped bars with seed dots.</figcaption></figure>
+      <figure><a class="img page" href="showcase/modemix.pdf"><img src="assets/modemix_page1.png" width="1100" height="1424" loading="lazy" alt="First page of the ModeMix paper, with its title and abstract"></a>
+        <figcaption><b>Toy run &middot; first page</b>The ModeMix paper states in its abstract that the contribution is a diagnosis and a measured test of a protocol, not a new model.</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="dark" id="install">
+  <div class="wrap">
+    <p class="eyebrow">Quick start</p>
+    <h2>Point it at a paper, its code and its benchmark</h2>
+    <p class="sub">LabCrew is a Claude Code plugin with a standard-library Python tool. The headless runner drives the
+      scientist with <code style="background:var(--night2);border-color:var(--nrule);color:var(--nink)">claude -p</code>
+      and keeps all state in <code style="background:var(--night2);border-color:var(--nrule);color:var(--nink)">.labcrew/</code>,
+      so a session that ends early (a usage limit, a time limit, a crash) resumes where it stopped.</p>
+    <div class="code"><span class="label">terminal</span><pre id="i1">git clone https://github.com/ScientistCrew/labcrew labcrew
+<span class="k">cd</span> your-problem/        <span class="c"># next to the clone: the SOTA paper, its code, its benchmark</span>
+../labcrew/bin/labcrew run --wait-on-limit</pre><button class="copy" data-t="i1">Copy</button></div>
+    <div class="cols">
+      <div class="code"><span class="label">interactive</span><pre id="i2">claude --plugin-dir ../labcrew \
+       --agent labcrew:scientist</pre><button class="copy" data-t="i2">Copy</button></div>
+      <div class="code"><span class="label">while it runs</span><pre id="i3">labcrew dash          <span class="c"># the live dashboard</span>
+labcrew status        <span class="c"># stage, ideas, Elo, budget</span>
+labcrew note list     <span class="c"># the lab notebook</span>
+labcrew note answer &lt;seq&gt; --text <span class="s">"..."</span></pre><button class="copy" data-t="i3">Copy</button></div>
+    </div>
+    <p class="req">You need <a href="https://claude.com/claude-code">Claude Code</a>, Python 3.9 or newer, and a TeX engine
+      for the paper (<a href="https://tectonic-typesetting.github.io">tectonic</a> works; without admin rights,
+      <code style="background:var(--night2);border-color:var(--nrule);color:var(--nink)">conda install -c conda-forge tectonic poppler</code>).
+      <code style="background:var(--night2);border-color:var(--nrule);color:var(--nink)">examples/toy-benchmark</code> is a small CPU-only
+      problem to try first, and <code style="background:var(--night2);border-color:var(--nrule);color:var(--nink)">labcrew init --mode scientisttwo</code>
+      runs the loop exactly as the ScientistTwo paper describes it, as a reference.</p>
+  </div>
+</section>
+
+<section id="links">
+  <div class="wrap">
+    <p class="eyebrow">Links</p>
+    <h2>Read further</h2>
+    <div class="linkgrid">
+      <a href="https://github.com/ScientistCrew/labcrew"><b>Code</b><span>The plugin, the agents, the <code>labcrew</code> tool and its tests.</span></a>
+      <a href="showcase/centering-private-linear-classifiers.pdf"><b>The PMSVM paper</b><span>The final paper of the run on this page.</span></a>
+      <a href="https://arxiv.org/abs/2609.19644"><b>ScientistTwo</b><span>The research loop LabCrew reimplements and extends.</span></a>
+      <a href="https://github.com/ScientistCrew/paperanchor"><b>PaperAnchor</b><span>The number check that runs on every edit of the paper.</span></a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>LabCrew is MIT licensed. An independent reimplementation of the ScientistTwo loop for Claude Code.</span>
+    <span>Fonts: Cormorant Garamond, Source Serif 4, Inter, JetBrains Mono (SIL OFL).</span>
+  </div>
+</footer>
+
+<script>
+document.querySelectorAll(".copy").forEach(function (b) {
+  b.addEventListener("click", function () {
+    var t = document.getElementById(b.dataset.t).innerText;
+    try { navigator.clipboard.writeText(t); b.textContent = "Copied"; } catch (e) { b.textContent = "Select and copy"; }
+    setTimeout(function () { b.textContent = "Copy"; }, 1600);
+  });
+});
+</script>
+</body>
+</html>
