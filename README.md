@@ -1,23 +1,68 @@
 <p align="center">
-  <img src="assets/hero.png" width="100%" alt="LabCrew: four teams of agents read the field, argue ideas, test hypotheses, and write and defend the paper">
+  <a href="https://labcrewai.github.io/labcrew/"><img src="assets/banner.png" width="100%" alt="LabCrew: a multi-agent crew of AI scientists that argues, tests, and audits its own research. Four teams hand off to an audited lab record."></a>
 </p>
 
-# LabCrew
+**LabCrew takes a published method, its code and its benchmark, and runs a lab on it: agents argue the ideas, test
+them, and audit the paper they write.**
 
-**A research crew of Claude Code agents. Give it a state-of-the-art paper, its code and its benchmark; it finds
-the method's limits, argues about how to beat them, runs the experiments, and returns a new method with a reviewed
-paper.**
+<p align="center">
+  <img src="assets/labcrew.gif" width="900" alt="Animation: a terminal follows labcrew run and the decision log of a real run while a map of the thirteen stages lights up in step. An agent files a protocol question and a person answers it. The meta-review sends the method back once. The end audit fails its rerun check and the run stops: 109 of 119 reruns exact, 0 different, 10 could not start.">
+</p>
 
-One model asked to "improve this method" tries the first idea that comes to mind. A lab does something else: people
-with different instincts propose ideas, argue about them before spending compute, state what each idea predicts,
-run the experiments, and learn from the ideas that fail. LabCrew runs that lab as 37 agents (a conducting scientist
-and 36 specialists in four teams), with a small command-line tool, `labcrew`, that records every hand-off and
-refuses any step the evidence does not carry.
+<p align="center"><sub>One real run (PMSVM, described below), nine days in sixteen seconds. Every log line is from the run; most are left out and long ones are cut.</sub></p>
 
-The loop follows ScientistTwo (arXiv 2609.19644) and adds the parts of a lab it leaves out: a debate tournament
-over ideas, hypotheses with predictions, a shared lab notebook, failure diagnosis, and a figure team.
+- Ideas meet in a debate tournament before any of them costs compute.
+- Every idea states what it predicts, and each hypothesis ends as supported or refuted with the file that settles it.
+- The test split is sealed when the task is framed and scored only after selection.
+- A person answers protocol questions; the crew does not rule on its own baseline.
+- Before the loop closes, an audit reruns a sample of the runs from clean checkouts and checks the paper against the code.
 
-Project page: [docs/index.html](docs/index.html) (served by GitHub Pages from `/docs`).
+<p align="center">
+  <a href="docs/labcrew.pdf"><img alt="Paper (PDF)" src="https://img.shields.io/badge/paper-PDF-8E2332"></a>
+  <a href="#quickstart"><img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude%20Code-plugin-4E2A84"></a>
+  <img alt="36 agents in four teams" src="https://img.shields.io/badge/agents-36%20in%204%20teams-5A3592">
+  <a href="https://github.com/ScientistCrew/paperanchor"><img alt="Numbers checked by PaperAnchor" src="https://img.shields.io/badge/numbers-PaperAnchor-9A7A36"></a>
+  <a href="https://github.com/LabCrewAI/labcrew/actions/workflows/tests.yml"><img alt="tests" src="https://github.com/LabCrewAI/labcrew/actions/workflows/tests.yml/badge.svg"></a>
+  <img alt="Python 3.9+" src="https://img.shields.io/badge/python-3.9%2B-2D4B73">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-3B1D6B"></a>
+</p>
+
+<p align="center">
+  <a href="https://labcrewai.github.io/labcrew/">Website</a> ·
+  <a href="docs/labcrew.pdf">Paper</a> ·
+  <a href="#quickstart">Quickstart</a> ·
+  <a href="#what-a-real-run-looks-like">A real run</a> ·
+  <a href="#what-is-enforced-and-how">Integrity</a> ·
+  <a href="#citation">Cite</a>
+</p>
+
+<p align="center"><sub>Siblings: <a href="https://github.com/ScientistCrew/scientistcrew">ScientistCrew</a> (<a href="https://arxiv.org/abs/2611.39546">arXiv 2611.39546</a>) writes the paper from a finished repository ·
+<a href="https://github.com/ScientistCrew/paperanchor">PaperAnchor</a> (<a href="https://arxiv.org/abs/2611.39561">arXiv 2611.39561</a>) recomputes every number</sub></p>
+
+<p align="center"><sub>Topics: AI scientist · agentic science · multi-agent systems · LLM agents · research automation ·
+reproducibility · human-in-the-loop · AI for science · scientific discovery</sub></p>
+
+## Why a crew
+
+One model asked to "improve this method" tries the first idea that comes to mind and grades its own result. A lab
+does something else: people with different instincts propose ideas, argue about them before spending compute, state
+what each idea predicts, run the experiments, and learn from the ideas that fail. LabCrew runs that lab as 36
+specialist agents in four teams and a scientist agent that conducts them (the five proposer stances share one agent
+definition). A small command-line tool, `labcrew`, records every hand-off and refuses a step that the files on disk
+do not carry.
+
+A run returns a new method or an honest negative result, with a paper the crew has reviewed and audited. The loop
+follows ScientistTwo (arXiv 2609.19644) and adds the parts of a lab it leaves out: a debate tournament over ideas,
+hypotheses with predictions, a shared lab notebook, failure diagnosis, and a figure team.
+
+<!-- figures:start -->
+<p align="center">
+  <img src="assets/fig1.png" width="88%" alt="Figure 1 of the paper. Top: one agent follows its first idea, and a broken baseline, a tuned test split and an unsupported number pass an LLM reviewer. Bottom: LabCrew&#x27;s four teams argue, test and audit, a lab notebook feeds the next round, and a protocol question goes to a person.">
+</p>
+<p align="center">
+  <img src="assets/fig2.png" width="88%" alt="Figure 2 of the paper: the thirteen stages of the loop in four teams, the lab notebook above them, and the integrity layer below.">
+</p>
+<!-- figures:end -->
 
 ## The four teams
 
@@ -26,7 +71,7 @@ Project page: [docs/index.html](docs/index.html) (served by GitHub Pages from `/
 | Read the field | limitation extractor, limitation verifier, novelty checker | the method's verified limitations, the closest prior work for every idea |
 | Argue the ideas | proposers (theorist, empiricist, domain expert, contrarian, cross-field), advocate, skeptic, referee, idea generator | idea cards with falsifiable hypotheses, debate transcripts, an Elo ladder that decides what runs first, synthesis ideas from the debates |
 | Test the hypotheses | experiment designer, baseline, subset and full-set coders, critics, engineers, analyst, diagnostician, idea evolver, selector, ablation planner, coder and critic, result comparison | reproduced baseline, experiments with paired statistics, each hypothesis marked supported or refuted with its evidence, a lab notebook of what was learned, the best method and its ablations |
-| Write and defend | figure planner, diagrammer, plotter, table setter, visual critic, drafter, peer reviewer, rebuttal planner and coder, paper enhancer, meta-reviewer, auditor | a paper with designed figures, reviewed and revised with new experiments, then audited against the code and the logs |
+| Write and defend | figure planner, diagrammer, plotter, table setter, visual critic, drafter, peer reviewer, rebuttal planner and coder, paper enhancer, meta-reviewer, auditor | a paper with figures, reviewed and revised with new experiments, then audited against the code and the logs |
 
 A scientist agent conducts the whole team. It asks `labcrew next` what the loop needs, starts the right agents (in
 parallel where the work allows), and records their results with `labcrew`. The coders, engineers, diagnostician,
@@ -124,11 +169,12 @@ science, and neither reached its own reviewers' bar.
   <img src="assets/dashboard_evidence.png" width="100%" alt="Dashboard panels of the PMSVM run: the experiment folders with verdicts and gains, the review scores per round, the meta-review and the four audit checks, and the sealed test scores">
 </p>
 
-## Figures that look designed
+## The figure team
 
 The figure team plans the paper's figures from the results, draws diagrams in TikZ from a shared icon set, plots
 with a house style kit, sets tables, and has a visual critic look at every render until it passes. A paper is not
-registered while a planned figure lacks a passing critique. The figures below were drawn from a real run.
+registered while a planned figure lacks a passing critique. The figures below were drawn from the results of an
+earlier session on risk-optimal conformal prediction (`examples/style_gallery`).
 
 <p align="center">
   <img src="examples/style_gallery/fig_teaser.png" width="100%" alt="Teaser figure from a real run">
@@ -145,7 +191,7 @@ You need [Claude Code](https://claude.com/claude-code), Python 3.9 or newer, and
 `conda install -c conda-forge tectonic poppler`).
 
 ```bash
-git clone https://github.com/thanh-huy-nguyen/labcrew labcrew
+git clone https://github.com/LabCrewAI/labcrew labcrew
 cd your-problem/                 # next to the clone: the SOTA paper, its code, its benchmark
 ../labcrew/bin/labcrew run --wait-on-limit
 ```
@@ -161,28 +207,41 @@ claude --plugin-dir ../labcrew --agent labcrew:scientist
 `examples/toy-benchmark` is a small CPU-only problem to try first. `bin/gs` is kept as an alias of `bin/labcrew`, and
 sessions made under the old name (in `.gs/`) keep working.
 
-## What `labcrew` guarantees
+## What is enforced, and how
 
-- **The test split stays sealed.** `labcrew exp seal` moves it out of the project when the task card is locked, and
-  the hooks flag any agent that reaches for it. It is scored once per promoted method by `labcrew exp final`,
-  after selection is over.
+Two mechanisms sit outside the agents, and they differ in strength.
+
+**The `labcrew` tool refuses a step that the files on disk do not carry.** This holds in every mode.
+
+- **The test split is sealed.** `labcrew exp seal` moves it out of the project when the task card is locked. It is
+  scored once per promoted method by `labcrew exp final`, after selection is over.
 - **Numbers come from files.** A gain is read from the comparison file a script wrote, never typed by an agent.
   Every label, verdict, hypothesis status and notebook finding names its evidence file. Numbers in the paper's
   `.tex` files must recompute from the repository's data (the vendored PaperAnchor check).
-- **The protocol does not move.** The metric and the evaluation script are hashed when the task card is locked.
+- **The protocol is fingerprinted.** The metric and the evaluation script are hashed when the task card is locked,
+  and the audit fails if they changed.
 - **Protocol questions go to you.** When an agent finds that the baseline or the protocol breaks a rule of the task
   card, it files a protocol question. The loop holds, and `labcrew run` exits, until you answer it with
-  `labcrew note answer`. Answering it, and reopening a stopped run with `labcrew resume`, are a person's commands;
-  the hooks flag any agent that runs them.
+  `labcrew note answer`.
 - **The paper is audited before the loop ends.** The auditor reruns a sample of the runs behind the paper from clean
   checkouts (I1), checks the protocol and the sealed split (I2), verifies every reference (I3), and matches the
-  method section to the code (I4).
-- **Nothing is lost.** Every decision is in `.labcrew/log.md`, and every agent run in `.labcrew/activity.jsonl`.
+  method section to the code (I4). A failed check sends the paper back or stops the run with the reason in the log.
+- **Every decision is recorded.** Decisions go to `.labcrew/log.md`, and every agent run to `.labcrew/activity.jsonl`.
 
-By default the hooks run in feedback mode: they tell the agent what broke a rule right after the action. The
-plugin option `mode: gate` denies the action before it runs instead. Either way the hooks deter and record a
-shortcut-taking agent; they are not a security boundary against a process running as the same user. For that, add
-Claude Code's sandbox and permission deny rules.
+**The hooks watch what agents do in between, and by default they do not block.** They check each tool call against
+the task card: reads of the sealed split, writes to evidence files that only scripts may write, changes to the
+protected protocol, and the commands kept for a person (`labcrew note answer`, `labcrew resume`).
+
+| Mode | What happens when an agent breaks a rule |
+|---|---|
+| `feedback` (default) | The action runs. Right after it, the hook tells the agent which rule it broke and records the event. Nothing is blocked. |
+| `gate` | The action is denied before it runs, shell writes to evidence files are reverted, and the session cannot end while the loop is unfinished (three times at most, by default). |
+| `log` | The hook only records what each check would have done. |
+| `off` | The hooks do nothing. |
+
+Set the mode with the plugin option `mode`. In every mode the hooks deter and record a shortcut-taking agent; they
+are not a security boundary against a process running as the same user. For that, add Claude Code's sandbox and
+permission deny rules.
 
 ## Modes
 
@@ -208,11 +267,39 @@ labcrew resume                        # reopen a stopped run once its cause is f
 `labcrew --help` lists the rest. Tests: `python -m unittest discover -s tests`. The core (the `gs` package) uses only
 the standard library.
 
+## Citation
+
+```bibtex
+@misc{nguyen2026labcrew,
+  title  = {LabCrew: A Multi-Agent Crew of AI Scientists That Argues, Tests, and Audits Its Own Research},
+  author = {Nguyen, Thanh-Huy and Bagci, Ulas},
+  year   = {2026},
+  note   = {Technical report},
+  url    = {https://github.com/LabCrewAI/labcrew}
+}
+```
+
+The number check on the paper comes from PaperAnchor ([arXiv:2611.39561](https://arxiv.org/abs/2611.39561)).
+ScientistCrew ([arXiv:2611.39546](https://arxiv.org/abs/2611.39546)) is the sibling that writes a paper from a
+finished repository. `CITATION.cff` lists all three.
+
+## Rebuilding the page and the README visuals
+
+```bash
+python tools/make_assets.py       # assets/banner.png, assets/social_preview.png, docs/assets/logo.png
+python tools/make_demo_gif.py     # assets/labcrew.gif
+python tools/make_page.py         # docs/index.html from tools/page_template.html; never edit docs/index.html
+python tools/set_arxiv_id.py ID   # once the paper is on arXiv: badge, links, BibTeX and CITATION.cff
+```
+
+These need matplotlib, numpy, Pillow and fontTools. The tool itself does not.
+
 ## Credit
 
 The research loop follows ScientistTwo (arXiv 2609.19644), which released no code; this is an independent
 reimplementation for Claude Code. The PMSVM run builds on Park, Choi and Lee (arXiv 2510.04027) and their code.
-Fonts: Source Serif 4 and Cormorant Garamond, under the SIL Open Font License.
+Fonts: Source Serif 4 and Cormorant Garamond under the SIL Open Font License, and DejaVu Sans Mono (licenses in
+`tools/fonts`).
 
 ## License
 
