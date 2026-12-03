@@ -227,7 +227,7 @@ SCRIPT = [
     (8.35, [RUN("22:57:17", "protocol question(s) [17] wait for a person: read them with `labcrew note list --kind "
                             "protocol`, answer with `labcrew note answer <seq> --text \"...\"`, then rerun "
                             "`labcrew run`")], None),
-    (8.95, ("cmd", "labcrew note answer 17 --text \"Keep src/method.py as the recorded reference, …\""), "person"),
+    (8.95, ("cmd", "labcrew note answer 17 --text \"Keep src/method.py as the …\""), "person"),
     (10.75, [L(D2, "19:02:55", "evaluate", "protocol question 17 answered: Keep src/method.py as the recorded "
                                             "reference, and hold every idea to the stricter bar too: Good only if it "
                                             "beats both the reference and certified arm A …")], "answer"),
