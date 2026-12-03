@@ -1,15 +1,24 @@
 {
   "name": "labcrew",
   "version": "0.1.0",
-  "description": "A research crew of Claude Code agents: they read the field, argue ideas, test hypotheses, and write and defend the paper.",
+  "description": "A multi-agent crew of AI scientists that argues, tests, and audits its own research: 36 Claude Code agents read the field, argue ideas, test hypotheses, and write and defend the paper.",
   "keywords": [
-    "research",
-    "machine-learning",
-    "agents",
-    "ai-scientist",
-    "multi-agent",
-    "reproducibility"
+    "AI scientist",
+    "agentic science",
+    "multi-agent systems",
+    "LLM agents",
+    "research automation",
+    "reproducibility",
+    "human-in-the-loop",
+    "AI for science",
+    "scientific discovery"
   ],
+  "author": {
+    "name": "Thanh-Huy Nguyen and Ulas Bagci"
+  },
+  "homepage": "https://labcrewai.github.io/labcrew/",
+  "repository": "https://github.com/LabCrewAI/labcrew",
+  "license": "MIT",
   "userConfig": {
     "mode": {
       "type": "string",
@@ -31,9 +40,5 @@
       "min": 0,
       "max": 20
     }
-  },
-  "author": {
-    "name": "The LabCrew authors"
-  },
-  "license": "MIT"
+  }
 }
