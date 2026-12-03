@@ -145,7 +145,7 @@ You need [Claude Code](https://claude.com/claude-code), Python 3.9 or newer, and
 `conda install -c conda-forge tectonic poppler`).
 
 ```bash
-git clone https://github.com/ScientistCrew/labcrew labcrew
+git clone https://github.com/thanh-huy-nguyen/labcrew labcrew
 cd your-problem/                 # next to the clone: the SOTA paper, its code, its benchmark
 ../labcrew/bin/labcrew run --wait-on-limit
 ```
