@@ -14,6 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", "node_modules"}
 BINARY = {".pdf", ".png", ".jpg", ".jpeg", ".gif", ".ico", ".ttf", ".otf", ".woff", ".woff2", ".zip", ".gz", ".pyc"}
 PACK_ONLY = "packs/medai/"
+AUTHOR_FILES = ("CITATION.cff", "tools/page_template.html", "docs/index.html")   # where the authors are named
+FONT_LICENSES = ("tools/fonts/LICENSE-DejaVu.txt", "docs/fonts/LICENSE-DejaVu.txt")  # third-party text, kept verbatim
 
 
 def _b(s):
@@ -28,10 +30,10 @@ RULES = [
     ("home path", r"/home/", 0, ()),
     ("private name", "|".join(_b(x) for x in ("YmxhbTU=", "bWVkYWl2bg==", "c2FzdWtlcG4=", "WWl3ZW4=",
                                               "ZmlndXJlczRwYXBlcnM=")), re.I, ()),
-    ("affiliation", r"\b(?:" + _b("Tm9ydGh3ZXN0ZXJu") + r"|google)\b", re.I, ()),
+    ("affiliation", r"\b(?:" + _b("Tm9ydGh3ZXN0ZXJu") + r"|google)\b", re.I, AUTHOR_FILES),
     ("model name", r"\b" + _b("RmFibGU=") + r"\b", 0, ()),
     ("non-commercial license", r"CC[ -]BY-NC", re.I, ()),
-    ("email address", r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}", 0, ()),
+    ("email address", r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}", 0, FONT_LICENSES),
     ("clinical task card outside the pack", r"clinical task card", re.I, (PACK_ONLY,)),
     ("MedAI outside the pack", r"MedAI", 0, (PACK_ONLY,)),
 ]
