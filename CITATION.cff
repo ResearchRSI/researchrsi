@@ -1,0 +1,64 @@
+cff-version: 1.2.0
+message: "If you use LabCrew, please cite it as below."
+title: "LabCrew: A Multi-Agent Crew of AI Scientists That Argues, Tests, and Audits Its Own Research"
+type: software
+authors:
+  - family-names: Nguyen
+    given-names: Thanh-Huy
+    affiliation: Northwestern University
+  - family-names: Bagci
+    given-names: Ulas
+    affiliation: Northwestern University
+version: 0.1.0
+date-released: 2026-12-03
+license: MIT
+repository-code: "https://github.com/LabCrewAI/labcrew"
+url: "https://labcrewai.github.io/labcrew/"
+abstract: >-
+  LabCrew is a Claude Code plugin that runs research as a lab. Given a published method, its code and its
+  benchmark, 36 agents in four teams and a conducting scientist read the field, argue over ideas in a debate
+  tournament, test each idea's hypotheses, and write and defend a paper. A person answers protocol questions, and an
+  audit reruns a sample of the runs before the loop closes.
+keywords:
+  - AI scientist
+  - agentic science
+  - multi-agent systems
+  - LLM agents
+  - research automation
+  - reproducibility
+  - human-in-the-loop
+  - AI for science
+  - scientific discovery
+preferred-citation:
+  type: report
+  title: "LabCrew: A Multi-Agent Crew of AI Scientists That Argues, Tests, and Audits Its Own Research"
+  authors:
+    - family-names: Nguyen
+      given-names: Thanh-Huy
+    - family-names: Bagci
+      given-names: Ulas
+  year: 2026
+  institution:
+    name: Northwestern University
+  url: "https://github.com/LabCrewAI/labcrew"
+references:
+  - type: article
+    title: "ScientistCrew: A Multi-Agent Crew of AI Scientists That Writes, Checks, and Polishes Your Paper"
+    authors:
+      - family-names: Nguyen
+        given-names: Thanh-Huy
+      - family-names: Bagci
+        given-names: Ulas
+    year: 2026
+    journal: "arXiv preprint arXiv:2611.39546"
+    url: "https://arxiv.org/abs/2611.39546"
+  - type: article
+    title: "PaperAnchor: Trust the Writing Agent, Recompute Its Numbers"
+    authors:
+      - family-names: Nguyen
+        given-names: Thanh-Huy
+      - family-names: Bagci
+        given-names: Ulas
+    year: 2026
+    journal: "arXiv preprint arXiv:2611.39561"
+    url: "https://arxiv.org/abs/2611.39561"
