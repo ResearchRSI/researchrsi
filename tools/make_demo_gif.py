@@ -5,8 +5,7 @@ meta-review sends the method back to ablation once. The end audit fails its reru
 
 Every log line is taken from the PMSVM run described in the README: the runner's output (`[labcrew run ...]`) and
 the decision log (.labcrew/log.md). Long lines are cut at a phrase boundary and end in an ellipsis, most lines of
-the run are left out, and the nine days of the run play in a few seconds. The answer file name and the job number
-on the first lines are the only invented text.
+the run are left out, and the nine days of the run play in a few seconds. No line is invented.
 
 Run: python tools/make_demo_gif.py [OUT.gif]      (needs Pillow and numpy; fonts are in tools/fonts)
 """
@@ -205,7 +204,7 @@ def RUN(clock, msg):
 # "seal", "ask", "person", "answer", "resume", "score 3/10", "loop", "stop" are drawn where the map handles them.
 SCRIPT = [
     (0.30, ("cmd", "tail -f .labcrew/log.md & labcrew run --wait-on-limit"), None),
-    (2.35, ["[1] 3828281", RUN("19:42:55", "session 1: start at stage (no session yet)")], "on 0"),
+    (2.35, [RUN("19:42:55", "session 1: start at stage (no session yet)")], "on 0"),
     (2.85, [L(D1, "19:43:26", "framing", "sealed data/test (test); task card locked; 6 protocol file(s) hashed")],
      "seal"),
     (3.25, [L(D1, "19:43:27", "framing", "advance framing -> limitations")], "send 0"),
@@ -228,7 +227,7 @@ SCRIPT = [
     (8.35, [RUN("22:57:17", "protocol question(s) [17] wait for a person: read them with `labcrew note list --kind "
                             "protocol`, answer with `labcrew note answer <seq> --text \"...\"`, then rerun "
                             "`labcrew run`")], None),
-    (8.95, ("cmd", "labcrew note answer 17 --text \"$(cat answer.txt)\""), "person"),
+    (8.95, ("cmd", "labcrew note answer 17 --text \"Keep src/method.py as the recorded reference, …\""), "person"),
     (10.75, [L(D2, "19:02:55", "evaluate", "protocol question 17 answered: Keep src/method.py as the recorded "
                                             "reference, and hold every idea to the stricter bar too: Good only if it "
                                             "beats both the reference and certified arm A …")], "answer"),
