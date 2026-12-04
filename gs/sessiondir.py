@@ -49,6 +49,27 @@ def holding(start, marker):
         cur = parent
 
 
+def root_of(session_dir, recorded):
+    """The project root of a session: the `root` its config recorded, unless the project was copied or moved since.
+    A session folder that no longer lies inside its recorded root belongs to the copy that holds it (`cp -a` of a
+    project would otherwise read and write the original): for a folder of a standard name its parent, for another
+    name the ancestor at which the original root holds the same relative path."""
+    d = os.path.abspath(str(session_dir))
+    if not recorded:
+        return recorded
+    r = os.path.normcase(os.path.realpath(str(recorded)))
+    if os.path.normcase(os.path.realpath(d)).startswith(r.rstrip(os.sep) + os.sep):
+        return recorded
+    if os.path.basename(d) in NAMES:
+        return os.path.dirname(d)
+    cur = os.path.dirname(d)
+    while os.path.dirname(cur) != cur:
+        if os.path.isdir(os.path.join(str(recorded), os.path.relpath(d, cur))):
+            return cur
+        cur = os.path.dirname(cur)
+    return recorded
+
+
 def under(rel):
     """True when a root-relative path lies in a session folder of either name."""
     rel = rel.replace("\\", "/")

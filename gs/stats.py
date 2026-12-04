@@ -2213,6 +2213,9 @@ def project_root(given=None):
                 root = json.loads(read_text(cfg)).get("root")
             except ValueError:
                 root = None
+            real = os.path.realpath(root) if root else ""
+            if root and not os.path.realpath(cfg).startswith(real.rstrip(os.sep) + os.sep):
+                root = cur   # the project was copied or moved after `researchrsi init`
             return os.path.abspath(root or cur)
         parent = os.path.dirname(cur)
         if parent == cur:

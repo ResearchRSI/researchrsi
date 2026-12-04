@@ -208,6 +208,8 @@ def load(session=None):
         die(f"{d}: unreadable state ({e})")
     if not st or not cfg:
         die(f"{d} is not a researchrsi session: run `researchrsi init`")
+    if cfg.get("root"):
+        cfg["root"] = SD.root_of(d, cfg["root"])
     return d, st, cfg
 
 

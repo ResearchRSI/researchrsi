@@ -40,6 +40,15 @@ class Helper(unittest.TestCase):
             with open(os.path.join(self.root, name, marker), "w") as f:
                 f.write("{}")
 
+    def test_root_of_a_copied_project_is_the_copy(self):
+        orig, copy = os.path.join(self.root, "orig"), os.path.join(self.root, "copy")
+        self.assertEqual(SD.root_of(os.path.join(orig, ".labcrew"), orig), orig)
+        self.assertEqual(SD.root_of(os.path.join(copy, ".labcrew"), orig), copy)
+        self.assertEqual(SD.root_of(os.path.join(orig, "sub", ".researchrsi"), orig), orig,
+                         "a session folder inside its root keeps the recorded root")
+        self.assertEqual(SD.root_of(os.path.join(copy, "my-session"), orig), orig,
+                         "a session folder of another name keeps the recorded root")
+
     def test_new_project_uses_researchrsi(self):
         self.assertEqual(SD.at(self.root), ".researchrsi")
         self.assertEqual(SD.path(self.root, "state.json"), os.path.join(self.root, ".researchrsi", "state.json"))
