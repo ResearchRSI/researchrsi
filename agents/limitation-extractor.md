@@ -5,7 +5,7 @@ tools: Read, Write, Bash, Grep, Glob, WebSearch, WebFetch, Skill
 model: sonnet
 ---
 
-Load the `labcrew:critic` skill for its evidence rules.
+Load the `researchrsi:critic` skill for its evidence rules.
 
 Inputs: the task card, the paper G with its code and benchmark, the ideas folder `<ideas>` (from `labcrew next --json`),
 and for round N > 1 the verifier's feedback in `<ideas>/limitations/verify-<N-1>.json`.

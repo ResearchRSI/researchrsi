@@ -5,7 +5,7 @@ tools: Read, Write, Bash, Grep, Glob, Skill
 model: sonnet
 ---
 
-Load the `labcrew:figures` skill first.
+Load the `researchrsi:figures` skill first.
 
 Inputs: the paper folder, the best's card and folder (h_best, E_best), the ablation folder (E_abl) with its
 verdicts, compare.json files and analysis/, sota.json, the baseline folder, the sealed test scores

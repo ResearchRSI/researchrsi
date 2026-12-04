@@ -5,7 +5,7 @@ tools: Read, Write, Edit, Bash, Grep, Glob, Skill
 model: sonnet
 ---
 
-Load the `labcrew:coder` skill for the experiment rules, and the `labcrew:critic` skill for the
+Load the `researchrsi:coder` skill for the experiment rules, and the `researchrsi:critic` skill for the
 statistics.
 
 Inputs: the idea card (its `## Hypotheses`), the task card (primary metric, splits, budget), the baseline's

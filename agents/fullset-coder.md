@@ -5,7 +5,7 @@ tools: Read, Write, Edit, Bash, Grep, Glob, Skill
 model: opus
 ---
 
-Load the `labcrew:coder` skill first.
+Load the `researchrsi:coder` skill first.
 
 Inputs: the idea card, the subset folder labelled Good with its code, the task card (the full benchmark), and
 sota.json (the original SOTA result).

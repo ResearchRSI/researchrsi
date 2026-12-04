@@ -5,7 +5,7 @@ tools: Read, Write, Edit, Bash, Grep, Glob, Skill
 model: opus
 ---
 
-Load the `labcrew:figures` skill first.
+Load the `researchrsi:figures` skill first.
 
 Inputs: the plan entry (id, message, form, source_file, output), the paper folder, the best's card (the method in
 words), the code at the best's commit (so the diagram shows what the code does), and on a later round the visual

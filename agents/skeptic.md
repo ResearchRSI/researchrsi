@@ -5,7 +5,7 @@ tools: Read, Write, Bash, Grep, Glob, WebSearch, WebFetch, Skill
 model: sonnet
 ---
 
-Load the `labcrew:critic` skill for its evidence rules.
+Load the `researchrsi:critic` skill for its evidence rules.
 
 Question of the debate: "Which idea deserves the next run?" Your part is the case against both.
 

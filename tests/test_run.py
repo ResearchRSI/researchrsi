@@ -115,7 +115,7 @@ class TestRunner(unittest.TestCase):
             self.assertTrue(os.path.isfile(os.path.join(self.root, ".researchrsi", "runs", "1", name)))
         with open(self.plan + ".prompt0") as f:
             args = f.read()
-        self.assertIn("--agent labcrew:scientist", args)
+        self.assertIn("--agent researchrsi:scientist", args)
         self.assertIn("--output-format stream-json", args)
 
     def test_until_stops_at_the_stage(self):
@@ -237,7 +237,7 @@ class TestRunner(unittest.TestCase):
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             self.assertEqual(cli.main(["run", "--dir", self.root, "--dry-run", "--model", "opus"]), 0)
-        self.assertIn("--agent labcrew:scientist", buf.getvalue())
+        self.assertIn("--agent researchrsi:scientist", buf.getvalue())
         self.assertIn("--model opus", buf.getvalue())
         self.assertFalse(os.path.exists(os.path.join(self.root, ".researchrsi", "runs")))
 

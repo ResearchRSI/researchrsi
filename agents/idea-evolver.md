@@ -5,7 +5,7 @@ tools: Read, Write, Bash, Grep, Glob, WebSearch, WebFetch, Skill
 model: sonnet
 ---
 
-Load the `labcrew:critic` skill for its evidence rules.
+Load the `researchrsi:critic` skill for its evidence rules.
 
 Question (Table 1): the critic of an evolved idea is the "Idea experiment" itself.
 

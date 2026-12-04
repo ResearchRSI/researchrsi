@@ -1,23 +1,24 @@
 {
-  "name": "labcrew",
+  "name": "researchrsi",
   "version": "0.1.0",
-  "description": "A multi-agent crew of AI scientists that argues, tests, and audits its own research: 36 Claude Code agents read the field, argue ideas, test hypotheses, and write and defend the paper.",
+  "description": "ResearchRSI: Recursive Self-Improvement of Autonomous Scientific Research Under Independent Checks. An autonomous AI scientist that improves its research round by round, under checks it does not grade: 36 Claude Code agents debate ideas, test hypotheses, and refine the method, a lab notebook carries each round's lessons into the next, and a sealed test split and an end audit sit outside the agents.",
   "keywords": [
     "AI scientist",
     "agentic science",
+    "recursive self-improvement",
+    "autonomous research",
     "multi-agent systems",
     "LLM agents",
     "research automation",
     "reproducibility",
     "human-in-the-loop",
-    "AI for science",
     "scientific discovery"
   ],
   "author": {
     "name": "Thanh-Huy Nguyen and Ulas Bagci"
   },
-  "homepage": "https://labcrewai.github.io/labcrew/",
-  "repository": "https://github.com/LabCrewAI/labcrew",
+  "homepage": "https://researchrsi.github.io/researchrsi/",
+  "repository": "https://github.com/ResearchRSI/researchrsi",
   "license": "MIT",
   "userConfig": {
     "mode": {

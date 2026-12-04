@@ -2,7 +2,7 @@
 from the paper's Table 1, what to do, which commands record it, and what it must produce. `labcrew next` and the hooks
 read this table; the gates themselves live in state.py."""
 
-PLUGIN = "labcrew"
+PLUGIN = "researchrsi"
 
 # Paper order: 3.1 (limitations, seeds), 3.2 (baseline, evaluate), 3.3 (refine, select), 3.4 (ablate),
 # 3.5 (draft, review with rebuttal), 3.6 (meta), then the CoE integrity audit of Sec. 4.2.

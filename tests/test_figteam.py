@@ -386,7 +386,7 @@ class AgentsAndSkill(unittest.TestCase):
             self.assertIn(a, stages.AGENTS)
             self.assertIn(a, stages.SPEC["draft"]["agents"])
             with open(os.path.join(PLUGIN, "agents", a + ".md"), encoding="utf-8") as f:
-                self.assertIn("labcrew:figures", f.read())
+                self.assertIn("researchrsi:figures", f.read())
         self.assertIn("diagrammer", stages.OPUS_AGENTS)
         self.assertIn("visual-critic", stages.OPUS_AGENTS)
         with open(os.path.join(PLUGIN, "skills", "figures", "SKILL.md"), encoding="utf-8") as f:

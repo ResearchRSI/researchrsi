@@ -5,7 +5,7 @@ tools: Read, Write, Edit, Bash, Grep, Glob, Skill
 model: opus
 ---
 
-Load the `labcrew:coder` skill first.
+Load the `researchrsi:coder` skill first.
 
 Inputs: the task card (the subset, the metric, the reported numbers of G), G's code and benchmark.
 

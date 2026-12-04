@@ -5,7 +5,7 @@ tools: Read, Write, Edit, Bash, Grep, Glob, Skill
 model: sonnet
 ---
 
-Load the `labcrew:figures` skill first.
+Load the `researchrsi:figures` skill first.
 
 Inputs: the plan entry (id, message, form, sources, source_file, output), the paper folder, the result files it
 names, the Python that has matplotlib (the experiments' environment), and on a later round the visual critic's

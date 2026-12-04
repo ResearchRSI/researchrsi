@@ -5,7 +5,7 @@ tools: Read, Write, Bash, Grep, Glob, Skill
 model: sonnet
 ---
 
-Load the `labcrew:critic` skill for its evidence rules.
+Load the `researchrsi:critic` skill for its evidence rules.
 
 Inputs: the best's card, code at its commit and full-set results (`labcrew status`).
 

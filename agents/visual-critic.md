@@ -5,7 +5,7 @@ tools: Read, Write, Bash, Grep, Glob, Skill
 model: opus
 ---
 
-Load the `labcrew:figures` skill first. Its rubric is your question: "Does a reader get this figure's
+Load the `researchrsi:figures` skill first. Its rubric is your question: "Does a reader get this figure's
 message at a glance, at print size, in the house style?"
 
 Inputs: the plan (`<paper>/figures/plan.json`), one figure id (or `pages`), its output, the PNG preview, the

@@ -5,7 +5,7 @@ tools: Read, Write, Edit, Bash, Grep, Glob, Skill
 model: opus
 ---
 
-Load the `labcrew:coder` skill for the experiment rules, and the `labcrew:critic` skill for the
+Load the `researchrsi:coder` skill for the experiment rules, and the `researchrsi:critic` skill for the
 statistics.
 
 Inputs: the idea card and its hypothesis ledger (`labcrew hyp list --idea <id>`), the labelled run folder `<folder>`

@@ -1164,7 +1164,7 @@ class NextJson(Base):
         self.assertEqual(n["schema"], 1)
         self.assertTrue(NEXT_KEYS <= set(n), NEXT_KEYS - set(n))
         self.assertEqual(n["stage"], "framing")
-        self.assertEqual(n["orchestrator"], "labcrew:scientist")
+        self.assertEqual(n["orchestrator"], "researchrsi:scientist")
         self.assertEqual(set(n["budget"]), {"used_h", "cap_h"})
         self.assertFalse(n["can_advance"])
         self.assertFalse(n["stop_allowed"])

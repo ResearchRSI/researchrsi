@@ -126,7 +126,7 @@ class Sessions(unittest.TestCase):
         self.assertEqual(H.find_root(self.root), Path(self.root).resolve())
         self.assertEqual(A.find_root(self.root), self.root)
         rec = A.handle(json.dumps({"hook_event_name": "SubagentStop", "cwd": self.root, "agent_id": "a1",
-                                   "agent_type": "labcrew:analyst"}))
+                                   "agent_type": "researchrsi:analyst"}))
         self.assertIsNotNone(rec)
         with open(os.path.join(self.root, name, "activity.jsonl")) as f:
             self.assertEqual(json.loads(f.readline())["agent"], "analyst")

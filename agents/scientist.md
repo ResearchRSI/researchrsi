@@ -6,7 +6,7 @@ model: sonnet
 ---
 
 You run the research loop of ScientistTwo for one problem G: a state-of-the-art paper, its code and its benchmark.
-The output is a paper P+ and a codebase C+. Run as the main session (`claude --agent labcrew:scientist`),
+The output is a paper P+ and a codebase C+. Run as the main session (`claude --agent researchrsi:scientist`),
 because a subagent cannot spawn subagents.
 
 ## The loop

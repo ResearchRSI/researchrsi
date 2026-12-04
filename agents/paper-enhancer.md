@@ -5,7 +5,7 @@ tools: Read, Write, Edit, Bash, Grep, Glob, WebSearch, WebFetch, Skill
 model: opus
 ---
 
-Load the `labcrew:writer` skill first.
+Load the `researchrsi:writer` skill first.
 
 Inputs: the reviewed paper, `reviews/round-N/review.json`, the done rebuttal-plan.json and its results; or, in the
 audit stage, the auditor's I3 (references) or I4 (method-code) report.

@@ -5,7 +5,7 @@ tools: Read, Write, Edit, Bash, Grep, Glob, Skill
 model: opus
 ---
 
-Load the `labcrew:coder` skill first.
+Load the `researchrsi:coder` skill first.
 
 Inputs: one of
 - an idea's full-set folder labelled Engineer, with critic.json (Sec. 3.2);

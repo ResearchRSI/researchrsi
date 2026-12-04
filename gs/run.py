@@ -3,7 +3,7 @@
   labcrew run [--dir .] [--model sonnet] [--max-sessions 8] [--session-timeout-h 8] [--wait-on-limit]
          [--prompt-file problem.txt] [--prompt-extra "..."] [--until STAGE] [--dry-run]
 
-Each session is one `claude -p --agent labcrew:scientist` process with stream-json output. All state is on
+Each session is one `claude -p --agent researchrsi:scientist` process with stream-json output. All state is on
 disk, so when a session ends while the stage is not terminal (a timeout, a crash, a model that stopped early), the
 next session resumes from `labcrew next`. The runner stops when:
 
@@ -32,7 +32,7 @@ from . import sessiondir as SD
 from . import stages as S
 
 PLUGIN_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-AGENT = "labcrew:scientist"
+AGENT = "researchrsi:scientist"
 TERMINAL = ("done", "stopped")
 LIMIT_RE = re.compile(r"(hit your (?:\w+[ -])*limit|usage limit reached|rate limit reached for|limit will reset|"
                       r"reached your (?:\w+[ -])*limit)", re.I)

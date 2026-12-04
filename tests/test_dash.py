@@ -58,7 +58,7 @@ class TestActivityHook(Tmp):
         os.makedirs(os.path.join(root, "src"))
         return root
 
-    def pre(self, cwd, tid="tu1", agent="labcrew:subset-coder", bg=False):
+    def pre(self, cwd, tid="tu1", agent="researchrsi:subset-coder", bg=False):
         return json.dumps({"hook_event_name": "PreToolUse", "cwd": cwd, "tool_name": "Agent", "tool_use_id": tid,
                            "tool_input": {"subagent_type": agent, "description": "Implement s1", "prompt": "...",
                                           "run_in_background": bg}})
@@ -73,11 +73,11 @@ class TestActivityHook(Tmp):
         root = self.project()
         activity.handle(self.pre(os.path.join(root, "src")))
         activity.handle(json.dumps({"hook_event_name": "SubagentStart", "cwd": root, "agent_id": "a1",
-                                    "agent_type": "labcrew:subset-coder"}))
+                                    "agent_type": "researchrsi:subset-coder"}))
         activity.handle(json.dumps({"hook_event_name": "SubagentStop", "cwd": root, "agent_id": "a1",
-                                    "agent_type": "labcrew:subset-coder", "agent_transcript_path": "/x"}))
+                                    "agent_type": "researchrsi:subset-coder", "agent_transcript_path": "/x"}))
         activity.handle(json.dumps({"hook_event_name": "PostToolUse", "cwd": root, "tool_name": "Agent",
-                                    "tool_use_id": "tu1", "tool_input": {"subagent_type": "labcrew:subset-coder"},
+                                    "tool_use_id": "tu1", "tool_input": {"subagent_type": "researchrsi:subset-coder"},
                                     "tool_response": {"status": "completed", "agentId": "a1"}}))
         recs = lines(os.path.join(root, ".researchrsi", "activity.jsonl"))
         self.assertEqual([r["event"] for r in recs], ["start", "attach", "stop", "stop"])

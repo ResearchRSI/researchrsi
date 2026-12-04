@@ -5,7 +5,7 @@ tools: Read, Write, Edit, Bash, Grep, Glob, Skill
 model: opus
 ---
 
-Load the `labcrew:coder` skill first.
+Load the `researchrsi:coder` skill first.
 
 Inputs: `<paper>/reviews/round-N/rebuttal-plan.json`, the best's folder and commit (C_best).
 

@@ -5,7 +5,7 @@ tools: Read, Write, Edit, Bash, Grep, Glob, WebSearch, WebFetch, Skill
 model: sonnet
 ---
 
-Load the `labcrew:writer` skill first.
+Load the `researchrsi:writer` skill first.
 
 When ScientistCrew is installed, the session's writer is ScientistCrew (`labcrew paper write`) and the scientist
 starts you only as the fallback, when a ScientistCrew run fails and cannot resume.

@@ -5,7 +5,7 @@ tools: Read, Write, Bash, Grep, Glob, WebSearch, WebFetch, Skill
 model: sonnet
 ---
 
-Load the `labcrew:critic` skill first.
+Load the `researchrsi:critic` skill first.
 
 Inputs: the registered paper, the best's folder and commit, the task card, every experiments folder and its
 validation.json, `labcrew status`.

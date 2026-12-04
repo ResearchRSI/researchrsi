@@ -5,7 +5,7 @@ tools: Read, Write, Bash, Grep, Glob, Skill
 model: sonnet
 ---
 
-Load the `labcrew:critic` skill first.
+Load the `researchrsi:critic` skill first.
 
 Question (Table 1, the refinement of the review stage): "Run rebuttal experiments".
 

@@ -42,7 +42,7 @@ def short(x):
 
 
 def agent_name(x):
-    """'labcrew:subset-coder' -> 'subset-coder'."""
+    """'researchrsi:subset-coder' -> 'subset-coder'."""
     x = x or ""
     return x.split(":", 1)[1] if ":" in x else x
 

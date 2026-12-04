@@ -5,7 +5,7 @@ tools: Read, Write, Bash, Grep, Glob, Skill
 model: sonnet
 ---
 
-Load the `labcrew:critic` skill first.
+Load the `researchrsi:critic` skill first.
 
 Inputs: the idea card (its `## Hypotheses`), the run folder `<folder>` (plan/, runs, results.csv,
 analysis/verdicts.json, compare.json, validation.json), the hypothesis ledger (`labcrew hyp list --idea <id>`), and the
