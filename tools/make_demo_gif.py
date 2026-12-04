@@ -1,11 +1,16 @@
-"""The README and website animation, assets/labcrew.gif: a terminal follows `labcrew run` and the decision log while
-a map of the thirteen stages lights up in step. Work travels between stages as packets and every hand-off passes a
-check. At the evaluate stage an agent files a protocol question, the runner exits, and a person answers it. The
+"""The README and website animation, assets/researchrsi.gif: a terminal follows `researchrsi run` and the decision log
+while a map of the thirteen stages lights up in step. Work travels between stages as packets and every hand-off passes
+a check. At the evaluate stage an agent files a protocol question, the runner exits, and a person answers it. The
 meta-review sends the method back to ablation once. The end audit fails its rerun check and the run ends as stopped.
 
-Every log line is taken from the PMSVM run described in the README: the runner's output (`[labcrew run ...]`) and
-the decision log (.labcrew/log.md). Long lines are cut at a phrase boundary and end in an ellipsis, most lines of
-the run are left out, and the nine days of the run play in a few seconds. No line is invented.
+Every log line is taken from the PMSVM run described in the README: the runner's output (`[researchrsi run ...]`) and
+the decision log (log.md in the session folder). Long lines are cut at a phrase boundary and end in an ellipsis, most
+lines of the run are left out, and the nine days of the run play in a few seconds. No line is invented.
+
+The run was made when the tool was called labcrew. Two things differ from its logs: the tool's name in commands and in
+the runner's prefix now reads researchrsi (and the session folder in the typed `tail` command reads .researchrsi/),
+and the person's typed answer is cut two words earlier so that the longer command fits on one line. Nothing else was
+changed.
 
 Run: python tools/make_demo_gif.py [OUT.gif]      (needs Pillow and numpy; fonts are in tools/fonts)
 """
@@ -18,7 +23,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "assets" / "labcrew.gif"
+OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "assets" / "researchrsi.gif"
 
 W, H, S = 900, 506, 2                  # final size in pixels; S is the supersampling factor
 FPS, SPEED = 20, 1.65                  # the storyboard below is written in seconds and played at this speed
@@ -26,7 +31,7 @@ COLORS = 64
 
 NIGHT, TERM, TITLE, NIGHT3, RULE = "#17121F", "#0F0B16", "#231B30", "#2B2139", "#3A3048"
 PARCH, EDGE, MIST, DIM, LILAC = "#F4EDE0", "#CDBB93", "#A79FB4", "#7D748E", "#C3B6DD"
-BRASS, BRASS_HI, BRASS_DK = "#D2AE62", "#EBCB86", "#9A7A36"
+BRASS, BRASS_HI, BRASS_DK = "#C9A45F", "#E6CC8F", "#8F7038"
 OX, OXL, PURPLE = "#B32B40", "#F0A3A9", "#4E2A84"
 P1, P2, P3, P4 = "#A08CCB", "#7C5FB0", "#5A3592", "#3B1D6B"            # one purple ramp: the four teams
 TXT = {P1: "#C3B6DD", P2: "#AE98DC", P3: "#9A80D2", P4: "#8A6FC6"}     # the ramp, lightened for text on night
@@ -197,13 +202,13 @@ def L(day, clock, stage, msg):
 
 
 def RUN(clock, msg):
-    return f"[labcrew run {clock}] {msg}"
+    return f"[researchrsi run {clock}] {msg}"
 
 
 # (time, lines or a command to type, action). Actions: "on i" lights stage i; "send i" sends a packet along path i;
 # "seal", "ask", "person", "answer", "resume", "score 3/10", "loop", "stop" are drawn where the map handles them.
 SCRIPT = [
-    (0.30, ("cmd", "tail -f .labcrew/log.md & labcrew run --wait-on-limit"), None),
+    (0.30, ("cmd", "tail -f .researchrsi/log.md & researchrsi run --wait-on-limit"), None),
     (2.35, [RUN("19:42:55", "session 1: start at stage (no session yet)")], "on 0"),
     (2.85, [L(D1, "19:43:26", "framing", "sealed data/test (test); task card locked; 6 protocol file(s) hashed")],
      "seal"),
@@ -223,15 +228,15 @@ SCRIPT = [
     (7.70, [L(D1, "22:56:52", "evaluate", "session stopped at stage evaluate (round 0): protocol question [17] "
                                            "(src/method.py takes its class set from training rows, so it is not "
                                            "(epsilon, delta)-DP under replace-one on a one-row class; …) waits for a "
-                                           "person (labcrew note answer 17).")], "ask"),
-    (8.35, [RUN("22:57:17", "protocol question(s) [17] wait for a person: read them with `labcrew note list --kind "
-                            "protocol`, answer with `labcrew note answer <seq> --text \"...\"`, then rerun "
-                            "`labcrew run`")], None),
-    (8.95, ("cmd", "labcrew note answer 17 --text \"Keep src/method.py as the …\""), "person"),
+                                           "person (researchrsi note answer 17).")], "ask"),
+    (8.35, [RUN("22:57:17", "protocol question(s) [17] wait for a person: read them with `researchrsi note list --kind "
+                            "protocol`, answer with `researchrsi note answer <seq> --text \"...\"`, then rerun "
+                            "`researchrsi run`")], None),
+    (8.95, ("cmd", "researchrsi note answer 17 --text \"Keep src/method.py as …\""), "person"),
     (10.75, [L(D2, "19:02:55", "evaluate", "protocol question 17 answered: Keep src/method.py as the recorded "
                                             "reference, and hold every idea to the stricter bar too: Good only if it "
                                             "beats both the reference and certified arm A …")], "answer"),
-    (11.35, ("cmd", "labcrew run --wait-on-limit"), None),
+    (11.35, ("cmd", "researchrsi run --wait-on-limit"), None),
     (12.45, [RUN("19:03:10", "session 3: start at stage evaluate")], "resume"),
     (12.95, [L(D2, "20:32:07", "evaluate", "idea domain full -> Good: Good: on the full benchmark (validation) arm P, "
                                             "the private ridge, beats the original SOTA result and also certified "
@@ -334,9 +339,10 @@ def kind(msg):
 
 def spans(line, src):
     """Color one row of a wrapped line: the date dim, the stage tag in its team's color, the message by its kind."""
-    if src.startswith("[labcrew run"):
+    if src.startswith("[researchrsi run"):
         col = BRASS_HI if "protocol question" in src else OXL if "stopped" in src else PARCH
-        return [(line[:22], LILAC), (line[22:], col)] if line is src or line.startswith("[labcrew run") else [(line, col)]
+        k = len("[researchrsi run 00:00:00]")
+        return [(line[:k], LILAC), (line[k:], col)] if line is src or line.startswith("[researchrsi run") else [(line, col)]
     if not src.startswith("- "):
         return [(line, DIM)]
     stage = src[src.index("[") + 1:src.index("]")]
@@ -369,7 +375,7 @@ def base_layer():
     d.line(sc(TX, TY + BAR, TX + TW, TY + BAR), fill=rgb(RULE), width=S)
     for k, c in enumerate(("#B5626C", BRASS, "#7E9C86")):
         disc(d, TX + 18 + 17 * k, TY + BAR / 2, 5, fill=rgb(c))
-    title = "labcrew  ·  pmsvm"
+    title = "researchrsi  ·  pmsvm"
     d.text(((TX + TW / 2) * S - d.textlength(title, font=TITLEF) / 2, (TY + 6.5) * S), title, font=TITLEF, fill=rgb(MIST))
     for num, name, (x, y) in PHASES:                      # "II  ARGUE": a brass numeral, then the name letterspaced
         gap, track = 7 * S, 1.5 * S

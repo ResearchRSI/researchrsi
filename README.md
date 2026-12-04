@@ -6,7 +6,7 @@
 them, and audit the paper they write.**
 
 <p align="center">
-  <img src="assets/labcrew.gif" width="900" alt="Animation: a terminal follows labcrew run and the decision log of a real run while a map of the thirteen stages lights up in step. An agent files a protocol question and a person answers it. The meta-review sends the method back once. The end audit fails its rerun check and the run stops: 109 of 119 reruns exact, 0 different, 10 could not start.">
+  <img src="assets/researchrsi.gif" width="900" alt="Animation: a terminal follows researchrsi run and the decision log of a real run while a map of the thirteen stages lights up in step. An agent files a protocol question and a person answers it. The meta-review sends the method back once. The end audit fails its rerun check and the run stops: 109 of 119 reruns exact, 0 different, 10 could not start.">
 </p>
 
 <p align="center"><sub>One real run (PMSVM, described below), nine days in sixteen seconds. Every log line is from the run; most are left out and long ones are cut.</sub></p>
@@ -298,7 +298,7 @@ finished repository. `CITATION.cff` lists all three.
 
 ```bash
 python tools/make_assets.py       # assets/banner.png, assets/social_preview.png, docs/assets/logo.png
-python tools/make_demo_gif.py     # assets/labcrew.gif
+python tools/make_demo_gif.py     # assets/researchrsi.gif
 python tools/make_page.py         # docs/index.html from tools/page_template.html; never edit docs/index.html
 python tools/set_arxiv_id.py ID   # once the paper is on arXiv: badge, links, BibTeX and CITATION.cff
 ```

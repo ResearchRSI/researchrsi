@@ -234,7 +234,7 @@ FONTS = {"F_DISP_SB": "CormorantGaramond-SemiBold.ttf", "F_DISP_B": "CormorantGa
          "F_BODY_I": "SourceSerif4-Italic.ttf", "F_BODY_SB": "SourceSerif4-SemiBold.ttf", "F_MONO": "DejaVuSansMono.ttf"}
 # Latin, punctuation, arrows and the few symbols the page prints
 UNICODES = "U+0020-007E,U+00A0-00FF,U+2010-2027,U+2032-2033,U+2190-2193,U+2713,U+2717,U+25C6,U+2766"
-GIF_ALT = ("Animation: a terminal follows labcrew run and the decision log of the PMSVM run while a map of the "
+GIF_ALT = ("Animation: a terminal follows researchrsi run and the decision log of the PMSVM run while a map of the "
            "thirteen stages lights up in step. An agent files a protocol question and a person answers it. The "
            "meta-review sends the method back once. The end audit fails its rerun check and the run stops: 109 of "
            "119 reruns exact, 0 different, 10 could not start.")
@@ -386,14 +386,14 @@ def fragments(figs):
 def build():
     got = sync_report()
     figs = figures()
-    for fn in [f[0] for f in figs] + ["labcrew.gif", "social_preview.png"]:
+    for fn in [f[0] for f in figs] + ["researchrsi.gif", "social_preview.png"]:
         if (ROOT / "assets" / fn).is_file():
             shutil.copy2(ROOT / "assets" / fn, DOCS / "assets" / fn)
     update_readme(figs)
     have_pdf = (DOCS / "labcrew.pdf").is_file()
     paper = f"https://arxiv.org/abs/{ARXIV_ID}" if ARXIV_ID else "labcrew.pdf" if have_pdf else REPO
     page = (ROOT / "tools" / "page_template.html").read_text(encoding="utf-8")
-    gw, gh = img_size("labcrew.gif")
+    gw, gh = img_size("researchrsi.gif")
     values = {"TITLE": TITLE, "REPO": REPO, "URL": URL, "PAPER": paper,
               "PAPER_LABEL": f"arXiv {ARXIV_ID}" if ARXIV_ID else "Paper",
               "KEYWORDS": ", ".join(KEYWORDS), "GIF_W": gw, "GIF_H": gh, "GIF_ALT": esc(GIF_ALT), "GIF_CAP": GIF_CAP,
