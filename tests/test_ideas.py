@@ -174,8 +174,8 @@ class TestLimitationLoop(IdeaCase):
         self.assertIn("cap of 2 rounds", out)
         st = json.loads(self.gs("ideas", "limitations", "status", self.d, "--json", "--max-rounds", "2")[1])
         self.assertTrue(st["closed"])
-        os.makedirs(os.path.join(self.tmp, ".labcrew"))
-        with open(os.path.join(self.tmp, ".labcrew", "config.json"), "w") as f:
+        os.makedirs(os.path.join(self.tmp, ".researchrsi"))
+        with open(os.path.join(self.tmp, ".researchrsi", "config.json"), "w") as f:
             json.dump({"max_limitation_rounds": 5}, f)
         st = json.loads(self.gs("ideas", "limitations", "status", self.d, "--json")[1])
         self.assertEqual(st["cap"], 5)
@@ -228,10 +228,10 @@ class TestCardsAndRank(IdeaCase):
         self.card("I01", score=3)
         self.card("I02", score=2, cand="C02")
         self.card("I03", score=4, source="evolved", evolved_from="I01=Good; I02=Bad", cand="C03")
-        os.makedirs(os.path.join(self.tmp, ".labcrew"))
-        with open(os.path.join(self.tmp, ".labcrew", "config.json"), "w") as f:
+        os.makedirs(os.path.join(self.tmp, ".researchrsi"))
+        with open(os.path.join(self.tmp, ".researchrsi", "config.json"), "w") as f:
             json.dump({}, f)
-        with open(os.path.join(self.tmp, ".labcrew", "state.json"), "w") as f:
+        with open(os.path.join(self.tmp, ".researchrsi", "state.json"), "w") as f:
             json.dump({"ideas": {"I01": {"card": "research/ideas/toy/cards/I01.md", "label_subset": "Bad",
                                          "label_full": None},
                                  "I02": {"card": "research/ideas/toy/cards/I02.md", "label_subset": "Good",

@@ -1,14 +1,14 @@
 """The name of a project's session folder. Standard library only, and no imports from the package, so that the hook
 scripts (run as plain files) can load it too.
 
-New sessions live in `.labcrew/`. Sessions made before the rename live in `.gs/` and keep working: every reader asks
-this module which folder a project uses instead of naming one itself.
+New sessions live in `.researchrsi/`. Sessions made under the plugin's earlier names live in `.labcrew/` or `.gs/` and
+keep working: every reader asks this module which folder a project uses instead of naming one itself.
 """
 import os
 
-NAME = ".labcrew"
-LEGACY = ".gs"
-NAMES = (NAME, LEGACY)
+NAME = ".researchrsi"
+LEGACY = (".labcrew", ".gs")       # earlier names of the session folder, read as fallbacks
+NAMES = (NAME,) + LEGACY
 MARKERS = ("state.json", "task_card.json", "config.json")
 
 

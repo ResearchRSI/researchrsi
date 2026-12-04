@@ -1,5 +1,5 @@
-"""Integrity hooks for a research repository, driven by its task card (.labcrew/task_card.json, or .gs/ in a
-project made before the rename).
+"""Integrity hooks for a research repository, driven by its task card (.researchrsi/task_card.json, or .labcrew/ or
+.gs/ in a project made under an earlier name).
 
 Events: start (SessionStart), pre (PreToolUse), post (PostToolUse), stop (Stop).
 Modes (GS_MODE, or the plugin option): off, log, feedback, gate.
@@ -66,10 +66,10 @@ def state_dir(root):
         d = Path(env("STATE"))
     else:
         key = hashlib.sha256(str(root).encode()).hexdigest()[:16]
-        d = Path.home() / ".cache" / "labcrew" / key
-        legacy = Path.home() / ".cache" / "gated-scientist" / key   # a project sealed before the rename keeps its vault
-        if legacy.is_dir() and not d.exists():
-            d = legacy
+        d = Path.home() / ".cache" / "researchrsi" / key
+        if not d.exists():          # a project sealed under an earlier name of the plugin keeps its vault
+            d = next((p for p in (Path.home() / ".cache" / n / key for n in ("labcrew", "gated-scientist"))
+                      if p.is_dir()), d)
     d.mkdir(parents=True, exist_ok=True)
     return d
 

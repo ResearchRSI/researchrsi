@@ -52,8 +52,8 @@ class Tmp(unittest.TestCase):
 class TestActivityHook(Tmp):
     def project(self):
         root = os.path.join(self.tmp, "proj")
-        os.makedirs(os.path.join(root, ".labcrew"))
-        with open(os.path.join(root, ".labcrew", "state.json"), "w") as f:
+        os.makedirs(os.path.join(root, ".researchrsi"))
+        with open(os.path.join(root, ".researchrsi", "state.json"), "w") as f:
             json.dump({"stage": "evaluate", "seq": 1}, f)
         os.makedirs(os.path.join(root, "src"))
         return root
@@ -79,7 +79,7 @@ class TestActivityHook(Tmp):
         activity.handle(json.dumps({"hook_event_name": "PostToolUse", "cwd": root, "tool_name": "Agent",
                                     "tool_use_id": "tu1", "tool_input": {"subagent_type": "labcrew:subset-coder"},
                                     "tool_response": {"status": "completed", "agentId": "a1"}}))
-        recs = lines(os.path.join(root, ".labcrew", "activity.jsonl"))
+        recs = lines(os.path.join(root, ".researchrsi", "activity.jsonl"))
         self.assertEqual([r["event"] for r in recs], ["start", "attach", "stop", "stop"])
         self.assertEqual(recs[0]["agent"], "subset-coder")
         self.assertEqual(recs[0]["description"], "Implement s1")
@@ -94,14 +94,14 @@ class TestActivityHook(Tmp):
                                     "tool_use_id": "tu1", "tool_input": {"subagent_type": "x:subset-coder",
                                                                          "run_in_background": True},
                                     "tool_response": "Async agent launched. agentId: abc123 (internal ID)"}))
-        recs = lines(os.path.join(root, ".labcrew", "activity.jsonl"))
+        recs = lines(os.path.join(root, ".researchrsi", "activity.jsonl"))
         self.assertEqual(recs[1]["event"], "launched")
         self.assertEqual(recs[1]["agent_id"], "abc123")
         runs = dash.pair_activity(recs)
         self.assertTrue(runs[0]["running"])
         activity.handle(json.dumps({"hook_event_name": "SubagentStop", "cwd": root, "agent_id": "abc123",
                                     "agent_type": "x:subset-coder"}))
-        runs = dash.pair_activity(lines(os.path.join(root, ".labcrew", "activity.jsonl")))
+        runs = dash.pair_activity(lines(os.path.join(root, ".researchrsi", "activity.jsonl")))
         self.assertEqual(len(runs), 1)
         self.assertFalse(runs[0]["running"])
 
@@ -110,7 +110,7 @@ class TestActivityHook(Tmp):
         self.assertIsNone(activity.handle(json.dumps({"hook_event_name": "PreToolUse", "cwd": root, "tool_name": "Bash",
                                                       "tool_input": {"command": "ls"}})))
         self.assertIsNone(activity.handle(json.dumps({"hook_event_name": "Stop", "cwd": root})))
-        self.assertFalse(os.path.exists(os.path.join(root, ".labcrew", "activity.jsonl")))
+        self.assertFalse(os.path.exists(os.path.join(root, ".researchrsi", "activity.jsonl")))
 
     def test_never_raises_and_prints_nothing(self):
         root = self.project()
@@ -119,14 +119,14 @@ class TestActivityHook(Tmp):
             p = subprocess.run([sys.executable, ACTIVITY], input=raw, capture_output=True, text=True, timeout=30)
             self.assertEqual(p.returncode, 0, p.stderr)
             self.assertEqual(p.stdout, "")
-        os.chmod(os.path.join(root, ".labcrew"), 0o500)  # unwritable log: still exit 0
+        os.chmod(os.path.join(root, ".researchrsi"), 0o500)  # unwritable log: still exit 0
         try:
             p = subprocess.run([sys.executable, ACTIVITY], input=self.pre(root), capture_output=True, text=True,
                                timeout=30)
             self.assertEqual(p.returncode, 0)
             self.assertEqual(p.stdout, "")
         finally:
-            os.chmod(os.path.join(root, ".labcrew"), 0o700)
+            os.chmod(os.path.join(root, ".researchrsi"), 0o700)
 
     def test_hooks_json_registers_activity(self):
         with open(os.path.join(PLUGIN, "hooks", "hooks.json")) as f:
@@ -212,14 +212,14 @@ class TestView(Tmp):
     def test_snapshot_refuses_dot_gs(self):
         root = dash_demo.build(os.path.join(self.tmp, "p"), rich=True)
         with self.assertRaises(SystemExit):
-            cli.main(["dash", "--dir", root, "--once", os.path.join(root, ".labcrew", "x.html")])
+            cli.main(["dash", "--dir", root, "--once", os.path.join(root, ".researchrsi", "x.html")])
 
 
 class TestSafePath(Tmp):
     def setUp(self):
         super().setUp()
         self.root = dash_demo.build(os.path.join(self.tmp, "p"), rich=True)
-        self.sealed = dash.sealed_paths(self.root, os.path.join(self.root, ".labcrew"))
+        self.sealed = dash.sealed_paths(self.root, os.path.join(self.root, ".researchrsi"))
         with open(os.path.join(self.tmp, "outside.png"), "wb") as f:
             f.write(b"x")
 
@@ -248,8 +248,8 @@ class TestSafePath(Tmp):
         self.refused("paper/l.json", "sealed")
 
     def test_refuses_hidden_and_types(self):
-        self.refused(".labcrew/state.json", "hidden")
-        self.refused(".labcrew/task_card.json", "hidden")
+        self.refused(".researchrsi/state.json", "hidden")
+        self.refused(".researchrsi/task_card.json", "hidden")
         with open(os.path.join(self.root, "run.py"), "w") as f:
             f.write("print(1)\n")
         self.refused("run.py", "type")
@@ -284,7 +284,7 @@ class TestServer(Tmp):
         self.assertEqual(get("/files/data/test/labels.json")[0], 403)
         self.assertEqual(get("/files/../../etc/passwd")[0], 403)
         self.assertEqual(get("/files/%2e%2e/%2e%2e/etc/passwd")[0], 403)
-        self.assertEqual(get("/files/.labcrew/state.json")[0], 403)
+        self.assertEqual(get("/files/.researchrsi/state.json")[0], 403)
         self.assertEqual(get("/nothing")[0], 404)
 
 

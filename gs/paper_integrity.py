@@ -203,7 +203,7 @@ class Checkouts:
         self.made = {}
 
 
-NOT_LINKED = {".git", ".gs", ".labcrew", "__pycache__"}
+NOT_LINKED = {".git", ".gs", ".labcrew", ".researchrsi", "__pycache__"}
 
 
 def link_ignored(repo, wt):
@@ -875,7 +875,7 @@ def add_parsers(sub):
     xs = top.add_subparsers(dest="integrity_cmd", metavar="<subcommand>")
     xs.required = True
     common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--session", help="session folder (default: the nearest .labcrew/ (or pre-rename .gs/) above the working directory)")
+    common.add_argument("--session", help="session folder (default: the nearest .researchrsi/ (or an older .labcrew/ or .gs/) above the working directory)")
     common.add_argument("--out", help="evidence file (default: <project root>/audit/<item>.json)")
     p = xs.add_parser("score", parents=[common], help="I1: rerun the runs behind the main results and compare")
     p.add_argument("--paper")

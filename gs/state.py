@@ -6,9 +6,9 @@ next. It never runs an experiment, writes a paper or judges a result itself: eve
 the file that carries its evidence, and numbers such as a gain or a novelty score are read from files that scripts or
 agents wrote, never typed on the command line.
 
-The session folder defaults to `.labcrew/` in the project, or `.gs/` in a project made before the rename (found by
-walking up from the working directory, gs/sessiondir.py); pass
-`--session <dir>` to use another. Relative paths are resolved against the project root recorded at `labcrew init`.
+The session folder defaults to `.researchrsi/` in the project, or `.labcrew/` or `.gs/` in a project made under an
+earlier name (found by walking up from the working directory, gs/sessiondir.py); pass `--session <dir>` to use
+another. Relative paths are resolved against the project root recorded at `labcrew init`.
 
 The loop (every stage follows Listing 1: a candidate, a critic, a refinement, a maximum number of rounds)
   framing      the task card from G (paper, code, benchmark)
@@ -65,7 +65,7 @@ from . import sessiondir as SD
 PLUGIN_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEMPLATES = os.path.join(PLUGIN_ROOT, "templates")
 PACKS = os.path.join(PLUGIN_ROOT, "packs")
-SESSION_DIRNAME = SD.NAME   # new sessions; a project made before the rename keeps .gs/ (gs/sessiondir.py)
+SESSION_DIRNAME = SD.NAME   # new sessions; an older project keeps .labcrew/ or .gs/ (gs/sessiondir.py)
 CARD = "task_card.md"
 SCHEMA = 1
 
@@ -190,7 +190,7 @@ def item(id_, text, fix=None):
 # ---------------------------------------------------------------- session and paths
 
 def find_session(session=None, start=None):
-    """The session folder: `session` if given, else the nearest `.labcrew/` (or a pre-rename `.gs/`) with a
+    """The session folder: `session` if given, else the nearest `.researchrsi/` (or an older `.labcrew/` or `.gs/`) with a
     state.json above `start`."""
     if session:
         return os.path.abspath(session)
@@ -245,7 +245,7 @@ def inside(cfg, path, folder):
 
 def gs(d, cfg, cmd):
     """A `labcrew` command line for this session; names the session only when it is not the project's default
-    session folder (.labcrew/, or .gs/ before the rename)."""
+    session folder (.researchrsi/, or an older .labcrew/ or .gs/)."""
     root = cfg.get("root", "")
     if any(os.path.normcase(os.path.abspath(d)) == os.path.normcase(os.path.join(root, n)) for n in SD.NAMES):
         return f"labcrew {cmd}"
@@ -303,7 +303,7 @@ def sealed_test_paths(session=None):
 
 
 def card_locked(cfg):
-    """True once `labcrew exp seal` has moved the test split out and locked the hooks' card (<root>/.labcrew/task_card.json)."""
+    """True once `labcrew exp seal` has moved the test split out and locked the hooks' card (<root>/.researchrsi/task_card.json)."""
     try:
         c = read_json(SD.path(cfg.get("root", ""), "task_card.json"), None)
     except ValueError:
@@ -312,7 +312,7 @@ def card_locked(cfg):
 
 
 def final_records(cfg):
-    """The sealed-split evaluations `labcrew exp final` wrote to the registry (<root>/.labcrew/final.jsonl by default)."""
+    """The sealed-split evaluations `labcrew exp final` wrote to the registry (<root>/.researchrsi/final.jsonl by default)."""
     root = cfg.get("root", "")
     try:
         c = read_json(SD.path(root, "task_card.json"), None) or {}
@@ -2041,7 +2041,7 @@ def cmd_resume(a):
 
 def add_parsers(sub):
     common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--session", help="session folder (default: the nearest .labcrew/ (or pre-rename .gs/) above the working directory)")
+    common.add_argument("--session", help="session folder (default: the nearest .researchrsi/ (or an older .labcrew/ or .gs/) above the working directory)")
 
     def add(name, fn, help_):
         p = sub.add_parser(name, parents=[common], help=help_)

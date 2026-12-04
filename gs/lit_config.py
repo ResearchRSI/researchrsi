@@ -1,7 +1,7 @@
 """Read-only access to the session configuration and domain packs for the literature and idea tools.
 
-The tools in lit, cite, ideas and novelty work with or without a LabCrew session. When one exists (a `.labcrew/`
-folder, or a pre-rename `.gs/` one, with config.json above the working directory, or the folder given with
+The tools in lit, cite, ideas and novelty work with or without a LabCrew session. When one exists (a `.researchrsi/`
+folder, or an older `.labcrew/` or `.gs/` one, with config.json above the working directory, or the folder given with
 --session) they read these optional keys from its config.json; each falls back to the ScientistTwo default (arXiv 2609.19644, App. A.2):
 
   max_limitation_rounds      Limitation Extractor / Verifier rounds                    default 16

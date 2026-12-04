@@ -15,7 +15,7 @@ next session resumes from `labcrew next`. The runner stops when:
   a protocol question waits for a person                exit 6 (`labcrew note list --kind protocol`; answer it
                                                         with `labcrew note answer`, then rerun)
 
-Per session it keeps .labcrew/runs/<n>/session.jsonl (.gs/ in a pre-rename project), stderr.txt and prompt.txt, and adds the session's token usage per
+Per session it keeps .researchrsi/runs/<n>/session.jsonl (.labcrew/ or .gs/ in a project made under an earlier name), stderr.txt and prompt.txt, and adds the session's token usage per
 model (input, cache read, cache write, output) to runs/summary.json there. ANTHROPIC_API_KEY is removed from the
 session's environment, so sessions run on the Claude subscription.
 """

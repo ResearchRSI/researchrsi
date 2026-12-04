@@ -35,7 +35,7 @@ Subcommands
   collect     write results.csv and ledger.csv
   seal        move the sealed test split out of the project and lock the task card (labcrew only)
   final       score the promoted method on the sealed split, once per idea (labcrew only)
-  card        rewrite .labcrew/task_card.json, the card the integrity hooks read (labcrew only)
+  card        rewrite .researchrsi/task_card.json, the card the integrity hooks read (labcrew only)
 
 Run `labcrew exp <subcommand> -h` for options.
 """
@@ -62,7 +62,7 @@ from collections import OrderedDict
 try:
     from .sessiondir import NAMES as SESSION_DIRS
 except ImportError:   # a bare copy run as a file: the same names as gs/sessiondir.py
-    SESSION_DIRS = (".labcrew", ".gs")
+    SESSION_DIRS = (".researchrsi", ".labcrew", ".gs")
 
 PROG = "labcrew exp"
 

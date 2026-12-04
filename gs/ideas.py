@@ -1162,7 +1162,7 @@ def add_parsers(sub):
     loopcfg = argparse.ArgumentParser(add_help=False)
     loopcfg.add_argument("--max-rounds", type=int, help="cap on limitation rounds (default: the session's "
                          "max_limitation_rounds, else 16 as in ScientistTwo App. A.2)")
-    loopcfg.add_argument("--session", help="session folder (default: the nearest .labcrew/ (or pre-rename .gs/) above the idea folder)")
+    loopcfg.add_argument("--session", help="session folder (default: the nearest .researchrsi/ (or an older .labcrew/ or .gs/) above the idea folder)")
 
     p = isub.add_parser("card-template", help="print the idea-card template that `check` accepts")
     p.set_defaults(fn=cmd_card_template)

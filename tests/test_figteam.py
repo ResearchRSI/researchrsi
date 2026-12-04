@@ -290,7 +290,7 @@ class RegisterGate(Base):
     def session(self, **cfg_change):
         r = self.gs("init", "--problem", "toy")
         self.assertEqual(r.returncode, 0, r.out)
-        d = os.path.join(self.root, ".labcrew")
+        d = os.path.join(self.root, ".researchrsi")
         st = jload(os.path.join(d, "state.json"))
         st["stage"] = "draft"
         jdump(os.path.join(d, "state.json"), st)
@@ -341,9 +341,9 @@ class RegisterGate(Base):
         n = json.loads(self.gs("next", "--json").stdout)
         self.assertIn(stages.qualified("visual-critic"), n["allowed_agents"])
         self.assertIn(stages.qualified("drafter"), n["allowed_agents"])
-        cfg = jload(os.path.join(self.root, ".labcrew", "config.json"))
+        cfg = jload(os.path.join(self.root, ".researchrsi", "config.json"))
         cfg["figure_team"] = False
-        jdump(os.path.join(self.root, ".labcrew", "config.json"), cfg)
+        jdump(os.path.join(self.root, ".researchrsi", "config.json"), cfg)
         n = json.loads(self.gs("next", "--json").stdout)
         self.assertEqual(n["allowed_agents"], [stages.qualified("drafter")])
 

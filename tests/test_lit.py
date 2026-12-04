@@ -301,8 +301,8 @@ class TestCite(NetCase):
         self.assertNotIn("TMI", cite.JOURNALS)
 
     def test_pack_is_read_from_the_session(self):
-        os.makedirs(os.path.join(self.tmp, ".labcrew"))
-        with open(os.path.join(self.tmp, ".labcrew", "config.json"), "w") as f:
+        os.makedirs(os.path.join(self.tmp, ".researchrsi"))
+        with open(os.path.join(self.tmp, ".researchrsi", "config.json"), "w") as f:
             json.dump({"pack": {"name": "medai", "dir": os.path.join(PLUGIN, "packs", "medai")}}, f)
         cite.load_pack_venues(None, None)
         self.assertEqual(cite.venue_tags("Medical Image Analysis"), {"MedIA"})

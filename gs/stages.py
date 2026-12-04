@@ -139,7 +139,7 @@ SPEC = {
               "is scored only by `labcrew exp final <idea|baseline>`, once per idea. Then `labcrew advance`.",
         "commands": ("labcrew check", "labcrew exp seal --test <paths> --final-cmd '<template>'", "labcrew advance"),
         "must_produce": ("task_card.md with every required section filled",
-                         ".labcrew/task_card.json locked by labcrew exp seal"),
+                         ".researchrsi/task_card.json locked by labcrew exp seal"),
     },
     "limitations": {
         "agents": ("limitation-extractor", "limitation-verifier"),

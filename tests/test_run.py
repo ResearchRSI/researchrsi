@@ -30,7 +30,7 @@ open(cnt, "w").write(str(n + 1))
 step = plan[min(n, len(plan) - 1)]
 prompt = sys.stdin.read()
 open(os.environ["FAKE_PLAN"] + ".prompt%%d" %% n, "w").write(prompt + "\n--args--\n" + " ".join(sys.argv[1:]))
-st_path = os.path.join(os.getcwd(), ".labcrew", "state.json")
+st_path = os.path.join(os.getcwd(), ".researchrsi", "state.json")
 if step.get("state"):
     st = json.load(open(st_path)) if os.path.exists(st_path) else {"seq": 0}
     st.update(step["state"])
@@ -60,7 +60,7 @@ class TestRunner(unittest.TestCase):
         self.tmp = tempfile.mkdtemp(prefix="gs_run_")
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.root = os.path.join(self.tmp, "proj")
-        os.makedirs(os.path.join(self.root, ".labcrew"))
+        os.makedirs(os.path.join(self.root, ".researchrsi"))
         self.fake = os.path.join(self.tmp, "claude")
         with open(self.fake, "w") as f:
             f.write(FAKE)
@@ -80,7 +80,7 @@ class TestRunner(unittest.TestCase):
         os.environ.update(self.env)
 
     def state(self, **kw):
-        with open(os.path.join(self.root, ".labcrew", "state.json"), "w") as f:
+        with open(os.path.join(self.root, ".researchrsi", "state.json"), "w") as f:
             json.dump(kw, f)
 
     def go(self, plan, *extra):
@@ -93,7 +93,7 @@ class TestRunner(unittest.TestCase):
         return rc
 
     def summary(self):
-        with open(os.path.join(self.root, ".labcrew", "runs", "summary.json")) as f:
+        with open(os.path.join(self.root, ".researchrsi", "runs", "summary.json")) as f:
             return json.load(f)
 
     def calls(self):
@@ -112,7 +112,7 @@ class TestRunner(unittest.TestCase):
         self.assertNotIn("cost", json.dumps(s).lower())
         self.assertNotIn("usd", json.dumps(s).lower())
         for name in ("session.jsonl", "stderr.txt", "prompt.txt"):
-            self.assertTrue(os.path.isfile(os.path.join(self.root, ".labcrew", "runs", "1", name)))
+            self.assertTrue(os.path.isfile(os.path.join(self.root, ".researchrsi", "runs", "1", name)))
         with open(self.plan + ".prompt0") as f:
             args = f.read()
         self.assertIn("--agent labcrew:scientist", args)
@@ -134,12 +134,12 @@ class TestRunner(unittest.TestCase):
 
     def test_open_protocol_question_waits_for_a_person(self):
         self.state(stage="evaluate", seq=10)
-        with open(os.path.join(self.root, ".labcrew", "notebook.jsonl"), "w") as f:
+        with open(os.path.join(self.root, ".researchrsi", "notebook.jsonl"), "w") as f:
             f.write(json.dumps({"seq": 1, "kind": "protocol", "text": "the baseline is not private"}) + "\n")
         self.assertEqual(self.go([{"state": {"stage": "evaluate", "seq": 11}}]), 6)
         self.assertFalse(os.path.exists(self.plan + ".n"), "no session starts")
         self.assertIn("wait for a person", self.out)
-        with open(os.path.join(self.root, ".labcrew", "notebook.jsonl"), "a") as f:
+        with open(os.path.join(self.root, ".researchrsi", "notebook.jsonl"), "a") as f:
             f.write(json.dumps({"seq": 2, "kind": "answer", "answers": 1, "text": "use the private one"}) + "\n")
         self.assertEqual(R.open_protocol(self.root), [])
 
@@ -158,7 +158,7 @@ class TestRunner(unittest.TestCase):
         self.state(stage="evaluate", seq=1)
         with contextlib.redirect_stdout(io.StringIO()):
             cli.main(["run", "--dir", self.root, "--claude", exe, "--max-sessions", "1"])
-        with open(os.path.join(self.root, ".labcrew", "runs", "1", "session.jsonl")) as f:
+        with open(os.path.join(self.root, ".researchrsi", "runs", "1", "session.jsonl")) as f:
             env = json.loads(json.loads(f.readline())["result"])
         self.assertIsNone(env["ANTHROPIC_API_KEY"])
         self.assertEqual(env["CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS"], "0")
@@ -176,7 +176,7 @@ class TestRunner(unittest.TestCase):
         self.assertEqual(s["sessions"][0]["usage"]["claude-sonnet-5-5"]["cache_read"], 1000)
 
     def test_first_prompt_without_session(self):
-        os.rmdir(os.path.join(self.root, ".labcrew"))
+        os.rmdir(os.path.join(self.root, ".researchrsi"))
         pf = os.path.join(self.tmp, "problem.txt")
         with open(pf, "w") as f:
             f.write("Problem G is this repository.")
@@ -239,7 +239,7 @@ class TestRunner(unittest.TestCase):
             self.assertEqual(cli.main(["run", "--dir", self.root, "--dry-run", "--model", "opus"]), 0)
         self.assertIn("--agent labcrew:scientist", buf.getvalue())
         self.assertIn("--model opus", buf.getvalue())
-        self.assertFalse(os.path.exists(os.path.join(self.root, ".labcrew", "runs")))
+        self.assertFalse(os.path.exists(os.path.join(self.root, ".researchrsi", "runs")))
 
 
 class TestParsing(unittest.TestCase):

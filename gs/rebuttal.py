@@ -191,7 +191,7 @@ def add_parsers(sub):
         p = rs.add_parser(name, help=help_)
         p.add_argument("--paper", required=True)
         p.add_argument("--round", type=int, required=True)
-        p.add_argument("--session", help="session folder (default: the nearest .labcrew/ (or pre-rename .gs/) above the working directory)")
+        p.add_argument("--session", help="session folder (default: the nearest .researchrsi/ (or an older .labcrew/ or .gs/) above the working directory)")
         if name == "plan":
             p.add_argument("--force", action="store_true", help="rewrite an existing plan from the review")
         else:

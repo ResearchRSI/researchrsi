@@ -1,4 +1,5 @@
-"""The session folder after the rename: new sessions in .labcrew/, sessions made before it in .gs/ keep working.
+"""The session folder after the renames: new sessions in .researchrsi/, sessions made under the earlier names (in
+.labcrew/ or .gs/) keep working.
 
 Run:  python3 -m unittest tests.test_sessiondir
 """
@@ -39,22 +40,26 @@ class Helper(unittest.TestCase):
             with open(os.path.join(self.root, name, marker), "w") as f:
                 f.write("{}")
 
-    def test_new_project_uses_labcrew(self):
-        self.assertEqual(SD.at(self.root), ".labcrew")
-        self.assertEqual(SD.path(self.root, "state.json"), os.path.join(self.root, ".labcrew", "state.json"))
+    def test_new_project_uses_researchrsi(self):
+        self.assertEqual(SD.at(self.root), ".researchrsi")
+        self.assertEqual(SD.path(self.root, "state.json"), os.path.join(self.root, ".researchrsi", "state.json"))
 
-    def test_legacy_session_keeps_gs(self):
-        self.mk(".gs")
-        self.assertEqual(SD.at(self.root), ".gs")
+    def test_legacy_session_keeps_its_folder(self):
+        for n in (".labcrew", ".gs"):
+            with self.subTest(n):
+                shutil.rmtree(self.root, ignore_errors=True)
+                os.makedirs(self.root)
+                self.mk(n)
+                self.assertEqual(SD.at(self.root), n)
 
     def test_session_wins_over_bare_folder(self):
         self.mk(".gs")                      # an old session ...
-        self.mk(".labcrew", marker=None)    # ... and a runs/ folder a new runner made next to it
+        self.mk(".researchrsi", marker=None)    # ... and a runs/ folder a new runner made next to it
         self.assertEqual(SD.at(self.root), ".gs")
 
     def test_bare_folder_before_init(self):
-        self.mk(".labcrew", marker=None)
-        self.assertEqual(SD.at(self.root), ".labcrew")
+        self.mk(".researchrsi", marker=None)
+        self.assertEqual(SD.at(self.root), ".researchrsi")
 
     def test_holding_walks_up_both_names(self):
         self.mk(".gs")
@@ -65,7 +70,8 @@ class Helper(unittest.TestCase):
         self.assertEqual(S.find_session(None, sub), os.path.join(self.root, ".gs"))
 
     def test_under(self):
-        self.assertTrue(SD.under(".labcrew/state.json") and SD.under(".gs") and SD.under(".gs/x"))
+        self.assertTrue(SD.under(".researchrsi/state.json") and SD.under(".gs") and SD.under(".gs/x")
+                        and SD.under(".labcrew/state.json"))
         self.assertFalse(SD.under(".gsx/state.json") or SD.under("data/.gs"))
 
     def test_protected_state_files_cover_both(self):
@@ -84,19 +90,27 @@ class Sessions(unittest.TestCase):
         r = cli(self.root, "init", "--problem", "toy")
         self.assertEqual(r.returncode, 0, r.stderr)
 
-    def test_init_writes_labcrew(self):
+    def test_init_writes_researchrsi(self):
         self.init()
-        self.assertTrue(os.path.isfile(os.path.join(self.root, ".labcrew", "state.json")))
-        self.assertTrue(os.path.isfile(os.path.join(self.root, ".labcrew", "task_card.json")))
+        self.assertTrue(os.path.isfile(os.path.join(self.root, ".researchrsi", "state.json")))
+        self.assertTrue(os.path.isfile(os.path.join(self.root, ".researchrsi", "task_card.json")))
         self.assertFalse(os.path.exists(os.path.join(self.root, ".gs")))
+        self.assertFalse(os.path.exists(os.path.join(self.root, ".labcrew")))
         r = cli(self.root, "next")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("labcrew ", r.stdout)
         self.assertNotIn("--session", r.stdout)      # the default folder needs no --session
 
-    def test_legacy_gs_session_still_works(self):
+    def test_legacy_sessions_still_work(self):
+        for name in (".labcrew", ".gs"):
+            with self.subTest(name):
+                shutil.rmtree(self.root, ignore_errors=True)
+                os.makedirs(self.root)
+                self.legacy_session_works(name)
+
+    def legacy_session_works(self, name):
         self.init()
-        os.rename(os.path.join(self.root, ".labcrew"), os.path.join(self.root, ".gs"))
+        os.rename(os.path.join(self.root, ".researchrsi"), os.path.join(self.root, name))
         for launcher in ("labcrew", "gs"):
             r = cli(self.root, "status", launcher=launcher)
             self.assertEqual(r.returncode, 0, r.stderr)
@@ -105,16 +119,16 @@ class Sessions(unittest.TestCase):
         self.assertNotIn("--session", r.stdout)
         r = cli(self.root, "log", "still here")
         self.assertEqual(r.returncode, 0, r.stderr)
-        with open(os.path.join(self.root, ".gs", "log.md")) as f:
+        with open(os.path.join(self.root, name, "log.md")) as f:
             self.assertIn("still here", f.read())
-        self.assertFalse(os.path.exists(os.path.join(self.root, ".labcrew")))
+        self.assertFalse(os.path.exists(os.path.join(self.root, ".researchrsi")))
         # the hooks find the legacy card and log agents there
         self.assertEqual(H.find_root(self.root), Path(self.root).resolve())
         self.assertEqual(A.find_root(self.root), self.root)
         rec = A.handle(json.dumps({"hook_event_name": "SubagentStop", "cwd": self.root, "agent_id": "a1",
                                    "agent_type": "labcrew:analyst"}))
         self.assertIsNotNone(rec)
-        with open(os.path.join(self.root, ".gs", "activity.jsonl")) as f:
+        with open(os.path.join(self.root, name, "activity.jsonl")) as f:
             self.assertEqual(json.loads(f.readline())["agent"], "analyst")
 
 

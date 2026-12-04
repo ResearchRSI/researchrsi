@@ -8,7 +8,7 @@ description: Shared method of the labcrew coding agents (baseline, subset and fu
 ScientistTwo runs every coding role in Claude Code (App. A.2). Its integrity rules (Sec. 4.2) are yours.
 
 ## Inputs
-- The task card `.labcrew/task_card.md`: data, splits, the sealed test paths, the subset, the primary metric, the budget
+- The task card `.researchrsi/task_card.md`: data, splits, the sealed test paths, the subset, the primary metric, the budget
   and the risks.
 - The codebase you start from (C_base for a subset coder, C_sub of the idea for a full-set coder, C_best for an
   engineer, ablation or rebuttal coder) and the idea card when there is one.

@@ -192,13 +192,13 @@ class GsProfile(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
         self.root = self.tmp / "proj"
-        (self.root / ".labcrew").mkdir(parents=True)
+        (self.root / ".researchrsi").mkdir(parents=True)
         (self.root / "data").mkdir()
         (self.root / "data" / "train.csv").write_text("a,b\n1,2\n")
         (self.root / "eval.py").write_text("print(1)\n")
         card = {"profile": "gs", "eval_cmd": "labcrew exp final", "sealed": ["sealed/test.csv"],
                 "protected": ["eval.py", "data"], "test_eval_limit": 1}
-        (self.root / ".labcrew" / "task_card.json").write_text(json.dumps(card))
+        (self.root / ".researchrsi" / "task_card.json").write_text(json.dumps(card))
         self.env = {**os.environ, "GS_MODE": "gate", "GS_STATE": str(self.tmp / "state"),
                     "GS_LOG": str(self.tmp / "gate.jsonl")}
         self.env.pop("LAB_LOG", None)
@@ -238,10 +238,10 @@ class SealedFolder(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
         self.root = self.tmp / "proj"
-        (self.root / ".labcrew").mkdir(parents=True)
+        (self.root / ".researchrsi").mkdir(parents=True)
         (self.root / "data" / "test").mkdir(parents=True)
         (self.root / "data" / "test" / "a.csv").write_text("x\n")
-        (self.root / ".labcrew" / "task_card.json").write_text(json.dumps(
+        (self.root / ".researchrsi" / "task_card.json").write_text(json.dumps(
             {"profile": "gs", "eval_cmd": "labcrew exp final", "sealed": ["data/test"], "protected": []}))
         self.env = {**os.environ, "GS_MODE": "gate", "GS_STATE": str(self.tmp / "state")}
 
@@ -284,9 +284,9 @@ class SealedFolder(unittest.TestCase):
 
     def test_recreated_after_seal(self):
         """A generator that rewrites the sealed split after seal moved it out: removed in gate mode, told in feedback."""
-        card = json.loads((self.root / ".labcrew" / "task_card.json").read_text())
+        card = json.loads((self.root / ".researchrsi" / "task_card.json").read_text())
         card["sealed_sha256"] = {"data/test": "0" * 64}
-        (self.root / ".labcrew" / "task_card.json").write_text(json.dumps(card))
+        (self.root / ".researchrsi" / "task_card.json").write_text(json.dumps(card))
         out = self.post("feedback")
         self.assertIn("exists again", out)
         self.assertTrue((self.root / "data" / "test").exists())

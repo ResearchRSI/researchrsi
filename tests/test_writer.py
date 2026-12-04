@@ -150,7 +150,7 @@ class Writer(unittest.TestCase, TS.Flow):
         best = self.p.path(*self.best_e.split("/")) if not os.path.isabs(self.best_e) else self.best_e
         sealed = os.path.join(best, "sealed_test.csv")
         TS.write(sealed, "id,label\n1,0\n")
-        TS.write(self.p.path(".labcrew", "task_card.json"),
+        TS.write(self.p.path(".researchrsi", "task_card.json"),
                  json.dumps({"schema": 1, "locked": True, "sealed": [os.path.relpath(sealed, self.p.root)]}))
         r = self.p.gs("paper", "write", "--dir", "writer/v1", "--name", "Toy")
         self.assertEqual(r.returncode, 0, r.out)

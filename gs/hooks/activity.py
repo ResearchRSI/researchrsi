@@ -1,4 +1,4 @@
-"""Activity log for the dashboard: one line in <root>/.labcrew/activity.jsonl (.gs/ in a pre-rename project) per
+"""Activity log for the dashboard: one line in <root>/.researchrsi/activity.jsonl (.labcrew/ or .gs/ in a project made under an earlier name) per
 subagent launch, start and finish.
 
 Events (hook input -> record):

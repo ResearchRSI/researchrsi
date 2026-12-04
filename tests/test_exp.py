@@ -995,15 +995,15 @@ class SealedEvaluator(unittest.TestCase):
         return r
 
     def card(self):
-        with open(os.path.join(self.root, ".labcrew", "task_card.json")) as f:
+        with open(os.path.join(self.root, ".researchrsi", "task_card.json")) as f:
             return json.load(f)
 
     def fill_card(self):
-        with open(os.path.join(self.root, ".labcrew", "task_card.md"), "w") as f:
+        with open(os.path.join(self.root, ".researchrsi", "task_card.md"), "w") as f:
             f.write(FILLED_CARD)
 
     def set_state(self, **kw):
-        p = os.path.join(self.root, ".labcrew", "state.json")
+        p = os.path.join(self.root, ".researchrsi", "state.json")
         with open(p) as f:
             s = json.load(f)
         s.update(kw)
@@ -1030,14 +1030,14 @@ class SealedEvaluator(unittest.TestCase):
         self.assertEqual(c["sealed"], [])
         self.assertEqual(c["eval_cmd"], "labcrew exp final")
         self.assertEqual(c["test_eval_limit"], 1)
-        for p in (".labcrew/config.json", ".labcrew/state.json", "research/experiments/*/runs/**",
+        for p in (".researchrsi/config.json", ".researchrsi/state.json", "research/experiments/*/runs/**",
                   "research/experiments/*/results.csv", "research/experiments/*/ledger.csv",
                   "research/experiments/*/analysis/verdicts.json"):
             self.assertIn(p, c["protected"])
-        self.assertIn(".labcrew/state.json", c["script_written"])
-        self.assertNotIn(".labcrew/task_card.md", c["protected"])     # the scientist still fills the card
-        self.assertNotIn(".labcrew/config.json", c["script_written"])
-        self.assertFalse(self.denied("Edit", {"file_path": os.path.join(self.root, ".labcrew", "task_card.md")}))
+        self.assertIn(".researchrsi/state.json", c["script_written"])
+        self.assertNotIn(".researchrsi/task_card.md", c["protected"])     # the scientist still fills the card
+        self.assertNotIn(".researchrsi/config.json", c["script_written"])
+        self.assertFalse(self.denied("Edit", {"file_path": os.path.join(self.root, ".researchrsi", "task_card.md")}))
 
     def test_seal_needs_a_filled_card(self):
         r = self.gs("exp", "seal")
@@ -1066,7 +1066,7 @@ class SealedEvaluator(unittest.TestCase):
         self.assertTrue(c["locked"])
         self.assertEqual(c["sealed"], ["data/test.csv"])
         self.assertEqual(c["sealed_sha256"]["data/test.csv"], want)
-        for p in (".labcrew/task_card.md", "eval.py"):    # I2: the card and the evaluation script are now protected
+        for p in (".researchrsi/task_card.md", "eval.py"):    # I2: the card and the evaluation script are now protected
             self.assertIn(p, c["protected"])
         r = self.gs("exp", "seal")
         self.assertNotEqual(r.returncode, 0)
@@ -1082,8 +1082,8 @@ class SealedEvaluator(unittest.TestCase):
         c = self.card()
         ref = c["protected_sha256"]
         self.assertEqual(ref["eval.py"], hashlib.sha256(EVAL.encode()).hexdigest())
-        self.assertEqual(ref[".labcrew/task_card.md"], hashlib.sha256(FILLED_CARD.encode()).hexdigest())
-        self.assertIn(".labcrew/config.json", ref)
+        self.assertEqual(ref[".researchrsi/task_card.md"], hashlib.sha256(FILLED_CARD.encode()).hexdigest())
+        self.assertIn(".researchrsi/config.json", ref)
         self.assertIn("metrics/*.py", c["protected"])
         self.assertFalse([k for k in ref if k.startswith("metrics")], ref)
         self.assertFalse([k for k in ref if k in c["script_written"] or "/runs/" in k], ref)
@@ -1097,7 +1097,7 @@ class SealedEvaluator(unittest.TestCase):
         self.hook("start", "", {})
         edit = lambda rel: self.denied("Edit", {"file_path": os.path.join(self.root, rel), "old_string": "a",  # noqa: E731
                                                 "new_string": "b"})
-        for rel in (".labcrew/task_card.md", ".labcrew/state.json", ".labcrew/config.json", ".labcrew/task_card.json", "eval.py",
+        for rel in (".researchrsi/task_card.md", ".researchrsi/state.json", ".researchrsi/config.json", ".researchrsi/task_card.json", "eval.py",
                     "research/experiments/e1/results.csv", "research/experiments/e1/runs/r/a1/metrics.json",
                     "research/experiments/e1/analysis/verdicts.json"):
             self.assertTrue(edit(rel), rel)
@@ -1111,7 +1111,7 @@ class SealedEvaluator(unittest.TestCase):
         with open(os.path.join(self.root, "eval.py"), "a") as f:
             f.write("# changed\n")
         self.hook("post", "Bash", {"command": "echo"})
-        with open(os.path.join(self.root, ".labcrew", "state.json")) as f:
+        with open(os.path.join(self.root, ".researchrsi", "state.json")) as f:
             self.assertEqual(json.load(f)["round"], 1)
         with open(os.path.join(self.root, "eval.py")) as f:
             self.assertEqual(f.read(), EVAL)
@@ -1133,7 +1133,7 @@ class SealedEvaluator(unittest.TestCase):
         with open(os.path.join(out, "run.json")) as f:
             rec = json.load(f)
         self.assertEqual((rec["status"], rec["split"], rec["metrics"]["test/acc"]), ("ok", "test", 0.3))
-        with open(os.path.join(self.root, ".labcrew", "final.jsonl")) as f:
+        with open(os.path.join(self.root, ".researchrsi", "final.jsonl")) as f:
             self.assertEqual([json.loads(x)["idea"] for x in f], ["i1"])
         with open(os.path.join(self.state, "sealed", "access.jsonl")) as f:
             self.assertEqual(len([x for x in f if '"closes"' not in x]), 1)

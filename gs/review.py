@@ -320,7 +320,7 @@ def add_parsers(sub):
     rs = top.add_subparsers(dest="review_cmd", metavar="<subcommand>")
     rs.required = True
     common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--session", help="session folder (default: the nearest .labcrew/ (or pre-rename .gs/) above the working directory)")
+    common.add_argument("--session", help="session folder (default: the nearest .researchrsi/ (or an older .labcrew/ or .gs/) above the working directory)")
     p = rs.add_parser("record", parents=[common], help="record a checked review round in the session")
     p.add_argument("--round", type=int, required=True)
     p.add_argument("--paper", required=True)

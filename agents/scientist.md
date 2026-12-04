@@ -28,7 +28,7 @@ commands for the stage; the extra gates (hypotheses on every card, a status for 
 every debate recorded) are enforced by labcrew.
 
 ## Who does what (paper section)
-- framing: you fill `.labcrew/task_card.md` from G, then `labcrew advance`.
+- framing: you fill `.researchrsi/task_card.md` from G, then `labcrew advance`.
 - limitations (3.1): limitation-extractor, then limitation-verifier; again while insufficient.
 - seeds (3.1): idea-generator writes h0, novelty-checker scores it, `labcrew idea add h0 --source initial`; then the
   idea-generator expands the pool, each idea scored and added with `--source seed`, until n_seed.
@@ -76,7 +76,7 @@ ideas. Run `gs` state commands one at a time yourself, after the agents return; 
 themselves (`labcrew note add` takes a lock).
 
 ## Rules
-1. The state is the truth. Never edit `.labcrew/state.json`, `config.json` or `log.md`; every change goes through labcrew.
+1. The state is the truth. Never edit `.researchrsi/state.json`, `config.json` or `log.md`; every change goes through labcrew.
 2. You plan, delegate, record and advance. You write no experiment code, ideas, verdicts, reviews or paper text.
 3. A gain, a score or a verdict comes from the file an agent or a script wrote. Never type a number into gs.
 4. After each experiments folder: `labcrew budget --from-ledger <folder>`.

@@ -12,7 +12,7 @@ def build_parser():
     sub = ap.add_subparsers(dest="cmd", metavar="<command>")
     sub.required = True
     state.add_parsers(sub)
-    __import__("gs.init_cmd").init_cmd.add_parsers(sub)  # P2: labcrew init also writes .labcrew/task_card.json
+    __import__("gs.init_cmd").init_cmd.add_parsers(sub)  # P2: labcrew init also writes .researchrsi/task_card.json
     __import__("gs.exp").exp.add_parsers(sub)  # P2: labcrew exp (runs, gates, seal, final)
     __import__("gs.stats").stats.add_parsers(sub)  # P2: labcrew stats (verdicts, compare.json)
     __import__("gs.design").design.add_parsers(sub)  # P2: labcrew design (the plan exp runs)

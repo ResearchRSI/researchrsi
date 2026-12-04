@@ -72,7 +72,7 @@ class Project:
 
     @property
     def d(self):
-        return os.path.join(self.root, *self.session.split("/")) if self.session else os.path.join(self.root, ".labcrew")
+        return os.path.join(self.root, *self.session.split("/")) if self.session else os.path.join(self.root, ".researchrsi")
 
     def gs(self, *args, cwd=None):
         argv = [str(x) for x in args] + (["--session", self.session] if self.session else [])
@@ -91,7 +91,7 @@ class Project:
 
     def seal(self):
         """What `labcrew exp seal` leaves behind for the state: the hooks' card, locked, with the sealed split."""
-        write(self.path(".labcrew", "task_card.json"), json.dumps({"schema": 1, "locked": True, "sealed": ["sealed/test.csv"]}))
+        write(self.path(".researchrsi", "task_card.json"), json.dumps({"schema": 1, "locked": True, "sealed": ["sealed/test.csv"]}))
 
     def must(self, *args):
         r = self.gs(*args)
@@ -193,10 +193,10 @@ class Project:
         if not st.get("best"):
             return
         try:
-            card = json.loads(read(os.path.join(self.root, ".labcrew", "task_card.json")))
+            card = json.loads(read(os.path.join(self.root, ".researchrsi", "task_card.json")))
         except (OSError, ValueError):
             card = {}
-        reg = os.path.join(self.root, card.get("registry") or ".labcrew/final.jsonl")
+        reg = os.path.join(self.root, card.get("registry") or ".researchrsi/final.jsonl")
         os.makedirs(os.path.dirname(reg), exist_ok=True)
         with open(reg, "a", encoding="utf-8") as f:
             for idea, exps in (("baseline", st["baseline"].get("experiments")),
@@ -432,7 +432,7 @@ class DryRun(Base):
         write(p.path("sealed", "test.csv"), "x,y\n1,0\n")
         write(p.path("eval.py"), "print('eval')\n")
         r = gs("exp", "seal", "--final-cmd", "python3 eval.py --test {test} --out {out}")
-        ok(r.returncode == 0 and load_json(p.path(".labcrew", "task_card.json"))["locked"]
+        ok(r.returncode == 0 and load_json(p.path(".researchrsi", "task_card.json"))["locked"]
            and not os.path.exists(p.path("sealed", "test.csv")), "labcrew exp seal moves the split out and locks the card",
            r.out)
         r = gs("advance")
@@ -1237,21 +1237,21 @@ class DefaultSession(Base):
 
     def test_dot_gs_found_from_a_subfolder(self):
         self.init()
-        self.assertTrue(os.path.isfile(self.p.path(".labcrew", "task_card.md")))
+        self.assertTrue(os.path.isfile(self.p.path(".researchrsi", "task_card.md")))
         sub = self.p.path("src", "deep")
         os.makedirs(sub)
         r = self.p.gs("next", "--json", cwd=sub)
         self.assertEqual(r.returncode, 0, r.out)
         n = json.loads(r.stdout)
-        self.assertEqual(os.path.realpath(n["session"]), os.path.realpath(self.p.path(".labcrew")))
+        self.assertEqual(os.path.realpath(n["session"]), os.path.realpath(self.p.path(".researchrsi")))
         self.assertIn("labcrew advance", n["commands"])
         self.assertEqual(state.next_json(self.p.root)["stage"], "framing")
 
     def test_sealed_test_paths(self):
         self.init()
-        self.assertEqual(state.sealed_test_paths(self.p.path(".labcrew")), [])
+        self.assertEqual(state.sealed_test_paths(self.p.path(".researchrsi")), [])
         self.p.fill_card()
-        self.assertEqual(state.sealed_test_paths(self.p.path(".labcrew")), ["sealed/test.csv"])
+        self.assertEqual(state.sealed_test_paths(self.p.path(".researchrsi")), ["sealed/test.csv"])
 
 
 class TaskCard(Base):

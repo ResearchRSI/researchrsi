@@ -52,8 +52,8 @@ DATA_EXT = {".json", ".jsonl", ".csv", ".tsv", ".txt", ".md", ".yaml", ".yml", "
 FIG_EXT = {".png", ".pdf", ".svg", ".jpg", ".jpeg"}
 CODE_EXT = {".py", ".sh", ".yaml", ".yml", ".json", ".toml", ".cfg", ".ini", ".md", ".txt", ".r", ".jl", ".m", ".c",
             ".cc", ".cpp", ".h", ".hpp", ".cu"}
-SKIP_DIRS = {".git", "__pycache__", "checkpoints", "ckpt", "wandb", ".ipynb_checkpoints", "node_modules", ".labcrew",
-             ".gs", "build"}
+SKIP_DIRS = {".git", "__pycache__", "checkpoints", "ckpt", "wandb", ".ipynb_checkpoints", "node_modules", ".researchrsi",
+             ".labcrew", ".gs", "build"}
 MAX_DATA = 25 * 2 ** 20
 MAX_FIG = 5 * 2 ** 20
 MAX_CODE = 2 ** 20

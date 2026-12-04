@@ -1,5 +1,5 @@
 {
-  "description": "labcrew hooks: sealed test split, script-written evidence, protected evaluation protocol and the research loop's Stop check, active only where .labcrew/task_card.json exists (or .gs/task_card.json in a project made before the rename); plus the activity log for `labcrew dash`, which never blocks.",
+  "description": "labcrew hooks: sealed test split, script-written evidence, protected evaluation protocol and the research loop's Stop check, active only where .researchrsi/task_card.json exists (or .gs/task_card.json in a project made before the rename); plus the activity log for `labcrew dash`, which never blocks.",
   "hooks": {
     "SessionStart": [{"hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/gs/hooks/dispatch.py\" start", "timeout": 300}]}],
     "PreToolUse": [

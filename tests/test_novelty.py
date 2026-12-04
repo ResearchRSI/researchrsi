@@ -134,8 +134,8 @@ class TestPaperDepth(NoveltyCase):
             self.assertEqual(f.readline().strip(), ",".join(novelty.CONTRIB_FIELDS))
 
     def test_reference_papers_from_session_config(self):
-        os.makedirs(os.path.join(self.tmp, ".labcrew"))
-        write(os.path.join(self.tmp, ".labcrew", "config.json"), json.dumps({"novelty_refs": 3}))
+        os.makedirs(os.path.join(self.tmp, ".researchrsi"))
+        write(os.path.join(self.tmp, ".researchrsi", "config.json"), json.dumps({"novelty_refs": 3}))
         self.gs("novelty", "init", self.d)
         self.assertEqual(novelty.parse_idea(self.d)["refs"], 3)
 

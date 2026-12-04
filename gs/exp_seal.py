@@ -4,7 +4,7 @@ ScientistTwo scores the final method on the benchmark's test split and audits af
 protocol and the metric were not changed (its I2 check). Here the protocol is fixed in a JSON card that the hooks
 read, and the test split leaves the repository:
 
-  .labcrew/task_card.json   written by `labcrew init` (open) and by `labcrew exp seal` (locked). The hooks in gs/hooks/dispatch.py
+  .researchrsi/task_card.json   written by `labcrew init` (open) and by `labcrew exp seal` (locked). The hooks in gs/hooks/dispatch.py
                        read `sealed`, `protected`, `script_written`, `eval_cmd`, `test_eval_limit`, `report`,
                        `registry` and `registry_keys` from it.
   labcrew exp seal          moves the sealed test split (and an optional check split) out of the project into the hooks'
@@ -88,8 +88,8 @@ def project(session=None):
 
 
 def card_path(root):
-    """The hooks look for <root>/.labcrew/task_card.json (or a pre-rename <root>/.gs/), whatever folder the session
-    lives in."""
+    """The hooks look for <root>/.researchrsi/task_card.json (or an older <root>/.labcrew/ or <root>/.gs/), whatever
+    folder the session lives in."""
     return SD.path(root, CARD_JSON)
 
 
@@ -493,7 +493,7 @@ def add_subparsers(sub):
     p.add_argument("--timeout", type=float, metavar="HOURS")
     p.add_argument("--session")
     p.set_defaults(fn=cmd_final)
-    p = sub.add_parser("card", help="rewrite .labcrew/task_card.json, the card the integrity hooks read")
+    p = sub.add_parser("card", help="rewrite .researchrsi/task_card.json, the card the integrity hooks read")
     add_card_options(p, defaults=False)
     p.add_argument("--json", action="store_true", help="print the card")
     p.add_argument("--session")

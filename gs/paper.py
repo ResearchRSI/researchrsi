@@ -1018,7 +1018,7 @@ def add_parsers(sub):
     ps = top.add_subparsers(dest="paper_cmd", metavar="<subcommand>")
     ps.required = True
     common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--session", help="session folder (default: the nearest .labcrew/ (or pre-rename .gs/) above the working directory)")
+    common.add_argument("--session", help="session folder (default: the nearest .researchrsi/ (or an older .labcrew/ or .gs/) above the working directory)")
     p = ps.add_parser("register", parents=[common], help="record a built paper folder in the session")
     p.add_argument("--dir", dest="paper_dir", required=True)
     p.set_defaults(fn=S.cmd_paper)

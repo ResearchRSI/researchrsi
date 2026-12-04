@@ -137,8 +137,8 @@ def build(root, rich=True, now=None):
             ("failure", "h0", "Boundary loss collapses predictions to empty masks in the first 200 steps; a warm-up should fix it.", "diagnostician"),
             ("finding", "s2", "Without augmentation, longer training overfits by epoch 60; augmentation was not hiding undertraining.", "analyst"),
             ("decision", None, "Evolve from s1 and the h0 failure: atlas prior plus a boundary warm-up (e1).", "idea-evolver")]
-        with open(os.path.join(root, ".labcrew", "notebook.jsonl") if os.path.isdir(os.path.join(root, ".labcrew")) else
-                  _mk(root, ".labcrew/notebook.jsonl"), "w", encoding="utf-8") as f:
+        with open(os.path.join(root, ".researchrsi", "notebook.jsonl") if os.path.isdir(os.path.join(root, ".researchrsi")) else
+                  _mk(root, ".researchrsi/notebook.jsonl"), "w", encoding="utf-8") as f:
             for k, (kind, idea, text, who) in enumerate(notes):
                 f.write(json.dumps({"seq": k + 1, "when": f"2026-11-23 1{k}:05:00", "kind": kind, "idea": idea,
                                     "text": text, "evidence": None, "author": who}) + "\n")
@@ -157,8 +157,8 @@ def build(root, rich=True, now=None):
         acts.append({"t": now - 699, "event": "launched", "id": "tu_bg1", "agent_id": "a_bg1"})
         acts.append({"t": now - 640, "event": "start", "id": "tu_bg2", "agent": "referee",
                      "description": "Referee s3 vs e1", "background": True})
-        os.makedirs(os.path.join(root, ".labcrew"), exist_ok=True)
-        with open(os.path.join(root, ".labcrew", "activity.jsonl"), "w", encoding="utf-8") as f:
+        os.makedirs(os.path.join(root, ".researchrsi"), exist_ok=True)
+        with open(os.path.join(root, ".researchrsi", "activity.jsonl"), "w", encoding="utf-8") as f:
             for a in acts:
                 f.write(json.dumps(a) + "\n")
         wt(root, "paper/v1/paper.json", json.dumps({"name": "demo", "title": "Atlas Priors for Thin Structures"}))
@@ -171,11 +171,11 @@ def build(root, rich=True, now=None):
                 f.write(png(160, 120, rgb))
             wj(root, f"paper/v1/figures/critique/{stem}.json",
                {"pass": ok, "summary": "Clean." if ok else "Legend covers the bars at the right."})
-    os.makedirs(os.path.join(root, ".labcrew"), exist_ok=True)
-    wj(root, ".labcrew/state.json", st)
-    wj(root, ".labcrew/config.json", {"schema": 1, "root": root, "budget_h": 40.0, "max_rounds": 3, "review_threshold": 8,
+    os.makedirs(os.path.join(root, ".researchrsi"), exist_ok=True)
+    wj(root, ".researchrsi/state.json", st)
+    wj(root, ".researchrsi/config.json", {"schema": 1, "root": root, "budget_h": 40.0, "max_rounds": 3, "review_threshold": 8,
                                       "paths": {"paper_root": "paper", "ideas": "research/ideas/demo"}})
-    wj(root, ".labcrew/task_card.json", {"schema": 1, "locked": True, "sealed": ["data/test"]})
+    wj(root, ".researchrsi/task_card.json", {"schema": 1, "locked": True, "sealed": ["data/test"]})
     wt(root, "data/test/labels.json", "{\"secret\": true}\n")
     wt(root, "data/val/readme.md", "validation split\n")
     return root

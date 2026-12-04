@@ -1526,7 +1526,7 @@ def add_parsers(sub):
                         "or deep: the full multi-perspective search")
     p.add_argument("--refs", type=int, help="reference papers at depth paper (default: the session's "
                    "novelty_refs, else 2 as in ScientistTwo App. A.2)")
-    p.add_argument("--session", help="session folder (default: the nearest .labcrew/ (or pre-rename .gs/) above the check folder)")
+    p.add_argument("--session", help="session folder (default: the nearest .researchrsi/ (or an older .labcrew/ or .gs/) above the check folder)")
     p.set_defaults(fn=cmd_init)
     p = ns.add_parser("search", help="run a search (or a chase, or lookups with --known) into the next runs/ file")
     p.add_argument("dir")

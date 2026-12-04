@@ -1,4 +1,4 @@
-"""`labcrew init` also writes .labcrew/task_card.json, the card the integrity hooks read (see gs/exp_seal.py).
+"""`labcrew init` also writes .researchrsi/task_card.json, the card the integrity hooks read (see gs/exp_seal.py).
 
 state.py registers `init`; this module adds the card's options to that parser and runs the card writer after it.
 Register it after state.add_parsers(sub).

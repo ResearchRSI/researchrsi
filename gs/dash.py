@@ -4,12 +4,12 @@
   labcrew dash --once out.html [--dir .]                       write a self-contained snapshot (figures inlined)
   labcrew dash --json [--dir .]                                print the aggregated view
 
-The page reads the session folder (.labcrew/, or .gs/ in a pre-rename project) read-only: state.json and
+The page reads the session folder (.researchrsi/, or .gs/ in a pre-rename project) read-only: state.json and
 config.json, activity.jsonl (written by the activity hook, gs/hooks/activity.py), notebook.jsonl, final.jsonl, each experiment's compare.json and validation
 status, and the paper folders. Fields a session does not have yet (debates, hypotheses, the notebook, the activity
 log) hide their panel.
 
-Files are served only from inside the project, never from a dot folder (.labcrew, .gs, .git), never from the
+Files are served only from inside the project, never from a dot folder (.researchrsi, .gs, .git), never from the
 sealed test paths named in the session's task_card.json or the task card, and only with a known document or image extension.
 """
 import base64
@@ -78,10 +78,10 @@ def read_jsonl(p):
 
 
 def find_project(start):
-    """(root, session dir) for the nearest session state.json (.labcrew/ or a pre-rename .gs/) at or above `start`."""
+    """(root, session dir) for the nearest session state.json (.researchrsi/, or an older .labcrew/ or .gs/) at or above `start`."""
     d = S.find_session(None, start)
     if not os.path.isfile(os.path.join(d, "state.json")):
-        raise SystemExit(f"labcrew dash: no session (.labcrew/state.json) at or above {os.path.abspath(start)}")
+        raise SystemExit(f"labcrew dash: no session (.researchrsi/state.json) at or above {os.path.abspath(start)}")
     return os.path.dirname(d), d
 
 

@@ -300,7 +300,7 @@ def cmd_status(a):
 def add_parsers(sub):
     import argparse
     common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--session", help="session folder (default: the nearest .labcrew/ (or pre-rename .gs/) above the working directory)")
+    common.add_argument("--session", help="session folder (default: the nearest .researchrsi/ (or an older .labcrew/ or .gs/) above the working directory)")
     top = sub.add_parser("tourney", help="the idea tournament: pair, status", description=__doc__,
                          formatter_class=argparse.RawDescriptionHelpFormatter)
     ts = top.add_subparsers(dest="tourney_cmd", metavar="<subcommand>")

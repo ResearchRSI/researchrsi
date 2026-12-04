@@ -47,7 +47,7 @@ from collections import OrderedDict
 try:
     from .sessiondir import NAMES as SESSION_DIRS
 except ImportError:   # a bare copy run as a file: the same names as gs/sessiondir.py
-    SESSION_DIRS = (".labcrew", ".gs")
+    SESSION_DIRS = (".researchrsi", ".labcrew", ".gs")
 
 PROG = "labcrew stats"
 
