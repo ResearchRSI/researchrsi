@@ -996,6 +996,21 @@ def next_data(d, st, cfg):
                **{k: cfg.get(k, v) for k, v, _ in TEAM_DEFAULTS})
     do = spec["do"].format(pack=(", plus the pack's sections (" + ", ".join(extra) + ")") if extra else "",
                            personas=(f" with the personas {', '.join(personas)}") if personas else "", **fmt)
+    commands = list(spec["commands"])
+    must = list(spec["must_produce"])
+    from . import writer as WR
+    writer, notice = WR.resolve(cfg)
+    if stage in S.SCIENTISTCREW and writer == "scientistcrew":
+        sc = S.SCIENTISTCREW[stage]
+        wfmt = dict(fmt, ws=WR.writer_root(cfg) + "/v1")
+        do = sc["do"].format(**wfmt) if sc.get("replace") else do + " " + sc["do"].format(**wfmt)
+        commands = list(sc["commands"]) if sc.get("replace") else commands + [x for x in sc["commands"]
+                                                                              if x not in commands]
+        commands = [x.format(**wfmt) for x in commands]
+        if sc.get("must_produce"):
+            must = list(sc["must_produce"])
+    if stage == "draft" and notice:
+        W.append(item("writer", notice))
     pend = []
     if stage == "evaluate":
         for i, phase in pending(st):
@@ -1006,7 +1021,6 @@ def next_data(d, st, cfg):
                          "elo": ((st.get("tournament") or {}).get("ratings") or {}).get(i),
                          "hypotheses": [{"id": h["id"], "status": h["status"]} for h in x.get("hypotheses") or []]})
     agents = list(spec["agents"])
-    commands = list(spec["commands"])
     extra = S.TEAM.get(stage) if team(cfg) else None
     if extra:
         agents += [x for x in extra["agents"] if x not in agents]
@@ -1047,7 +1061,8 @@ def next_data(d, st, cfg):
                      for x in commands],
         "pending": pend,
         "debates": debates,
-        "must_produce": [m.format(**fmt) for m in spec["must_produce"]],
+        "must_produce": [m.format(**fmt) for m in must],
+        "writer": writer,
         "gate_open": G,
         "problems": P,
         "warnings": W,
@@ -1147,8 +1162,10 @@ def cmd_init(a):
     os.makedirs(d, exist_ok=True)
     cfg = {"schema": SCHEMA, "root": root, **loop,
            "sources": dict({k: s for k, _, s in PAPER_DEFAULTS}, **{k: s for k, _, s in TEAM_DEFAULTS}),
+           "writer": getattr(a, "writer", None) or "auto",
            "paths": {"ideas": a.ideas or f"research/ideas/{slug}", "experiments_root": a.experiments_root,
-                     "paper_root": a.paper_root, "code": a.code or "", "notebook": "research/notebook.md"},
+                     "paper_root": a.paper_root, "code": a.code or "", "notebook": "research/notebook.md",
+                     "writer_root": "writer"},
            "pack": ({"name": pack["name"], "dir": pack["dir"], "reviewer_personas": pack.get("reviewer_personas", [])}
                     if pack else None),
            "task_card": {"file": CARD, "required_sections": sections}}
@@ -1815,11 +1832,18 @@ def cmd_paper(a):
     pdf = os.path.join(p, f"{meta.get('name')}.pdf")
     if not os.path.exists(pdf):
         die(f"no built PDF at {pdf}")
-    from . import figteam    # scientist mode: every planned figure passed the visual critic (gs/figteam.py)
-    fig_problems = figteam.gate_problems(p, cfg, cfg.get("root"))
-    if fig_problems:
-        die(f"{a.paper_dir}: the figure team is not done (`labcrew fig gate --dir {a.paper_dir}`):\n  "
-            + "\n  ".join(fig_problems))
+    from . import writer as WR
+    if WR.is_scientistcrew_paper(meta):
+        # ScientistCrew's figure critic and page inspector judged this paper; PaperAnchor rechecks its numbers here
+        sc_problems = WR.gate_problems(p, cfg, d)
+        if sc_problems:
+            die(f"{a.paper_dir}: the ScientistCrew paper does not pass its checks:\n  " + "\n  ".join(sc_problems))
+    else:
+        from . import figteam    # scientist mode: every planned figure passed the visual critic (gs/figteam.py)
+        fig_problems = figteam.gate_problems(p, cfg, cfg.get("root"))
+        if fig_problems:
+            die(f"{a.paper_dir}: the figure team is not done (`labcrew fig gate --dir {a.paper_dir}`):\n  "
+                + "\n  ".join(fig_problems))
     meta["review_threshold"] = cfg["review_threshold"]
     write_json(os.path.join(p, "paper.json"), meta)
     r = st["review"]
@@ -2040,6 +2064,9 @@ def add_parsers(sub):
     p.add_argument("--elo-k", dest="elo_k", type=float, default=None, help="default 32")
     p.add_argument("--elo-start", dest="elo_start", type=float, default=None, help="default 1200")
     p.add_argument("--max-synthesis", dest="max_synthesis", type=int, default=None, help="default 2")
+    p.add_argument("--writer", choices=("auto", "scientistcrew", "builtin"), default=None,
+                   help="who writes the paper: auto (default) is ScientistCrew when the scientistcrew command is on "
+                        "PATH, else the built-in drafter")
     p.add_argument("--ideas")
     p.add_argument("--experiments-root", default="research/experiments")
     p.add_argument("--paper-root", default="paper")

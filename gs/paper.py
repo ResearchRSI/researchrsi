@@ -28,6 +28,10 @@ Subcommands
   anchor --init | --check [--dir <paper dir>]
         PaperAnchor (hook gate G5): --init creates paper/sources.py, which turns the recompute check on;
         --check recomputes every number tagged with \\src{key} in the paper's .tex files
+  write --dir <workspace> [--detach | --wait MIN | --package | --from <workspace> [--rerun-from STAGE]]
+        ScientistCrew writes the paper from the session's evidence (gs/writer.py)
+  writer [--set auto|scientistcrew|builtin]
+        which writer the session uses: ScientistCrew when installed (auto), else the built-in drafter
 """
 import argparse
 import csv
@@ -1009,7 +1013,7 @@ def replace_command(sub, name, help_, description):
 
 
 def add_parsers(sub):
-    top = replace_command(sub, "paper", "paper folders: register, kit, init, ingest, build, check, bump, anchor",
+    top = replace_command(sub, "paper", "paper folders: register, kit, init, ingest, build, check, bump, anchor, write, writer",
                           __doc__)
     ps = top.add_subparsers(dest="paper_cmd", metavar="<subcommand>")
     ps.required = True
@@ -1062,6 +1066,8 @@ def add_parsers(sub):
     g.add_argument("--check", action="store_true")
     p.add_argument("--dir", dest="paper_dir", help="check only this paper folder")
     p.set_defaults(fn=cmd_anchor)
+    from . import writer
+    writer.add_parsers(ps, common)
 
 
 if __name__ == "__main__":

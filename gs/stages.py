@@ -343,3 +343,50 @@ SPEC = {
         "must_produce": (),
     },
 }
+
+
+# The writer option (gs/writer.py): when the session's writer resolves to ScientistCrew, `labcrew next` uses these
+# texts. The draft text replaces the built-in one; the review and audit texts are added to theirs. The drafter and the
+# figure team stay allowed, so the built-in path remains the fallback when a ScientistCrew run fails.
+SCIENTISTCREW = {
+    "draft": {
+        "replace": True,
+        "do": "Sec. 3.5, written by ScientistCrew. First score the baseline and C_best once each on the sealed test "
+              "split (`labcrew exp final baseline`, `labcrew exp final <best idea>`); selection is over, so the test "
+              "number is now only reported. Then `labcrew paper write --dir {ws} --detach` exports what the loop "
+              "registered (the runs and their analyses, the sealed test scores, the hypothesis ledger, the lab "
+              "notebook, the idea cards, the code at the best's commit, the task card; never the sealed split) into "
+              "the workspace, writes its brief.md and runs ScientistCrew headless on it. Its own teams make the "
+              "figures and tables, write, check and review the paper, and PaperAnchor recomputes every number at "
+              "each edit. `labcrew paper write --dir {ws} --wait 9` returns within ten minutes with the progress; "
+              "call it until it reports done (exit 0; 3 means still running). Register the paper with "
+              "`labcrew paper register --dir {ws}/paper`, which reruns `scientistcrew check`, then `labcrew advance`. "
+              "If ScientistCrew fails and cannot resume, the figure team and the drafter write the paper the built-in "
+              "way in the {paper_format} format.",
+        "commands": ("labcrew exp final baseline", "labcrew exp final <best idea>",
+                     "labcrew paper write --dir {ws} --detach", "labcrew paper write --dir {ws} --wait 9",
+                     "labcrew paper register --dir {ws}/paper", "labcrew advance"),
+        "must_produce": ("<best experiments>/final/<idea>/metrics.json and the baseline's, from `labcrew exp final`",
+                         "a finished ScientistCrew workspace whose paper/ holds paper.json (\"writer\": "
+                         "\"scientistcrew\", \"format\": \"{paper_format}\") and the PDF it names"),
+    },
+    "review": {
+        "do": "The paper was written by ScientistCrew, so the paper-enhancer revises it in a new workspace: "
+              "`labcrew paper write --dir <new ws> --from <reviewed ws>` copies it and exports the evidence again, "
+              "now with the rebuttal results and the reviews. The enhancer edits <new ws>/paper/*.tex and adds a "
+              "recipe to <new ws>/paper/sources.py for every new number (PaperAnchor: `scientistcrew check` in the "
+              "workspace recomputes them, and the hook reports a number that does not recompute after each edit); "
+              "a figure changes through its script (`scientistcrew figure`), not the LabCrew figure team. Then "
+              "`labcrew paper write --dir <new ws> --package` and `labcrew paper register --dir <new ws>/paper`. "
+              "Adding `--rerun-from <stage>` to the copy lets ScientistCrew's own teams redo the paper from that "
+              "stage instead (with --detach and --wait as in the draft).",
+        "commands": ("labcrew paper write --dir <new ws> --from <reviewed ws>",
+                     "labcrew paper write --dir <new ws> --package"),
+    },
+    "audit": {
+        "do": "A ScientistCrew paper is corrected the same way as in the review: the paper-enhancer works in a new "
+              "workspace made with `labcrew paper write --dir <new ws> --from <ws>`, then `--package` and "
+              "`labcrew paper register`.",
+        "commands": ("labcrew paper write --dir <new ws> --from <ws>", "labcrew paper write --dir <new ws> --package"),
+    },
+}

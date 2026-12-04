@@ -314,6 +314,23 @@ def say(msg):
     print(f"[labcrew run {dt.datetime.fromtimestamp(NOW()).strftime('%H:%M:%S')}] {msg}", flush=True)
 
 
+def set_writer(root, writer):
+    """`labcrew run --writer`: record the paper writer in the session's config, or, before `labcrew init`, ask the
+    scientist to pass it to init. Returns text for the prompt ("" when the config was set)."""
+    from . import state as ST
+    d = ST.find_session(None, root)
+    cfg_path = os.path.join(d, "config.json")
+    if os.path.isfile(os.path.join(d, "state.json")) and os.path.isfile(cfg_path):
+        with open(cfg_path, encoding="utf-8") as f:
+            cfg = json.load(f)
+        if cfg.get("writer") != writer:
+            cfg["writer"] = writer
+            ST.write_json(cfg_path, cfg)
+            say(f"paper writer set to {writer}")
+        return ""
+    return f"When you run `labcrew init`, pass `--writer {writer}`."
+
+
 def run(a):
     root = os.path.abspath(a.dir or os.getcwd())
     runs_dir = SD.path(root, "runs")
@@ -326,6 +343,9 @@ def run(a):
               + (f", GS_UNTIL={a.until}" if a.until else ""))
         return EXIT_DONE
     first_prompt = START_PROMPT
+    writer_note = set_writer(root, a.writer) if getattr(a, "writer", None) else ""
+    if writer_note:
+        a.prompt_extra = ((a.prompt_extra + "\n\n") if a.prompt_extra else "") + writer_note
     if a.prompt_file:
         with open(a.prompt_file, encoding="utf-8") as f:
             first_prompt = f.read().strip()
@@ -435,5 +455,8 @@ def add_parsers(sub):
                    help="end the run when the loop reaches STAGE, before its work (e.g. --until review)")
     p.add_argument("--claude", default=os.environ.get("GS_CLAUDE", "claude"), help="the claude executable")
     p.add_argument("--claude-arg", action="append", help="extra argument for claude (repeatable)")
+    p.add_argument("--writer", choices=("auto", "scientistcrew", "builtin"),
+                   help="who writes the paper: auto is ScientistCrew when the scientistcrew command is on PATH, else "
+                        "the built-in drafter (default: the session's setting, auto for a new session)")
     p.add_argument("--dry-run", action="store_true", help="print the command and exit")
     p.set_defaults(fn=cmd_run)

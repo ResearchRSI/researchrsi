@@ -12,7 +12,9 @@ The dispatcher calls four functions; each returns quietly when the gate is off, 
                                                      writes a paper .tex file; else None
   post_messages(root, st, tool, inp, cwd, mode)      PostToolUse: approve edits; a shell change to the paper's
                                                      .tex files that adds a number that does not recompute is
-                                                     reverted (gate mode) or reported (feedback mode)
+                                                     reverted (gate mode) or reported (feedback mode); an edit of
+                                                     a ScientistCrew paper (gs/writer.py) is checked with
+                                                     `scientistcrew check` and reported
   stop_problems(root, st)                            Stop: every number that fails, across the paper
 State lives in <hook state>/paperanchor/, which gate G0 keeps off limits.
 """
@@ -165,7 +167,66 @@ def pre_check(root, st, tool, inp, cwd):
     return None
 
 
+def writer_ws(root, p):
+    """The ScientistCrew workspace (a folder with scientistcrew.toml, see gs/writer.py) under the project root whose
+    paper/ holds the .tex file p, outside build/ and reviews/; else None."""
+    if p is None or p.suffix != ".tex":
+        return None
+    p, r = p.resolve(), Path(root).resolve()
+    if r not in p.parents:
+        return None
+    for q in p.parents:
+        if q == r:
+            return None
+        if (q / "scientistcrew.toml").is_file():
+            try:
+                rel = p.relative_to(q / "paper")
+            except ValueError:
+                return None
+            return None if SKIP_PARTS.intersection(rel.parts[:-1]) else q
+    return None
+
+
+def writer_messages(root, tool, inp, cwd):
+    """An edit of a ScientistCrew paper (the paper-enhancer revising it) is checked with ScientistCrew's own PaperAnchor
+    bridge, `scientistcrew check <file>`, since its recipes import ScientistCrew's recipe library. Feedback only: the
+    edit stays, and `labcrew paper register` refuses the paper while a number does not recompute."""
+    if tool not in EDIT_TOOLS:
+        return []
+    s = inp.get("file_path")
+    if not s:
+        return []
+    p = Path(s) if Path(s).is_absolute() else Path(cwd) / s
+    ws = writer_ws(root, p)
+    if ws is None:
+        return []
+    import os
+    import shutil
+    import subprocess
+    exe = shutil.which("scientistcrew")
+    rel = p.resolve().relative_to(ws).as_posix()
+    if not exe:
+        return [f"{rel} belongs to a ScientistCrew paper, but the scientistcrew command is not on PATH, so its numbers "
+                "were not rechecked (PaperAnchor)."]
+    r = subprocess.run([exe, "check", rel], cwd=str(ws), env=dict(os.environ, GS_MODE="off"), capture_output=True,
+                       text=True, timeout=600)
+    if r.returncode == 0:
+        return []
+    tail = "\n".join((r.stdout + r.stderr).strip().splitlines()[-10:])
+    return [f"PaperAnchor (`scientistcrew check {rel}` in {ws.name}): a number in your edit does not recompute from "
+            f"its recipe in paper/sources.py. Fix the number or its recipe; the paper cannot be registered until the "
+            f"check passes.\n{tail}"]
+
+
 def post_messages(root, st, tool, inp, cwd, mode):
+    try:
+        wmsgs = writer_messages(root, tool, inp, cwd)
+    except Exception:  # noqa: BLE001
+        wmsgs = []
+    return wmsgs + _post_messages(root, st, tool, inp, cwd, mode)
+
+
+def _post_messages(root, st, tool, inp, cwd, mode):
     try:
         if not active(root):
             return []
