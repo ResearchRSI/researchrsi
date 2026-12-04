@@ -567,6 +567,31 @@ def init_workspace(bin_, ws, cfg, a, title):
     return r.stdout
 
 
+KEY_RESULTS = ("verdicts.json", "compare.json")
+
+
+def key_results(manifest):
+    """The results files behind the paper, as project paths (as the built-in drafter lists them): each exported
+    folder's analysis verdicts and compare file, else the exported result folders themselves. Never every file: an
+    export holds thousands of run records."""
+    files = [f for f in manifest.get("files") or [] if f["path"].startswith("evidence/results/")]
+    keys = [f["from"] for f in files if os.path.basename(f["path"]) in KEY_RESULTS]
+    if keys:
+        return list(dict.fromkeys(keys))
+    folders = [os.path.dirname(f["from"]) or f["from"] for f in files]
+    return sorted(set(folders))[:200]
+
+
+def tex_title(main_tex):
+    """The paper's title as ScientistCrew set it in main.tex (it may differ from the working title of the brief)."""
+    m = re.search(r"\\title\{((?:[^{}]|\{[^{}]*\})*)\}", read_text(main_tex))
+    if not m:
+        return ""
+    t = re.sub(r"\\\\|\\thanks\{[^}]*\}", " ", m.group(1))
+    t = re.sub(r"\\[A-Za-z]+\s*", "", t).replace("{", "").replace("}", "")
+    return re.sub(r"\s+", " ", t).strip()
+
+
 def package(d, st, cfg, ws, name, bin_=None, build=False):
     """paper.json and <name>.pdf in <ws>/paper, for `researchrsi paper register`."""
     paper = os.path.join(ws, "paper")
@@ -586,9 +611,10 @@ def package(d, st, cfg, ws, name, bin_=None, build=False):
     manifest = S.read_json(os.path.join(ws, "evidence", "manifest.json"), {}) or {}
     best = st.get("best") or {}
     meta = dict(old, name=name, format=cfg["paper_format"], writer="scientistcrew",
-                title=old.get("title") or card_title(best_card_text(ws, best)),
+                title=tex_title(os.path.join(paper, "main.tex")) or old.get("title") or
+                card_title(best_card_text(ws, best)),
                 best={"idea": best.get("idea"), "version": best.get("version"), "commit": best.get("commit")},
-                results=[f["path"] for f in manifest.get("files") or [] if f["path"].startswith("evidence/results/")],
+                results=key_results(manifest),
                 template=("ScientistCrew, with the style files of ResearchRSI's " + cfg["paper_format"] + " kit"
                           if TEMPLATE_OF.get(cfg["paper_format"]) == "kit" else "ScientistCrew's default template"),
                 packaged=now())

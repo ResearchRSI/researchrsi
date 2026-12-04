@@ -309,6 +309,18 @@ class Writer(unittest.TestCase, TS.Flow):
         self.assertTrue(out.endswith("here."), out)
         self.assertLessEqual(len(out), 200)
 
+    def test_package_names_the_paper_title_and_key_results(self):
+        man = {"files": [{"path": f"evidence/results/x/runs/r{k}.json", "from": f"x/runs/r{k}.json"} for k in range(50)]
+               + [{"path": "evidence/results/x/analysis/verdicts.json", "from": "x/analysis/verdicts.json"},
+                  {"path": "evidence/results/x/compare.json", "from": "x/compare.json"}]}
+        self.assertEqual(WR.key_results(man), ["x/analysis/verdicts.json", "x/compare.json"])
+        self.assertEqual(WR.key_results({"files": man["files"][:3]}), ["x/runs"])
+        with tempfile.TemporaryDirectory() as t:
+            p = os.path.join(t, "main.tex")
+            TS.write(p, "\\documentclass{article}\n\\title{Spend the Budget \\\\ on {Gradients}}\n")
+            self.assertEqual(WR.tex_title(p), "Spend the Budget on Gradients")
+            self.assertEqual(WR.tex_title(os.path.join(t, "none.tex")), "")
+
     # ------------------------------------------------------------ PaperAnchor on the enhancer's edits
 
     def test_g5_checks_edits_of_a_scientistcrew_paper(self):
