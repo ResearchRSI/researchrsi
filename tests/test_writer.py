@@ -284,6 +284,31 @@ class Writer(unittest.TestCase, TS.Flow):
         self.assertTrue(os.path.isfile(os.path.join(copy, "writer", "v1", "brief.md")))
         self.assertFalse(os.path.exists(self.ws()), "the original project is left alone")
 
+    def test_card_front_matter_gives_title_and_summary(self):
+        card = textwrap.dedent("""\
+            ---
+            id: rcd
+            title: Recentered descent
+            status: frozen
+            ---
+
+            ## Read this first
+            Context the brief does not need.
+
+            ## Hypothesis
+            Recentering rows first makes descent more accurate. The second sentence explains why.
+
+            - a list item
+            """)
+        self.assertEqual(WR.card_title(card), "Recentered descent")
+        self.assertEqual(WR.card_summary(card), "Recentering rows first makes descent more accurate. The second "
+                                                "sentence explains why.")
+        self.assertEqual(WR.card_title("# Idea: Old style\n\nText."), "Old style")
+        long = "## Hypothesis\n" + "A sentence that ends here. " * 100
+        out = WR.card_summary(long, limit=200)
+        self.assertTrue(out.endswith("here."), out)
+        self.assertLessEqual(len(out), 200)
+
     # ------------------------------------------------------------ PaperAnchor on the enhancer's edits
 
     def test_g5_checks_edits_of_a_scientistcrew_paper(self):

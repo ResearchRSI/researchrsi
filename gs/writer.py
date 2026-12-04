@@ -248,22 +248,66 @@ class Exporter:
         return "the working tree of the code folder (the best's commit was not found in it)"
 
 
+def split_front(text):
+    """(fields, body) of a card: its front-matter fields (`title:`, `id:`, ...) and the text after them."""
+    text = text or ""
+    m = re.match(r"\ufeff?---\r?\n(.*?)\r?\n---\r?\n", text, re.S)
+    if not m:
+        return {}, text
+    fields = {}
+    for line in m.group(1).splitlines():
+        if ":" in line and not line.startswith((" ", "\t", "#")):
+            k, v = line.split(":", 1)
+            fields[k.strip()] = v.strip().strip("\"'")
+    return fields, text[m.end():]
+
+
 def card_title(text):
-    m = re.search(r"(?m)^#\s+(.+?)\s*$", text or "")
+    """The card's title: its front-matter `title:`, else its first heading."""
+    fields, body = split_front(text)
+    if fields.get("title"):
+        return fields["title"]
+    m = re.search(r"(?m)^#\s+(.+?)\s*$", body)
     return re.sub(r"^(Idea( card)?|Card)\s*[:\-]\s*", "", m.group(1)).strip() if m else ""
 
 
+SUMMARY_SECTIONS = ("hypothesis", "idea", "summary", "motivation", "mechanism")
+
+
 def card_summary(text, limit=1600):
-    """The card's first prose paragraphs, without its heading and field lines."""
+    """The card's idea in prose: its Hypothesis section (else Idea, Summary, Motivation, Mechanism), else its first
+    prose paragraphs; without headings, field lines or lists, and cut at a sentence end."""
+    _, body = split_front(text)
+    secs, name = {}, None
+    for line in body.splitlines():
+        m = re.match(r"#{2,3}\s+(.*\S)\s*$", line)
+        if m:
+            name = m.group(1).strip().lower()
+            continue
+        if name is not None:
+            secs.setdefault(name, []).append(line)
+    blocks = []
+    for want in SUMMARY_SECTIONS:
+        hit = next((v for k, v in secs.items() if k == want), None)
+        if hit:
+            blocks = re.split(r"\n\s*\n", "\n".join(hit))
+            break
+    if not blocks:
+        blocks = re.split(r"\n\s*\n", body)
     out = []
-    for block in re.split(r"\n\s*\n", text or ""):
+    for block in blocks:
         b = block.strip()
         if not b or b.startswith("#") or re.match(r"^[A-Za-z_ ]{2,30}:\s", b) or b.startswith(("-", "*", "|")):
             continue
         out.append(re.sub(r"\s+", " ", b))
         if sum(len(x) for x in out) > limit:
             break
-    return "\n\n".join(out)[:limit]
+    text = "\n\n".join(out)
+    if len(text) > limit:
+        cut = text[:limit]
+        end = max(cut.rfind(". "), cut.rfind(".\n"))
+        text = cut[:end + 1] if end > limit // 3 else cut.rsplit(" ", 1)[0] + " ..."
+    return text
 
 
 def read_text(p):
@@ -358,6 +402,11 @@ def export(d, st, cfg, ws):
         ideas[iid] = {k: x.get(k) for k in ("source", "round", "novelty_score", "evolved_from", "dropped", "labels")}
         ideas[iid]["final_label"] = S.final_label(x)
         ideas[iid]["hypotheses"] = x.get("hypotheses") or []
+    best_card = S.resolve(cfg, best["card"]) if best.get("card") else None
+    if best_card and os.path.isfile(best_card) and best.get("idea") and \
+            os.path.realpath(best_card) != os.path.realpath(S.resolve(cfg, (st["ideas"].get(best["idea"]) or {})
+                                                                   .get("card") or best_card)):
+        ex.copy_file(best_card, os.path.join(ev, "cards", best_card_name(best)))
     S.write_json(os.path.join(ev, "ideas.json"), {"best": best, "best_history": st.get("best_history") or [],
                                                    "refines": st.get("refines") or [], "ideas": ideas})
     S.write_json(os.path.join(ev, "hypotheses.json"),
@@ -375,8 +424,10 @@ def export(d, st, cfg, ws):
                         p = os.path.join(dirpath, n)
                         ex.copy_file(p, os.path.join(ev, "reviews", *rel(root, p).split("/")))
 
-    code_note = ex.copy_code(S.resolve(cfg, cfg["paths"].get("code")) if cfg["paths"].get("code") else None,
-                             best.get("commit"))
+    code_dir = S.resolve(cfg, cfg["paths"].get("code")) if cfg["paths"].get("code") else None
+    if code_dir is None and os.path.isdir(os.path.join(root, ".git")):
+        code_dir = root   # no code folder set: the project itself is the code, at the best's commit
+    code_note = ex.copy_code(code_dir, best.get("commit"))
     write_brief(ws, d, st, cfg, groups, rebuttals, code_note)
     manifest = {"exported": now(), "session": rel(root, d), "stage": st["stage"], "best": best,
                 "code": code_note, "sealed_not_exported": sealed, "files": ex.files, "skipped": ex.skipped,
@@ -385,9 +436,23 @@ def export(d, st, cfg, ws):
     return manifest
 
 
+def best_card_name(best):
+    """The file name of the best's own card in evidence/cards/ when a refinement gave it a card of its own."""
+    return f"{best.get('idea')}-v{best.get('version', 0)}.md"
+
+
+def best_card_text(ws, best):
+    """The exported card of the best: its own card when it has one, else its idea's card."""
+    cards = os.path.join(ws, "evidence", "cards")
+    return read_text(os.path.join(cards, best_card_name(best))) or read_text(os.path.join(cards, f"{best.get('idea')}.md"))
+
+
 def write_brief(ws, d, st, cfg, groups, rebuttals, code_note):
     best = st.get("best") or {}
     bid = best.get("idea")
+    card_rel = f"evidence/cards/{bid}.md"
+    if os.path.isfile(os.path.join(ws, "evidence", "cards", best_card_name(best))):
+        card_rel = f"evidence/cards/{best_card_name(best)}"
     card = read_text(S.resolve(cfg, best["card"])) if best.get("card") else ""
     if not card and bid and st["ideas"].get(bid, {}).get("card"):
         card = read_text(S.resolve(cfg, st["ideas"][bid]["card"]))
@@ -404,7 +469,7 @@ def write_brief(ws, d, st, cfg, groups, rebuttals, code_note):
          "## Working title", "", title, "",
          "## The idea in one paragraph", "",
          f"The problem: {st.get('problem') or 'see evidence/task_card.md'}. The selected method is idea {bid} "
-         f"(card evidence/cards/{bid}.md, version {best.get('version', 0)}, commit {best.get('commit') or '-'}).", "",
+         f"(card {card_rel}, version {best.get('version', 0)}, commit {best.get('commit') or '-'}).", "",
          card_summary(card) or "See the card.", "",
          "## What we want to claim", "",
          "(From the hypothesis ledger of the selected idea, evidence/hypotheses.json. Claim only what the files show.)"]
@@ -521,8 +586,7 @@ def package(d, st, cfg, ws, name, bin_=None, build=False):
     manifest = S.read_json(os.path.join(ws, "evidence", "manifest.json"), {}) or {}
     best = st.get("best") or {}
     meta = dict(old, name=name, format=cfg["paper_format"], writer="scientistcrew",
-                title=old.get("title") or card_title(read_text(os.path.join(ws, "evidence", "cards",
-                                                                            f"{best.get('idea')}.md"))),
+                title=old.get("title") or card_title(best_card_text(ws, best)),
                 best={"idea": best.get("idea"), "version": best.get("version"), "commit": best.get("commit")},
                 results=[f["path"] for f in manifest.get("files") or [] if f["path"].startswith("evidence/results/")],
                 template=("ScientistCrew, with the style files of ResearchRSI's " + cfg["paper_format"] + " kit"
@@ -663,8 +727,7 @@ def cmd_write(a):
             S.die(f"{ws_rel} is not empty and holds no ScientistCrew run; choose a new folder")
         os.makedirs(ws, exist_ok=True)
         man = export(d, st, cfg, ws)
-        title = a.title or card_title(read_text(os.path.join(ws, "evidence", "cards",
-                                                             f"{st['best']['idea']}.md"))) or name
+        title = a.title or card_title(best_card_text(ws, st["best"])) or name
         init_workspace(bin_, ws, cfg, a, title)
         S.log(d, st, f"writer: ScientistCrew workspace {ws_rel} with {len(man['files'])} evidence files")
         S.save(d, st)
