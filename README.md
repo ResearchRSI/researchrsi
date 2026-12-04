@@ -321,4 +321,4 @@ Fonts: Source Serif 4 and Cormorant Garamond under the SIL Open Font License, an
 
 ## License
 
-MIT. See `LICENSE`.
+MIT, copyright BagciLab (Thanh-Huy Nguyen and Ulas Bagci). See `LICENSE`.
