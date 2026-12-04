@@ -253,6 +253,37 @@ class Writer(unittest.TestCase, TS.Flow):
         self.assertEqual(n["stage"], "review")
         self.assertIn("--from <reviewed ws>", n["instructions"])
 
+    def test_finished_session_can_be_written_but_not_registered(self):
+        self.installed()
+        self.to_draft()
+        self.p.must("stop", "--reason", "the audit failed")
+        r = self.p.gs("paper", "write", "--dir", "writer/v1")
+        self.assertEqual(r.returncode, 0, r.out)
+        self.assertEqual(self.p.state()["stage"], "stopped", "writing does not resume the session")
+        r = self.p.gs("paper", "register", "--dir", "writer/v1/paper")
+        self.assertNotEqual(r.returncode, 0, "registering still needs a writing stage")
+
+    def test_session_stopped_before_the_draft_is_refused(self):
+        self.installed()
+        self.to_ablate("--paper-format", "article")
+        self.p.must("stop", "--reason", "out of budget")
+        r = self.p.gs("paper", "write", "--dir", "writer/v1")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("draft or review or audit", r.out)
+
+    def test_copied_project_writes_into_the_copy(self):
+        self.installed()
+        self.to_draft()
+        import shutil
+        copy = os.path.join(self.p.tmp, "copy")
+        shutil.copytree(self.p.root, copy, symlinks=True)
+        r = subprocess.run([sys.executable, "-m", "gs.cli", "paper", "write", "--dir", "writer/v1",
+                            "--session", self.p.session], cwd=copy,
+                           capture_output=True, text=True, env=self.p.env)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue(os.path.isfile(os.path.join(copy, "writer", "v1", "brief.md")))
+        self.assertFalse(os.path.exists(self.ws()), "the original project is left alone")
+
     # ------------------------------------------------------------ PaperAnchor on the enhancer's edits
 
     def test_g5_checks_edits_of_a_scientistcrew_paper(self):

@@ -590,9 +590,23 @@ def copy_workspace(src, dst):
     shutil.copytree(src, dst, ignore=ignore, symlinks=True)
 
 
+WRITE_STAGES = ("draft", "review", "audit")
+
+
+def need_writable(st):
+    """`paper write` works from the draft stage on, and on a finished session: one that is done, or stopped in a
+    writing stage. A workspace written then is not registered (`researchrsi paper register` keeps its own stage
+    check), so writing it neither resumes the session nor changes its paper."""
+    if st["stage"] in WRITE_STAGES or st["stage"] == "done":
+        return
+    if st["stage"] == "stopped" and S.stopped_from(st) in WRITE_STAGES:
+        return
+    S.need_stage(st, *WRITE_STAGES)
+
+
 def cmd_write(a):
     d, st, cfg = S.load(a.session)
-    S.need_stage(st, "draft", "review", "audit")
+    need_writable(st)
     root = cfg["root"]
     ws = S.resolve(cfg, a.dir)
     ws_rel = rel(root, ws)
