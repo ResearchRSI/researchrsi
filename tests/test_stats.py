@@ -1,4 +1,4 @@
-"""Regression tests for `labcrew stats` (gs/stats.py, the command line), ported with the tool.
+"""Regression tests for `researchrsi stats` (gs/stats.py, the command line), ported with the tool.
 
 Run:  python3 -m unittest tests.test_stats, or python3 tests/test_stats.py [-k <substring of a scenario name>]
 Each scenario builds a small experiment folder with synthetic results (the numbers mean nothing) in a temporary
@@ -441,7 +441,7 @@ def t_tables_figures_check():
     open(rp, "w", encoding="utf-8").write(
         "# R\n\n## Verdicts\nC0 supports (exploratory): 88.38 against 88.0, difference +0.38.\n"
         "C1 supports: ours 89.56 against 88.42, a gain of 1.14 points, about 1.3% relative; p = 0.0312.\n"
-        "Run `labcrew stats verdicts` at alpha 0.05, version 2.1 of nothing in `a 9.99 code span`.\n")
+        "Run `researchrsi stats verdicts` at alpha 0.05, version 2.1 of nothing in `a 9.99 code span`.\n")
     r = run(w, "check")
     ok("do not contain: 1.3, 0.0312, 2.1." in r.out, "typed numbers are found; computed "
        "ones, thresholds and code spans are not", r.out)

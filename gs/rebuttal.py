@@ -1,4 +1,4 @@
-"""Rebuttal planning for a reviewed paper (Sec. 3.5): `labcrew rebuttal ...`. Standard library only.
+"""Rebuttal planning for a reviewed paper (Sec. 3.5): `researchrsi rebuttal ...`. Standard library only.
 
 The plan is reviews/round-N/rebuttal-plan.json, the file the state reads. It has one row per weakness of the review:
 a weakness that an experiment can answer is a task for the rebuttal-coder, the others are rows for the paper
@@ -44,7 +44,7 @@ def strip_id(text, letter):
 
 
 def weakness_rows(rec):
-    """[(id, text, class, severity)] of a review.json, whether its weaknesses are dicts (labcrew review check) or strings."""
+    """[(id, text, class, severity)] of a review.json, whether its weaknesses are dicts (researchrsi review check) or strings."""
     out = []
     for k, w in enumerate(rec.get("weaknesses") or [], 1):
         if isinstance(w, dict):
@@ -71,7 +71,7 @@ def cmd_plan(a):
     out = rdir(d, a.round)
     rec = read_json(os.path.join(out, "review.json"))
     if not isinstance(rec, dict):
-        S.die(f"no review.json in {out}: run `labcrew review check` first")
+        S.die(f"no review.json in {out}: run `researchrsi review check` first")
     path = os.path.join(out, "rebuttal-plan.json")
     if os.path.exists(path) and not a.force:
         print(f"exists: {path} (edit it; --force rewrites it from the review)")
@@ -92,7 +92,7 @@ def cmd_plan(a):
             "writing": writing, "questions": questions}
     write(path, json.dumps(plan, indent=2, ensure_ascii=False) + "\n")
     print(f"wrote {path}: {len(tasks)} task(s) for the rebuttal-coder, {len(writing)} writing row(s) for the paper "
-          f"enhancer, {len(questions)} question(s); fill the <...> fields, then `labcrew rebuttal check`")
+          f"enhancer, {len(questions)} question(s); fill the <...> fields, then `researchrsi rebuttal check`")
     return 0
 
 
@@ -107,7 +107,7 @@ def cmd_check(a):
     path = os.path.join(out, "rebuttal-plan.json")
     plan = read_json(path)
     if not isinstance(plan, dict):
-        S.die(f"no readable rebuttal-plan.json in {out}: run `labcrew rebuttal plan` first")
+        S.die(f"no readable rebuttal-plan.json in {out}: run `researchrsi rebuttal plan` first")
     rec = read_json(os.path.join(out, "review.json"), {}) or {}
     _, _, cfg = session(a)
     P, W = [], []

@@ -134,7 +134,7 @@ class TestLimitationLoop(IdeaCase):
         self.assertEqual(st["cap"], 16)
         self.assertEqual([(r["round"], r["rows"], r["sufficient"]) for r in st["rounds"]],
                          [(1, 2, "no"), (2, 1, "yes")])
-        # JSON copies for gs/state.py (`labcrew limitations extract --file`, `verify --evidence`).
+        # JSON copies for gs/state.py (`researchrsi limitations extract --file`, `verify --evidence`).
         with open(os.path.join(self.d, "limitations", "round-2.json"), encoding="utf-8") as f:
             r2 = json.load(f)
         self.assertEqual((r2["round"], len(r2["limitations"])), (2, 3))

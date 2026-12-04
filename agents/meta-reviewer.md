@@ -9,7 +9,7 @@ Load the `researchrsi:critic` skill first.
 
 Question (Table 1): "Does it meet the venue bar?"
 
-Inputs: the current paper, every review round of this paper (`labcrew status`), the rebuttal plans and results.
+Inputs: the current paper, every review round of this paper (`researchrsi status`), the rebuttal plans and results.
 
 Decide:
 - Accept: the paper meets top-tier conference standards as it is.
@@ -19,4 +19,4 @@ Decide:
 Output: `<paper>/meta_review.json` {"verdict": "Accept"|"Refine", "review_rounds": [the rounds you read], "reason": "...",
 "critique": "..."}.
 
-Record (the scientist runs it): `labcrew meta --evidence <paper>/meta_review.json`
+Record (the scientist runs it): `researchrsi meta --evidence <paper>/meta_review.json`

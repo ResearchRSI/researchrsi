@@ -8,7 +8,7 @@ Events (hook input -> record):
   SubagentStart           -> {"event": "attach", "agent_id", "agent"}
   SubagentStop            -> {"event": "stop", "agent_id", "agent"}
 
-`labcrew dash` pairs them (gs/dash.py, pair_activity): a stop names either the tool call or the subagent, and a
+`researchrsi dash` pairs them (gs/dash.py, pair_activity): a stop names either the tool call or the subagent, and a
 launched or attach record links the two. The hook never blocks, never prints, and always exits 0. Outside a
 project with a session state.json it does nothing.
 """

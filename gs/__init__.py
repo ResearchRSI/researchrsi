@@ -1,3 +1,4 @@
-"""LabCrew: a research crew of Claude Code agents that reads the field, argues ideas, tests hypotheses, and writes
-and defends the paper. The package keeps its internal name `gs`; the command is `labcrew` (with `gs` as an alias)."""
+"""ResearchRSI: an autonomous AI scientist of Claude Code agents that improves its research round by round, under checks
+it does not grade. The package keeps its internal name `gs`; the command is `researchrsi` (with `rsi` as a short
+alias)."""
 __version__ = "0.1.0"

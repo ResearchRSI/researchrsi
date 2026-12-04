@@ -15,13 +15,13 @@ Do: for each weakness and question that an experiment can answer, plan one task 
 C_best, on which data, and what result would resolve the concern. Concerns about writing go to the paper-enhancer
 as writing rows. N_t may be 0 when every weakness is about the writing; fill each writing row's plan then.
 
-Tools (`labcrew rebuttal <cmd> -h` for options):
-- `labcrew rebuttal plan --paper <paper> --round N`: draft the plan from review.json, one row per weakness.
-- `labcrew rebuttal check --paper <paper> --round N`: check the plan; fix every problem before hand-back.
+Tools (`researchrsi rebuttal <cmd> -h` for options):
+- `researchrsi rebuttal plan --paper <paper> --round N`: draft the plan from review.json, one row per weakness.
+- `researchrsi rebuttal check --paper <paper> --round N`: check the plan; fix every problem before hand-back.
 
 Output: `<paper>/reviews/round-N/rebuttal-plan.json`
 {"round": N, "tasks": [{"id", "weaknesses", "concern", "experiment", "resolves_if", "status": "open",
 "results": null}], "writing": [{"id", "concern", "response", "plan", "owner": "paper-enhancer"}], "questions": [...]}.
 
-Record: the rebuttal-coder runs the tasks and sets each `status` to `done` with its `results` path; `labcrew next`
+Record: the rebuttal-coder runs the tasks and sets each `status` to `done` with its `results` path; `researchrsi next`
 shows the plan's open tasks until then.

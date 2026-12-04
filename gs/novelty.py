@@ -1,14 +1,14 @@
-"""Novelty check of one research idea: `labcrew novelty ...`. Standard library only.
+"""Novelty check of one research idea: `researchrsi novelty ...`. Standard library only.
 
 Files in one check folder (research/ideas/<slug>/novelty/<card id>/ or research/novelty/<slug>/):
   idea.md            the idea, its five elements, vocabulary, depth, reference papers, target, recent window, date
   contributions.csv  id,statement,novel_in,verdict,closest,delta,delta_kind,score (C1 is the main contribution)
-  runs/NN-<perspective>[-note].jsonl   `labcrew lit search|chase|lookup --out` outputs with their .run.json logs
+  runs/NN-<perspective>[-note].jsonl   `researchrsi lit search|chase|lookup --out` outputs with their .run.json logs
   screening.csv      one row per distinct paper found: tier (close, related, background, unrelated, unresolved), note
   comparison.csv     one row per (contribution, compared paper): relation on each element, what was read, version, where
   assessment.md      positioning, what must be compared, what would change the verdict (hand-written)
   report.md          generated from all of the above by `report`
-  novelty.json       written by `report` next to report.md, for `labcrew idea add --novelty <novelty.json>`:
+  novelty.json       written by `report` next to report.md, for `researchrsi idea add --novelty <novelty.json>`:
                      {"idea", "score", "verdict", "novel", "references": [{"key", "title", "date", "tier",
                      "read"}], "report", "checked_on", "depth", "reference_papers"}; references are the papers
                      compared with the main contribution
@@ -22,13 +22,13 @@ number must be screened, and the main contribution needs a comparison row for th
 Verdicts: no-close-prior-work, partial-overlap, already-done, undetermined (the deciding paper could not be read).
 
 Novelty score. Column `score` of the main contribution C1: an integer from 1 (covered) to 5 (nothing compared is
-close), the Novelty Checker's s_i that ranks the seed pool (`labcrew ideas rank`). It must agree with the verdict:
+close), the Novelty Checker's s_i that ranks the seed pool (`researchrsi ideas rank`). It must agree with the verdict:
 already-done 1; partial-overlap 2 to 4 (at most 3 for a weak-combination delta, at most 2 for a cosmetic one);
 no-close-prior-work 4 or 5; undetermined any value (provisional). `apply` writes it to the card as novelty_score.
 
 Subcommands
   init      create the folder with templates; --card takes the idea, closest work and probes from an idea card
-  search    run `labcrew lit search` in-process into the next runs/NN-<perspective>[-note].jsonl
+  search    run `researchrsi lit search` in-process into the next runs/NN-<perspective>[-note].jsonl
   pool      merge runs/*.jsonl into screening.csv (keeps your decisions), ranked by similarity to the idea
   show      print papers with abstracts (unscreened first by default)
   tier      record screening decisions (tier and note) for one paper or for many from a file
@@ -39,7 +39,7 @@ Subcommands
             novelty_report); never changes the card's status unless --drop is given, which records the user's
             decision to drop a covered idea
 
-Run `labcrew novelty <subcommand> -h` for options.
+Run `researchrsi novelty <subcommand> -h` for options.
 """
 import csv
 import datetime
@@ -370,7 +370,7 @@ def load_records(d, head=HEAD_N):
                   and (((lg or {}).get("args") or {}).get("sort") or "relevance") == "relevance")
         pos = Counter()
         for r in read_jsonl(path):
-            if "match" in r or "verified" in r:  # a `labcrew lit lookup --out` line: keep the verified match
+            if "match" in r or "verified" in r:  # a `researchrsi lit lookup --out` line: keep the verified match
                 r = r.get("match") if r.get("verified") else None
             if not r:
                 continue
@@ -542,7 +542,7 @@ def cmd_init(a):
             made.append(name)
     log(f"{show_path(d)}: created {', '.join(made) or 'nothing (all files exist)'}"
         + ("; " + "; ".join(copied) if copied else "") + f". Searches go in {show_path(os.path.join(d, 'runs'))} "
-        "as NN-<perspective>[-note].jsonl (`labcrew novelty search` names them)")
+        "as NN-<perspective>[-note].jsonl (`researchrsi novelty search` names them)")
     return 0
 
 
@@ -988,7 +988,7 @@ def problems_of(st):
             problems.append(f"idea.md: '- recent months:' must be a whole number of months (found {raw!r})")
     cov = coverage(st)
     if not st["runs"]:
-        problems.append("runs/ has no search output: run the searches (labcrew novelty search, labcrew lit) before screening")
+        problems.append("runs/ has no search output: run the searches (researchrsi novelty search, researchrsi lit) before screening")
     for name, _, n, persp, lg in st["runs"]:
         if persp not in PERSPECTIVES:
             problems.append(f"runs/{name}.jsonl: name it NN-<perspective>[-note].jsonl with a perspective in "
@@ -1385,14 +1385,14 @@ def cmd_apply(a):
               "the provisional score and the report path were added. Resolve what 'delta' names, rerun check and report, then apply again.")
     if verdict == "already-done" and not a.drop:
         print("The card's status was not changed: whether a covered idea is dropped, replicated with a purpose or "
-              "reshaped into a new card is the user's decision (labcrew ideas check reports the pending decision as a "
+              "reshaped into a new card is the user's decision (researchrsi ideas check reports the pending decision as a "
               "problem until it is made). When the user decides to drop it, rerun apply with --drop.")
     print("Still to do by hand:\n"
           f"  1. Rewrite the card's '## Closest prior work' section from report.md (name {split(main.get('closest'))[:1] or 'the nearest papers'}"
-          "; labcrew ideas check warns while it does not).\n"
+          "; researchrsi ideas check warns while it does not).\n"
           "  2. Tell the user if the card's originality score no longer fits"
           + (f" (the remaining difference is {kind})" if kind else "") + "; the score is theirs to change.\n"
-          "  3. Add a dated line to '## Log' in the idea folder's brief.md, then run labcrew ideas check on that folder.")
+          "  3. Add a dated line to '## Log' in the idea folder's brief.md, then run researchrsi ideas check on that folder.")
     return 0
 
 
@@ -1450,7 +1450,7 @@ def idea_id(st):
 
 
 def novelty_record(st, main, cov):
-    """The machine-readable verdict that gs/state.py reads (`labcrew idea add --novelty`)."""
+    """The machine-readable verdict that gs/state.py reads (`researchrsi idea add --novelty`)."""
     refs, seen = [], set()
     for c in contribution_rows(st, main.get("id")):
         row = resolve(st, c.get("key"))
@@ -1477,7 +1477,7 @@ def next_run_path(d, perspective, note=None):
 def cmd_search(a):
     info = parse_idea(a.dir)
     if not info["exists"]:
-        sys.exit(f"labcrew novelty search: {show_path(os.path.join(a.dir, 'idea.md'))} is missing: run init first")
+        sys.exit(f"researchrsi novelty search: {show_path(os.path.join(a.dir, 'idea.md'))} is missing: run init first")
     depth = info["depth"] or "standard"
     if a.known:
         out = next_run_path(a.dir, "known", a.note)
@@ -1491,12 +1491,12 @@ def cmd_search(a):
               + (f"; not verified: {bad}" if bad else ""))
         return 1 if bad else 0
     if a.perspective in NOT_SEARCHES:
-        sys.exit(f"labcrew novelty search: '{a.perspective}' runs are lookups or copies, not searches; use --known IDS")
+        sys.exit(f"researchrsi novelty search: '{a.perspective}' runs are lookups or copies, not searches; use --known IDS")
     out = next_run_path(a.dir, a.perspective, a.note)
     try:
         if a.perspective == "chase":
             if not a.id:
-                sys.exit("labcrew novelty search: a chase needs --id (the paper to chase from)")
+                sys.exit("researchrsi novelty search: a chase needs --id (the paper to chase from)")
             code = lit.run_chase(out, a.id, a.direction, "citations" if a.sort == "relevance" else a.sort,
                                  a.from_year, a.limit or 300)
         else:
@@ -1504,8 +1504,8 @@ def cmd_search(a):
                                   source=a.source, from_year=a.from_year, to_year=a.to_year, sort=a.sort,
                                   limit=a.limit or SEARCH_LIMIT[depth])
     except lit.LitError as e:
-        sys.exit(f"labcrew novelty search: {e}")
-    print(f"wrote {show_path(out)}; next: labcrew novelty pool {a.dir}")
+        sys.exit(f"researchrsi novelty search: {e}")
+    print(f"wrote {show_path(out)}; next: researchrsi novelty pool {a.dir}")
     return code
 
 

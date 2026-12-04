@@ -1,9 +1,9 @@
 """HTTP for the literature tools (lit, fetch, cite, novelty): one User-Agent, per-host pacing, retries with backoff.
 
-Standard library only. The User-Agent is neutral ("labcrew/0.1") and nothing in a request identifies the
+Standard library only. The User-Agent is neutral ("researchrsi/0.1") and nothing in a request identifies the
 caller unless the user sets one of these optional environment variables:
   S2_API_KEY       Semantic Scholar key, sent as the x-api-key header (higher rate limit, relevance search)
-  LABCREW_MAILTO   an address the user chooses to send as OpenAlex's `mailto` parameter (the faster polite pool);
+  RESEARCHRSI_MAILTO   an address the user chooses to send as OpenAlex's `mailto` parameter (the faster polite pool);
                    OPENALEX_MAILTO is read too. None is sent by default.
 
 Rate limits (HTTP 429): the request is retried after the server's Retry-After (or an exponential backoff), and the
@@ -22,7 +22,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-USER_AGENT = "labcrew/0.1"
+USER_AGENT = "researchrsi/0.1"
 S2 = "https://api.semanticscholar.org/graph/v1"
 OA = "https://api.openalex.org"
 ARXIV = "https://export.arxiv.org/api/query"
@@ -157,7 +157,8 @@ def s2_get(path, params):
 
 
 def oa_get(path, params):
-    mailto = os.environ.get("LABCREW_MAILTO") or os.environ.get("OPENALEX_MAILTO")
+    mailto = (os.environ.get("RESEARCHRSI_MAILTO") or os.environ.get("LABCREW_MAILTO")    # the older name still works
+              or os.environ.get("OPENALEX_MAILTO"))
     if mailto:
         params = {**params, "mailto": mailto}
     return http_get(f"{OA}{path}?{urllib.parse.urlencode(params)}", host_gap=0.12 if mailto else 0.2)

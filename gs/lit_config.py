@@ -1,6 +1,6 @@
 """Read-only access to the session configuration and domain packs for the literature and idea tools.
 
-The tools in lit, cite, ideas and novelty work with or without a LabCrew session. When one exists (a `.researchrsi/`
+The tools in lit, cite, ideas and novelty work with or without a ResearchRSI session. When one exists (a `.researchrsi/`
 folder, or an older `.labcrew/` or `.gs/` one, with config.json above the working directory, or the folder given with
 --session) they read these optional keys from its config.json; each falls back to the ScientistTwo default (arXiv 2609.19644, App. A.2):
 

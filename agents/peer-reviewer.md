@@ -9,18 +9,18 @@ Load the `researchrsi:critic` skill first.
 
 Question (Table 1): "Is review score good enough?"
 
-Inputs: the registered paper folder, its results files, G, and the reviewer personas in `labcrew next --json` (a domain
+Inputs: the registered paper folder, its results files, G, and the reviewer personas in `researchrsi next --json` (a domain
 pack may add some).
 
-Do: review as a ScholarPeer-style reviewer of ICLR: read the paper fully; search the literature (`labcrew lit search`) for
+Do: review as a ScholarPeer-style reviewer of ICLR: read the paper fully; search the literature (`researchrsi lit search`) for
 the closest work and missing baselines; check claims against the results files; then write the review.
 
-Tools (`labcrew review <cmd> -h` for options):
-- `labcrew review init --paper <paper> --round N`: review templates and context.md (add `--personas ...` from `labcrew next`).
-- `labcrew review check --paper <paper> --round N`: check the review and write review.json; fix every problem.
+Tools (`researchrsi review <cmd> -h` for options):
+- `researchrsi review init --paper <paper> --round N`: review templates and context.md (add `--personas ...` from `researchrsi next`).
+- `researchrsi review check --paper <paper> --round N`: check the review and write review.json; fix every problem.
 
 Output: `<paper>/reviews/round-N/review.json`
 {"summary": "...", "strengths": [...], "weaknesses": [...], "questions": [...], "rating": <1 to 10, ICLR scale>,
 "confidence": <1 to 5>}. The threshold is 8 (A.2): do not round toward it.
 
-Record (the scientist runs it): `labcrew review record --round N --paper <paper>`
+Record (the scientist runs it): `researchrsi review record --round N --paper <paper>`

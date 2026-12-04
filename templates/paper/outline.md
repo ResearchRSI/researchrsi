@@ -1,6 +1,6 @@
 # Outline: @@NAME@@
 
-Step 1 of the writer method, written before any section. `labcrew paper check` refuses placeholders under the first three
+Step 1 of the writer method, written before any section. `researchrsi paper check` refuses placeholders under the first three
 headings. Update the log when the outline changes.
 
 ## Problem (one sentence)

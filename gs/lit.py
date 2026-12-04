@@ -1,4 +1,4 @@
-"""Literature search: `labcrew lit ...` over OpenAlex, Semantic Scholar and arXiv. Standard library only.
+"""Literature search: `researchrsi lit ...` over OpenAlex, Semantic Scholar and arXiv. Standard library only.
 
 Subcommands
   search   query OpenAlex, Semantic Scholar (bulk or relevance) and/or arXiv; write normalized JSONL
@@ -16,7 +16,7 @@ Files
 Exit codes of search and chase: 0 every source answered, 2 some failed (partial results), 1 all failed.
 
 Other modules call this one in-process: `search_records()`, `resolve()`, `dedup()`, `read_any()`, `write_jsonl()`.
-Optional environment variables (see gs/lit_http.py): S2_API_KEY, LABCREW_MAILTO (or OPENALEX_MAILTO).
+Optional environment variables (see gs/lit_http.py): S2_API_KEY, RESEARCHRSI_MAILTO (or OPENALEX_MAILTO).
 """
 import csv
 import difflib
@@ -421,7 +421,7 @@ def cmd_search(a):
     try:
         return run_search(a.out, **{k: getattr(a, k) for k in SEARCH_ARGS})
     except LitError as e:
-        sys.exit(f"labcrew lit search: {e}")
+        sys.exit(f"researchrsi lit search: {e}")
 
 
 # ---------------------------------------------------------------- resolve / lookup
@@ -710,7 +710,7 @@ def cmd_chase(a):
     try:
         return run_chase(a.out, **{k: getattr(a, k) for k in CHASE_ARGS})
     except LitError as e:
-        sys.exit(f"labcrew lit chase: {e}")
+        sys.exit(f"researchrsi lit chase: {e}")
 
 
 # ---------------------------------------------------------------- merge / dedup
@@ -870,7 +870,7 @@ def cmd_recall(a):
 # ---------------------------------------------------------------- CLI
 
 def add_search_args(s, limit=200, limit_help=None):
-    """The search options, shared with `labcrew novelty search`."""
+    """The search options, shared with `researchrsi novelty search`."""
     s.add_argument("--block", action="append",
                    help='concept block, synonyms separated by "|"; repeat to AND blocks')
     s.add_argument("--exclude", help='terms that must not appear in title or abstract, separated by "|" '

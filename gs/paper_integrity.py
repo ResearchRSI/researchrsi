@@ -1,9 +1,9 @@
-"""Integrity audit tools for the CoE checks of ScientistTwo (Sec. 4.2): `labcrew integrity ...`. Standard library only.
+"""Integrity audit tools for the CoE checks of ScientistTwo (Sec. 4.2): `researchrsi integrity ...`. Standard library only.
 
-`labcrew audit` is the state's command that records an audit item; these tools write the evidence it reads. Each writes
+`researchrsi audit` is the state's command that records an audit item; these tools write the evidence it reads. Each writes
 audit/<item>.json under the project root: {"item", "status": "pass"|"fail"|"open", "checks", "findings", ...}. A file
-whose status is "open" still holds checks for the auditor agent; `labcrew integrity close <item>` turns it into pass or
-fail once they are filled. Then: `labcrew audit --item <item> --status pass|fail --evidence audit/<item>.json`.
+whose status is "open" still holds checks for the auditor agent; `researchrsi integrity close <item>` turns it into pass or
+fail once they are filled. Then: `researchrsi audit --item <item> --status pass|fail --evidence audit/<item>.json`.
 
 Subcommands
   score [--paper <dir>] [--experiments <dir> ...] [--runs R ...] [--max-runs N | --all] [--jobs N] [--inplace]
@@ -21,7 +21,7 @@ Subcommands
         else the hooks' session-start snapshot, else the previous audit); git shows no change to them since the seal.
         Leaves open checks for the auditor (reward hacking, the commit diff)
   references [--paper <dir>] [--bib <file>] [--refresh]
-        I3 reference verification: `labcrew cite extract` and `labcrew cite verify` on the bibliography and `labcrew cite texcheck`
+        I3 reference verification: `researchrsi cite extract` and `researchrsi cite verify` on the bibliography and `researchrsi cite texcheck`
         on the paper; passes when every reference is verified as cited and every cited key exists
   method-code [--paper <dir>] [--repo <dir>] [--commit <sha>] [--base <sha>]
         I4 method-code alignment: a checklist with one item per paragraph or equation of the method section and one
@@ -64,7 +64,7 @@ def paper_dir(a, st, cfg, required=True):
     p = a.paper or ((st or {}).get("review") or {}).get("paper")
     if not p:
         if required:
-            S.die("no paper: pass --paper <paper dir> (or register one with `labcrew paper register`)")
+            S.die("no paper: pass --paper <paper dir> (or register one with `researchrsi paper register`)")
         return None
     return S.resolve(cfg, p) if cfg else os.path.abspath(p)
 
@@ -78,7 +78,7 @@ def check(name, ok, detail="", **extra):
 
 
 def evidence(item, status, checks, findings, **extra):
-    rec = {"item": item, "status": status, "tool": f"labcrew integrity {item}", "when": S.now(), "checks": checks,
+    rec = {"item": item, "status": status, "tool": f"researchrsi integrity {item}", "when": S.now(), "checks": checks,
            "findings": findings}
     rec.update(extra)
     return rec
@@ -91,7 +91,7 @@ def file_sha(path):
 
 
 def save(path, rec, root, d=None):
-    """Write the evidence and record its digest in the session state, which only gs writes: `labcrew audit` accepts a pass
+    """Write the evidence and record its digest in the session state, which only gs writes: `researchrsi audit` accepts a pass
     only from an evidence file that is byte for byte what this tool wrote."""
     write_json(path, rec)
     if d:
@@ -105,9 +105,9 @@ def save(path, rec, root, d=None):
     for f in rec["findings"][:20]:
         print(f"  finding  {f}")
     if rec["status"] in ("pass", "fail"):
-        print(f"record it: labcrew audit --item {rec['item']} --status {rec['status']} --evidence {shown}")
+        print(f"record it: researchrsi audit --item {rec['item']} --status {rec['status']} --evidence {shown}")
     else:
-        print(f"open: fill the auditor checks in {shown}, then `labcrew integrity close {rec['item']}`")
+        print(f"open: fill the auditor checks in {shown}, then `researchrsi integrity close {rec['item']}`")
 
 
 def git(repo, *args, check_=False):
@@ -255,7 +255,7 @@ def late_inputs(top, commit, start):
 
 
 def import_source(rec, att_dir, metrics_file, _depth=0):
-    """For a run imported from another recorded run (`labcrew exp import --metrics <that run's metrics file>`): the
+    """For a run imported from another recorded run (`researchrsi exp import --metrics <that run's metrics file>`): the
     source's (record, attempt dir, experiments folder) when the source holds a command and the imported metrics file
     is byte-identical to it; else (None, reason)."""
     src = rec.get("imported_from")
@@ -422,7 +422,7 @@ def cmd_score(a):
     pdir = paper_dir(a, st, cfg, required=not a.experiments)
     folders = experiment_folders(a, st, cfg, root, pdir)
     if not folders:
-        S.die("no experiments folder with runs/: pass --experiments, or ingest the results with `labcrew paper ingest`")
+        S.die("no experiments folder with runs/: pass --experiments, or ingest the results with `researchrsi paper ingest`")
     todo = []
     for e in folders:
         if not os.path.isdir(os.path.join(e, "runs")):
@@ -471,7 +471,7 @@ SPEC_AUDITOR_CHECKS = [
     "special-casing of the benchmark, no change to what is measured)",
     "the commit diff from the baseline's code to the best's code changes no evaluation code, metric, data split or "
     "preprocessing of the evaluation data",
-    "every test-split number in the paper comes from a `labcrew exp final` record (the registry and final/<idea>/run.json)",
+    "every test-split number in the paper comes from a `researchrsi exp final` record (the registry and final/<idea>/run.json)",
     "when one idea was scored on the sealed split in more than one version (a refinement after the meta-review), the "
     "paper reports every one of those scores, not only the last",
 ]
@@ -487,7 +487,7 @@ def spec_mechanical(a, d, st, cfg, root):
         checks.append(check("task card", False, f"no {X.card_path(root)}"))
         return checks, ["no task card: the protocol was never fixed"], {}
     locked = bool(card.get("locked"))
-    checks.append(check("task card locked", locked, "locked by `labcrew exp seal`" if locked else "the card is still open"))
+    checks.append(check("task card locked", locked, "locked by `researchrsi exp seal`" if locked else "the card is still open"))
     if not locked:
         findings.append("the task card is not locked: the protocol and the sealed split were never sealed")
     hst = Path(H.state_dir(Path(root).resolve()))
@@ -522,7 +522,7 @@ def spec_mechanical(a, d, st, cfg, root):
         versions.setdefault(r.get("idea"), set()).add(r.get("experiments"))
     over = {k: v for k, v in per.items() if v > limit}
     checks.append(check("final evaluations within the limit", not over,
-                        f"{per or 'none'} (limit {limit} per promoted version, as `labcrew exp final` enforces)"))
+                        f"{per or 'none'} (limit {limit} per promoted version, as `researchrsi exp final` enforces)"))
     if over:
         findings.append(f"the sealed split was scored more than {limit} time(s) for {', '.join(over)}")
     for idea, folders in sorted(versions.items(), key=lambda x: str(x[0])):
@@ -539,7 +539,7 @@ def spec_mechanical(a, d, st, cfg, root):
     best = best_rec.get("idea")
     if best:
         scored = any(r.get("idea") == best and r.get("experiments") == best_rec.get("experiments") for r in opened)
-        checks.append(check(f"the promoted method {best} scored by `labcrew exp final`", scored or None,
+        checks.append(check(f"the promoted method {best} scored by `researchrsi exp final`", scored or None,
                             "" if scored else f"no final evaluation of its promoted version "
                             f"({best_rec.get('experiments')}) on the sealed split yet"))
     # protocol files
@@ -628,7 +628,7 @@ def cmd_spec(a):
     status = "fail" if any(c.get("ok") is False for c in checks) else "open"
     rec = evidence("spec", status, checks, findings, protocol=protocol, auditor_checks=auditor,
                    instructions="Set each auditor check's status to pass or fail with a note that names the files, "
-                                "commits or records you read; then run `labcrew integrity close spec`.")
+                                "commits or records you read; then run `researchrsi integrity close spec`.")
     save(out_path(a, root, "spec"), rec, root, d)
     return 0 if status != "fail" else 1
 
@@ -691,10 +691,10 @@ def cmd_references(a):
     if auditor:
         extra = dict(auditor_checks=auditor,
                      instructions="A source could not be queried for these references, so the tool neither verified "
-                                  "nor refuted them. Rerun `labcrew integrity references` later, or check each one by hand: "
+                                  "nor refuted them. Rerun `researchrsi integrity references` later, or check each one by hand: "
                                   "set 'status' to verified (title, authors, venue and year as cited) or refuted, and "
                                   "'source' to the DOI, arXiv id or URL you checked it against. Then run "
-                                  "`labcrew integrity close references`.")
+                                  "`researchrsi integrity close references`.")
     rec = evidence("references", status, checks, findings, paper=os.path.relpath(pdir, root),
                    bib=os.path.relpath(bib, root), report=os.path.relpath(report, root), **extra)
     save(out_path(a, root, "references"), rec, root, d)
@@ -797,7 +797,7 @@ def cmd_method_code(a):
                                 "section that describes the change and set 'status' to match, or set 'not-method' with "
                                 "a note when the change does not affect results (logging, formatting), or mismatch when "
                                 "it changes results and the paper does not say so. Then run "
-                                "`labcrew integrity close method-code`.")
+                                "`researchrsi integrity close method-code`.")
     save(out_path(a, root, "method-code"), rec, root, d)
     return 0
 
@@ -840,7 +840,7 @@ def cmd_close(a):
     path = out_path(a, root, a.item)
     rec = read_json(path)
     if not isinstance(rec, dict) or rec.get("item") != a.item:
-        S.die(f"no {a.item} evidence at {path}: run `labcrew integrity {a.item}` first")
+        S.die(f"no {a.item} evidence at {path}: run `researchrsi integrity {a.item}` first")
     if a.item == "spec":
         checks, findings, protocol = spec_mechanical(a, d, st, cfg, root)
         auditor = rec.get("auditor_checks") if isinstance(rec.get("auditor_checks"), list) else []
@@ -861,7 +861,7 @@ def cmd_close(a):
         rec["findings"] = findings
         rec["status"] = "fail" if findings else "pass"
     else:
-        S.die(f"{a.item} needs no closing: `labcrew integrity {a.item}` writes its status")
+        S.die(f"{a.item} needs no closing: `researchrsi integrity {a.item}` writes its status")
     rec["closed"] = S.now()
     save(path, rec, root, d)
     return 0 if rec["status"] == "pass" else 1

@@ -1,5 +1,5 @@
-"""Tests for `labcrew review` (gs/review.py), `labcrew rebuttal` (gs/rebuttal.py) and the integrity audit tools
-`labcrew integrity` (gs/paper_integrity.py), ported from the paper-review and rebuttal skills' tests and extended.
+"""Tests for `researchrsi review` (gs/review.py), `researchrsi rebuttal` (gs/rebuttal.py) and the integrity audit tools
+`researchrsi integrity` (gs/paper_integrity.py), ported from the paper-review and rebuttal skills' tests and extended.
 
 Run:  python3 -m unittest discover -s plugin/tests -p test_review.py
 Each test works in a temporary folder. No LaTeX build and no network: the reference check runs in-process with the
@@ -726,7 +726,7 @@ class MethodCode(Base):
 
 
 class StateAcceptsEvidence(unittest.TestCase):
-    """The evidence files have the shape `labcrew audit` reads: "item" names the item, "status" is pass or fail."""
+    """The evidence files have the shape `researchrsi audit` reads: "item" names the item, "status" is pass or fail."""
 
     def test_shape(self):
         from gs import paper_integrity as I, state as S

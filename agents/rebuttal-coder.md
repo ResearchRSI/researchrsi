@@ -15,4 +15,4 @@ rebuttal changes nothing in the method; its results are supplementary and labell
 
 Output: the task folders and the updated rebuttal-plan.json.
 
-Record (the scientist runs it): `labcrew budget --from-ledger <folder>` for each folder; the state checks the plan.
+Record (the scientist runs it): `researchrsi budget --from-ledger <folder>` for each folder; the state checks the plan.

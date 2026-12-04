@@ -3,8 +3,8 @@
     python tools/style_gallery.py --session <project with research/experiments and its session folder> [--out examples/style_gallery]
 
 The sample data is the risk-optimal conformal prediction session of the validation runs (its research/experiments
-folder). Needs matplotlib and numpy; the TikZ figures in <out>/src are built with `labcrew fig tikz` (a TeX engine), and
-the table with `labcrew fig tikz` too (a standalone wrapper).
+folder). Needs matplotlib and numpy; the TikZ figures in <out>/src are built with `researchrsi fig tikz` (a TeX engine), and
+the table with `researchrsi fig tikz` too (a standalone wrapper).
 """
 import argparse
 import csv

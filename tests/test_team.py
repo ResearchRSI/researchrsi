@@ -1,6 +1,6 @@
 """Tests of the research team of scientist mode (plan v5): stance cards with hypotheses, the debate tournament
 (Swiss pairing, Elo, verdict validation, synthesis), the hypothesis ledger and its label gate, the lab notebook, and
-the stage flow through `labcrew next` / `labcrew advance` in both modes."""
+the stage flow through `researchrsi next` / `researchrsi advance` in both modes."""
 import json
 import os
 import subprocess
@@ -352,7 +352,7 @@ class TeamFlow(Base):
         card = self.p.path("research", "ideas", "toy", "cards", "S1.md")
         write(card, read(card).replace("- H1:", "- H1: (revised)", 1))
         gates = [g for g in self.p.next()["gate_open"] if g["id"] == "hyp.sync"]
-        self.assertEqual([g["fix"] for g in gates], ["labcrew hyp sync S1"])
+        self.assertEqual([g["fix"] for g in gates], ["researchrsi hyp sync S1"])
         self.p.must("hyp", "sync", "S1")
         self.assertTrue(self.p.state()["ideas"]["S1"]["hypotheses"][0]["statement"].startswith("(revised)"))
         self.assertFalse([g for g in self.p.next()["gate_open"] if g["id"] == "hyp.sync"])

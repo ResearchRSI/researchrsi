@@ -21,7 +21,7 @@ from gs.hooks import activity as A  # noqa: E402
 from gs.hooks import dispatch as H  # noqa: E402
 
 
-def cli(cwd, *args, launcher="labcrew"):
+def cli(cwd, *args, launcher="researchrsi"):
     env = dict(os.environ, PYTHONPATH=PLUGIN, GS_MODE="off")
     return subprocess.run([os.path.join(PLUGIN, "bin", launcher), *args], cwd=cwd, env=env, capture_output=True,
                           text=True, timeout=120)
@@ -98,7 +98,7 @@ class Sessions(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.root, ".labcrew")))
         r = cli(self.root, "next")
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("labcrew ", r.stdout)
+        self.assertIn("researchrsi ", r.stdout)
         self.assertNotIn("--session", r.stdout)      # the default folder needs no --session
 
     def test_legacy_sessions_still_work(self):
@@ -111,7 +111,7 @@ class Sessions(unittest.TestCase):
     def legacy_session_works(self, name):
         self.init()
         os.rename(os.path.join(self.root, ".researchrsi"), os.path.join(self.root, name))
-        for launcher in ("labcrew", "gs"):
+        for launcher in ("researchrsi", "rsi", "labcrew", "gs"):
             r = cli(self.root, "status", launcher=launcher)
             self.assertEqual(r.returncode, 0, r.stderr)
         r = cli(self.root, "next")

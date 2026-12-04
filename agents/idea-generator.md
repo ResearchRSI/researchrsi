@@ -8,7 +8,7 @@ model: sonnet
 Load the `researchrsi:critic` skill for its evidence rules.
 
 Inputs: the task card, G, `<ideas>/limitations/` (the final set), the cards already in `<ideas>/cards/` with their
-novelty scores (`labcrew ideas rank <ideas> --json`), and the novelty reports of earlier ideas.
+novelty scores (`researchrsi ideas rank <ideas> --json`), and the novelty reports of earlier ideas.
 
 Do:
 - Initial mode: write h0, one idea designed to resolve the most important limitations.
@@ -17,17 +17,17 @@ Do:
 - Each idea is a card `<ideas>/cards/<id>.md` with front matter (`id`, `title`, `source: seed`) and sections: the
   limitation it addresses, the mechanism, the hypothesis, the experiment on the subset that would show it, and what
   would count as failure. No result is claimed.
-- Scientist mode (`labcrew next` shows `mode`): the card also has a `## Hypotheses` section, H1, H2 (two or
+- Scientist mode (`researchrsi next` shows `mode`): the card also has a `## Hypotheses` section, H1, H2 (two or
   three in all), each with a `prediction:` line (metric, direction, magnitude, where) and a `falsifier:`
-  line. `labcrew idea add` refuses a card without it. Read the lab notebook (`labcrew note list`) before writing.
+  line. `researchrsi idea add` refuses a card without it. Read the lab notebook (`researchrsi note list`) before writing.
 
 Output: the card. The novelty-checker scores it next.
 
 Record (the scientist runs it after the novelty check):
-`labcrew idea add <id> --card <ideas>/cards/<id>.md --source initial|seed --novelty <check folder>/novelty.json`
+`researchrsi idea add <id> --card <ideas>/cards/<id>.md --source initial|seed --novelty <check folder>/novelty.json`
 
-Card format: copy `${CLAUDE_PLUGIN_ROOT}/templates/idea_card.md` (also printed by `labcrew ideas card-template`) and fill every
+Card format: copy `${CLAUDE_PLUGIN_ROOT}/templates/idea_card.md` (also printed by `researchrsi ideas card-template`) and fill every
 `<...>`. Allowed values: `source` initial | seed | evolved; `move` one of overturn-assumption, fix-weakness,
 change-regime, transfer, unify, remove-component, new-evaluation, explain-phenomenon, efficiency, new-constraint,
-other; `status` developed; `novelty` stays `unchecked` (only `labcrew novelty apply` changes it and adds `novelty_score`).
-Scores are integers 1-5. Evolved cards add `evolved_from: H2=Good; H5=Bad`. Check with `labcrew ideas check <ideas>`.
+other; `status` developed; `novelty` stays `unchecked` (only `researchrsi novelty apply` changes it and adds `novelty_score`).
+Scores are integers 1-5. Evolved cards add `evolved_from: H2=Good; H5=Bad`. Check with `researchrsi ideas check <ideas>`.

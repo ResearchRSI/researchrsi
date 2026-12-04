@@ -106,7 +106,7 @@ class Writer(unittest.TestCase, TS.Flow):
         self.assertEqual(self.p.config()["writer"], "auto")
         n = self.p.next()
         self.assertEqual(n["writer"], "scientistcrew")
-        self.assertIn("labcrew paper write --dir writer/v1 --detach", n["instructions"])
+        self.assertIn("researchrsi paper write --dir writer/v1 --detach", n["instructions"])
         self.assertTrue(any("paper write --dir writer/v1 --wait 9" in c for c in n["commands"]))
         self.assertIn(TS.stages.qualified("drafter"), n["allowed_agents"], "the drafter stays as the fallback")
         self.assertFalse([w for w in n["warnings"] if w["id"] == "writer"])
@@ -170,7 +170,7 @@ class Writer(unittest.TestCase, TS.Flow):
         self.assertIn("never describe a test score as tuned or selected", brief)
         cs = calls(ws)
         self.assertEqual([c["cmd"] for c in cs], ["init", "run"])
-        self.assertTrue(all(c["gs_mode"] == "off" for c in cs), "LabCrew's hooks are off inside ScientistCrew")
+        self.assertTrue(all(c["gs_mode"] == "off" for c in cs), "ResearchRSI's hooks are off inside ScientistCrew")
         init = cs[0]["args"]
         self.assertEqual(init[init.index("--venue") + 1], "default")
         meta = TS.load_json(os.path.join(ws, "paper", "paper.json"))
@@ -286,7 +286,7 @@ class Writer(unittest.TestCase, TS.Flow):
             try:
                 with self.assertRaises(WR.S.StateError) as e:
                     WR.kit_template(t, cfg)
-                self.assertIn("labcrew paper kit --fetch iclr2025", str(e.exception))
+                self.assertIn("researchrsi paper kit --fetch iclr2025", str(e.exception))
             finally:
                 if old is None:
                     del os.environ["XDG_CACHE_HOME"]

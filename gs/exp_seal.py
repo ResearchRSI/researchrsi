@@ -4,18 +4,18 @@ ScientistTwo scores the final method on the benchmark's test split and audits af
 protocol and the metric were not changed (its I2 check). Here the protocol is fixed in a JSON card that the hooks
 read, and the test split leaves the repository:
 
-  .researchrsi/task_card.json   written by `labcrew init` (open) and by `labcrew exp seal` (locked). The hooks in gs/hooks/dispatch.py
+  .researchrsi/task_card.json   written by `researchrsi init` (open) and by `researchrsi exp seal` (locked). The hooks in gs/hooks/dispatch.py
                        read `sealed`, `protected`, `script_written`, `eval_cmd`, `test_eval_limit`, `report`,
                        `registry` and `registry_keys` from it.
-  labcrew exp seal          moves the sealed test split (and an optional check split) out of the project into the hooks'
+  researchrsi exp seal          moves the sealed test split (and an optional check split) out of the project into the hooks'
                        state folder (mode 700), records its hashes, and locks the card: from then on the task card,
                        the configuration, the evaluation scripts and the metric files are protected, and their
                        sha256 is written to the card's `protected_sha256`, the reference of the I2 audit.
-  labcrew exp final <idea>  scores the promoted method (or `baseline`) on the sealed split with the card's `final_cmd`,
+  researchrsi exp final <idea>  scores the promoted method (or `baseline`) on the sealed split with the card's `final_cmd`,
                        at most `test_eval_limit` times per idea, and logs every access.
 
-`script_written` names the files that only labcrew commands write (state, run records, generated analysis files): the
-hooks refuse edits to them but do not restore them after shell commands, because the labcrew commands write them there.
+`script_written` names the files that only researchrsi commands write (state, run records, generated analysis files): the
+hooks refuse edits to them but do not restore them after shell commands, because the researchrsi commands write them there.
 """
 import datetime
 import hashlib
@@ -36,7 +36,7 @@ from .hooks import dispatch as H
 
 CARD_JSON = "task_card.json"
 FINAL_LOG = "final.jsonl"
-EVAL_CMD = "labcrew exp final"
+EVAL_CMD = "researchrsi exp final"
 REGISTRY_KEYS = ["idea", "time", "experiments", "commit", "split", "status", "exit_code", "metrics", "out"]
 EXP_GENERATED = ["runs/**", "results.csv", "ledger.csv", "trials.csv", "selected/**", "gates/**", "env/**",
                  "data.json", "final/**", "freeze.json", "runs.csv", "matrix.md"]
@@ -100,7 +100,7 @@ def read_card(root):
     try:
         return S.read_json(p)
     except ValueError as e:
-        S.die(f"{p} is not JSON ({e}); recreate it with `labcrew exp card`")
+        S.die(f"{p} is not JSON ({e}); recreate it with `researchrsi exp card`")
 
 
 def hook_state_dir(root):
@@ -183,12 +183,12 @@ def parse_cmd(text):
 # ---------------------------------------------------------------- init and card
 
 def after_init(a):
-    """Called by `labcrew init` after the session exists: the open JSON card, which turns the hooks on."""
+    """Called by `researchrsi init` after the session exists: the open JSON card, which turns the hooks on."""
     d, st, cfg, root, srel = project(a.session if a.session else SD.path(os.getcwd()))
     c = write_card(d, cfg, root, srel, user_protect=list(a.protect or []), final_cmd=parse_cmd(a.final_cmd),
                    test_eval_limit=a.test_eval_limit, report=a.report)
     print(f"  wrote {os.path.relpath(card_path(root), root)}: the integrity hooks are on; the task card stays "
-          f"editable until `labcrew exp seal` locks it ({len(c['protected'])} protected paths)")
+          f"editable until `researchrsi exp seal` locks it ({len(c['protected'])} protected paths)")
 
 
 def cmd_card(a):
@@ -211,7 +211,7 @@ def cmd_card(a):
 def protocol_hashes(root, c):
     """{root-relative path: sha256} of every protected protocol file of a locked card: the evaluation scripts and
     metric files named on the task card (and --protect), the task card and the configuration. Paths are keyed as the
-    I2 check (`labcrew integrity spec`) keys them; script-written files and globs that match nothing are skipped."""
+    I2 check (`researchrsi integrity spec`) keys them; script-written files and globs that match nothing are skipped."""
     rootp = Path(root)
     return {str(p.relative_to(rootp)): H.sha(p) for p in H.protected_files(rootp, c)}
 
@@ -369,20 +369,20 @@ def cmd_final(a):
     d, st, cfg, root, srel = project(a.session)
     c = read_card(root)
     if not c or not c.get("locked") or not c.get("sealed"):
-        S.die("nothing is sealed: `labcrew exp seal` first")
+        S.die("nothing is sealed: `researchrsi exp seal` first")
     if not c.get("final_cmd"):
         S.die("the card has no final_cmd")
     if a.idea == "baseline":
         bl = st["baseline"]
         if not bl.get("experiments"):
-            S.die("no baseline recorded (`labcrew baseline --experiments <dir>`)")
+            S.die("no baseline recorded (`researchrsi baseline --experiments <dir>`)")
         if not bl.get("reproduced"):
             S.die("the baseline's gates are not all passed or overridden: it is not scored on the test split")
         exps, commit = bl["experiments"], None
     else:
         best = st.get("best")
         if not best:
-            S.die("no promoted method: the sealed split scores only the selected best idea (`labcrew select`) or `baseline`")
+            S.die("no promoted method: the sealed split scores only the selected best idea (`researchrsi select`) or `baseline`")
         if best["idea"] != a.idea:
             S.die(f"{a.idea} is not the promoted method (the best is {best['idea']}); the sealed split scores only "
                   "the promoted idea or `baseline`")
@@ -478,7 +478,7 @@ def add_card_options(p, defaults=True):
 
 
 def add_subparsers(sub):
-    """`labcrew exp seal | final | card`, added to exp.py's own parser."""
+    """`researchrsi exp seal | final | card`, added to exp.py's own parser."""
     p = sub.add_parser("seal", help="move the sealed test split out of the project and lock the task card")
     p.add_argument("--test", action="append", metavar="PATH", help="the test split (default: the task card's "
                    "'Sealed test' paths); repeat for several")

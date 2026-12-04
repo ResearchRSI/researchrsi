@@ -17,4 +17,4 @@ verdict is Bad.
 Output: the new folder with runs, analysis, compare.json and run instructions, and the commit.
 
 Record (the scientist runs it, after the validation filter):
-`labcrew validate --experiments <new folder> --status pass|fail --evidence <new folder>/validation.json`
+`researchrsi validate --experiments <new folder> --status pass|fail --evidence <new folder>/validation.json`

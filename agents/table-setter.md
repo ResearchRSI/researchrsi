@@ -1,6 +1,6 @@
 ---
 name: table-setter
-description: Table Setter of the labcrew figure team. Writes each planned table as a script that reads the result files and emits a booktabs table in the house style (gray header, our row shaded, best value bold), with no placeholder cells.
+description: Table Setter of the researchrsi figure team. Writes each planned table as a script that reads the result files and emits a booktabs table in the house style (gray header, our row shaded, best value bold), with no placeholder cells.
 tools: Read, Write, Edit, Bash, Grep, Glob, Skill
 model: sonnet
 ---
@@ -17,8 +17,8 @@ Do:
    Columns state their direction (`better="lower"` or `"higher"`), their decimals (the same down a column), and
    `sd=True` for mean plus or minus sd. The caption's first sentence says what the table shows; it states n and
    the split (validation or sealed test).
-2. Run it with `labcrew fig plot <source_file> --python <python>` (gs.style.tables needs only the standard library).
-3. Make sure main.tex loads the style: `\usepackage{gs-tables}` (`labcrew fig kit` puts gs-tables.sty in the paper).
+2. Run it with `researchrsi fig plot <source_file> --python <python>` (gs.style.tables needs only the standard library).
+3. Make sure main.tex loads the style: `\usepackage{gs-tables}` (`researchrsi fig kit` puts gs-tables.sty in the paper).
 4. A missing value is an error, not a dash: restructure the table (split it, or report the measured 0) and say
    why in the caption.
 

@@ -2,28 +2,28 @@
 
 ScientistCrew (github.com/ScientistCrew/scientistcrew, arXiv 2611.39546) writes a paper from a finished research
 repository with its own agent teams, and checks every number with PaperAnchor (arXiv 2611.39561) at each edit. This
-module turns a LabCrew session into such a repository and runs ScientistCrew on it headless:
+module turns a ResearchRSI session into such a repository and runs ScientistCrew on it headless:
 
-  labcrew paper write --dir <ws> [--detach]
+  researchrsi paper write --dir <ws> [--detach]
         export the registered evidence into the workspace <ws> (results, the sealed test scores, the hypothesis
         ledger, the lab notebook, the idea cards, the code at the best's commit, the task card, novelty references,
         reviews), write brief.md, `scientistcrew init`, `scientistcrew run`, then package <ws>/paper for
-        `labcrew paper register` (paper.json and the PDF). On a workspace that already holds a run, it resumes it.
+        `researchrsi paper register` (paper.json and the PDF). On a workspace that already holds a run, it resumes it.
         --detach starts the same command in the background and returns at once.
-  labcrew paper write --dir <ws> --wait MIN
+  researchrsi paper write --dir <ws> --wait MIN
         wait up to MIN minutes for a detached run; exit 0 when it is done, 3 while it still runs, 1 when it failed
-  labcrew paper write --dir <new ws> --from <old ws> [--rerun-from STAGE]
+  researchrsi paper write --dir <new ws> --from <old ws> [--rerun-from STAGE]
         a revision: copy the old workspace, export the evidence again (now with the rebuttal results and the
         reviews) and retake ScientistCrew's data lock. With --rerun-from, ScientistCrew's teams redo the paper from
         that stage; without it the paper enhancer edits <new ws>/paper/*.tex by hand
-  labcrew paper write --dir <ws> --package
+  researchrsi paper write --dir <ws> --package
         `scientistcrew build`, then package the paper again (after the enhancer's edits)
-  labcrew paper writer [--set auto|scientistcrew|builtin]
+  researchrsi paper writer [--set auto|scientistcrew|builtin]
         which writer the session uses, and why
 
-The sealed test split is never exported; only the scores `labcrew exp final` wrote are. ScientistCrew's agents run with
-LabCrew's hooks off (GS_MODE=off): ScientistCrew's own hooks govern them (edits only in paper/ and .scientistcrew/, a
-data lock on everything else, PaperAnchor on every number). `labcrew paper register` reruns `scientistcrew check` on a
+The sealed test split is never exported; only the scores `researchrsi exp final` wrote are. ScientistCrew's agents run with
+ResearchRSI's hooks off (GS_MODE=off): ScientistCrew's own hooks govern them (edits only in paper/ and .scientistcrew/, a
+data lock on everything else, PaperAnchor on every number). `researchrsi paper register` reruns `scientistcrew check` on a
 ScientistCrew paper, so the recompute check holds at registration whoever edited the paper last.
 """
 import datetime
@@ -43,8 +43,8 @@ from . import state as S
 WRITERS = ("auto", "scientistcrew", "builtin")
 INSTALL = "pip install git+https://github.com/ScientistCrew/scientistcrew"
 WRITER_ROOT = "writer"
-# The session's paper format and ScientistCrew's template for it. iclr2025 is built from LabCrew's hash-checked kit
-# (`labcrew paper kit --fetch iclr2025`) so the paper keeps the ICLR 2025 format of ScientistTwo (App. A.2);
+# The session's paper format and ScientistCrew's template for it. iclr2025 is built from ResearchRSI's hash-checked kit
+# (`researchrsi paper kit --fetch iclr2025`) so the paper keeps the ICLR 2025 format of ScientistTwo (App. A.2);
 # ScientistCrew's bundled ICLR template is a later year's.
 TEMPLATE_OF = {"iclr2025": "kit", "article": "default"}
 CONFERENCE_OF = {"iclr2025": "iclr"}
@@ -68,7 +68,7 @@ def scientistcrew_bin():
 
 
 def resolve(cfg):
-    """(writer, notice): the writer the session uses now. `auto` (the default of `labcrew init`) is ScientistCrew when
+    """(writer, notice): the writer the session uses now. `auto` (the default of `researchrsi init`) is ScientistCrew when
     the `scientistcrew` command is on PATH, else the built-in drafter with a one-line notice. A session made before
     the writer option has no key and keeps the built-in drafter."""
     want = (cfg or {}).get("writer") or "builtin"
@@ -79,7 +79,7 @@ def resolve(cfg):
         return "builtin", f"ScientistCrew is not installed, so the built-in drafter writes the paper ({INSTALL})"
     if want == "scientistcrew" and not have:
         return "scientistcrew", (f"the session's writer is scientistcrew but the `scientistcrew` command is not on "
-                                 f"PATH: {INSTALL}, or `labcrew paper writer --set builtin`")
+                                 f"PATH: {INSTALL}, or `researchrsi paper writer --set builtin`")
     return want, None
 
 
@@ -92,7 +92,7 @@ def is_scientistcrew_paper(meta):
 
 
 def sub_env():
-    """The environment of ScientistCrew's processes: LabCrew's hooks off, ScientistCrew's own hooks on."""
+    """The environment of ScientistCrew's processes: ResearchRSI's hooks off, ScientistCrew's own hooks on."""
     env = dict(os.environ)
     env["GS_MODE"] = "off"
     env.pop("GS_UNTIL", None)
@@ -363,7 +363,7 @@ def export(d, st, cfg, ws):
     S.write_json(os.path.join(ev, "hypotheses.json"),
                  {iid: x["hypotheses"] for iid, x in ideas.items() if x["hypotheses"]})
     ex.files += [{"path": "evidence/ideas.json", "from": "state.json"},
-                 {"path": "evidence/hypotheses.json", "from": "state.json (labcrew hyp list)"}]
+                 {"path": "evidence/hypotheses.json", "from": "state.json (researchrsi hyp list)"}]
 
     # reviews of earlier versions (a revision reads what the reviewers asked)
     for paper in st["review"].get("papers") or []:
@@ -399,7 +399,7 @@ def write_brief(ws, d, st, cfg, groups, rebuttals, code_note):
         return "evidence/results/" + (r if not r.startswith("..") else "external/" + os.path.basename(p))
 
     L = ["# Brief for the paper", "",
-         "Written by LabCrew from a finished research loop. Everything under evidence/ was registered by the loop's "
+         "Written by ResearchRSI from a finished research loop. Everything under evidence/ was registered by the loop's "
          "commands; evidence/manifest.json lists each file with its source and hash.", "",
          "## Working title", "", title, "",
          "## The idea in one paragraph", "",
@@ -456,13 +456,13 @@ def kit_template(ws, cfg):
     how = TEMPLATE_OF.get(fmt)
     if how is None:
         S.die(f"ScientistCrew has no template for the paper format {fmt!r}; use the built-in drafter "
-              "(`labcrew paper writer --set builtin`)")
+              "(`researchrsi paper writer --set builtin`)")
     if how != "kit":
         return how
     v = P.venue(fmt)
     kd = P.kit_dir(fmt, P.kit_cache())
     if kd is None:
-        S.die(f"the {fmt} style files are not in the kit cache: `labcrew paper kit --fetch {fmt}` first")
+        S.die(f"the {fmt} style files are not in the kit cache: `researchrsi paper kit --fetch {fmt}` first")
     tdir = os.path.join(ws, "template")
     os.makedirs(tdir, exist_ok=True)
     for fname in v["kit"]["fetch"]["files"]:
@@ -503,7 +503,7 @@ def init_workspace(bin_, ws, cfg, a, title):
 
 
 def package(d, st, cfg, ws, name, bin_=None, build=False):
-    """paper.json and <name>.pdf in <ws>/paper, for `labcrew paper register`."""
+    """paper.json and <name>.pdf in <ws>/paper, for `researchrsi paper register`."""
     paper = os.path.join(ws, "paper")
     if build:
         r = sc(bin_ or scientistcrew_bin(), ws, "build")
@@ -525,7 +525,7 @@ def package(d, st, cfg, ws, name, bin_=None, build=False):
                                                                             f"{best.get('idea')}.md"))),
                 best={"idea": best.get("idea"), "version": best.get("version"), "commit": best.get("commit")},
                 results=[f["path"] for f in manifest.get("files") or [] if f["path"].startswith("evidence/results/")],
-                template=("ScientistCrew, with the style files of LabCrew's " + cfg["paper_format"] + " kit"
+                template=("ScientistCrew, with the style files of ResearchRSI's " + cfg["paper_format"] + " kit"
                           if TEMPLATE_OF.get(cfg["paper_format"]) == "kit" else "ScientistCrew's default template"),
                 packaged=now())
     S.write_json(os.path.join(paper, "paper.json"), meta)
@@ -533,7 +533,7 @@ def package(d, st, cfg, ws, name, bin_=None, build=False):
 
 
 def gate_problems(paper, cfg, d):
-    """What `labcrew paper register` refuses for a ScientistCrew paper: an unfinished run, numbers that do not
+    """What `researchrsi paper register` refuses for a ScientistCrew paper: an unfinished run, numbers that do not
     recompute (`scientistcrew check`, PaperAnchor), or a PDF older than the paper's .tex files."""
     P = []
     ws = os.path.dirname(os.path.abspath(paper))
@@ -543,7 +543,7 @@ def gate_problems(paper, cfg, d):
     rec = read_status(d, rel(root, ws))
     if rec.get("status") not in ("done", "revised"):
         P.append(f"ScientistCrew has not finished in {rel(root, ws)} (status {rec.get('status') or 'unknown'}): "
-                 f"`labcrew paper write --dir {rel(root, ws)}`")
+                 f"`researchrsi paper write --dir {rel(root, ws)}`")
     try:
         scst = S.read_json(os.path.join(ws, ".scientistcrew", "state.json"), None) or {}
     except ValueError:
@@ -568,7 +568,7 @@ def gate_problems(paper, cfg, d):
             if n.endswith(".tex") and "reviews" not in os.path.relpath(dp, paper).split(os.sep)
             and "build" not in os.path.relpath(dp, paper).split(os.sep)]
     if os.path.isfile(pdf) and texs and max(os.path.getmtime(t) for t in texs) > os.path.getmtime(pdf) + 1:
-        P.append(f"the PDF is older than the paper's .tex files: `labcrew paper write --dir {rel(root, ws)} --package`")
+        P.append(f"the PDF is older than the paper's .tex files: `researchrsi paper write --dir {rel(root, ws)} --package`")
     return P
 
 
@@ -603,13 +603,13 @@ def cmd_write(a):
     rec = read_status(d, ws_rel)
     if rec.get("status") == "running" and alive(rec.get("pid")) and rec.get("pid") != os.getpid():
         S.die(f"ScientistCrew is already running in {ws_rel} (pid {rec['pid']}): "
-              f"`labcrew paper write --dir {ws_rel} --wait 9`")
+              f"`researchrsi paper write --dir {ws_rel} --wait 9`")
     bin_ = scientistcrew_bin()
     if not bin_:
         S.die(f"the `scientistcrew` command is not on PATH ({INSTALL}); without it the built-in drafter writes the "
-              "paper (`labcrew paper writer --set builtin`)")
+              "paper (`researchrsi paper writer --set builtin`)")
     if not st.get("best"):
-        S.die("no best idea is selected yet: the paper is written after `labcrew select`")
+        S.die("no best idea is selected yet: the paper is written after `researchrsi select`")
     name = a.name or default_name(st)
     if a.detach:
         return detach(a, d, ws_rel)
@@ -620,7 +620,7 @@ def cmd_write(a):
         write_status(d, ws_rel, status="revised" if rec.get("status") in ("revised", "copied") else
                      rec.get("status") or "done", packaged=now())
         print(f"packaged {ws_rel}/paper ({meta['name']}.pdf); register it with "
-              f"`labcrew paper register --dir {ws_rel}/paper`")
+              f"`researchrsi paper register --dir {ws_rel}/paper`")
         return 0
     fresh = not os.path.isfile(os.path.join(ws, "scientistcrew.toml"))
     if a.src:
@@ -642,7 +642,7 @@ def cmd_write(a):
         if not a.rerun_from:
             print(f"next: the paper-enhancer edits {ws_rel}/paper/*.tex (a recipe in paper/sources.py for each new "
                   f"number; `scientistcrew check` in {ws_rel} recomputes them), then "
-                  f"`labcrew paper write --dir {ws_rel} --package` and `labcrew paper register --dir {ws_rel}/paper`")
+                  f"`researchrsi paper write --dir {ws_rel} --package` and `researchrsi paper register --dir {ws_rel}/paper`")
             return 0
     elif fresh:
         if os.path.isdir(ws) and os.listdir(ws):
@@ -671,10 +671,10 @@ def cmd_write(a):
     if r.returncode:
         write_status(d, ws_rel, status="failed", pid=None, rc=r.returncode)
         S.die(f"ScientistCrew stopped with exit {r.returncode}; see {ws_rel}/.scientistcrew/run.log and "
-              f"`scientistcrew status` in {ws_rel}. `labcrew paper write --dir {ws_rel}` resumes it")
+              f"`scientistcrew status` in {ws_rel}. `researchrsi paper write --dir {ws_rel}` resumes it")
     if a.pause_at:
         write_status(d, ws_rel, status="paused", pid=None, at=a.pause_at)
-        print(f"paused after {a.pause_at}; `labcrew paper write --dir {ws_rel}` goes on")
+        print(f"paused after {a.pause_at}; `researchrsi paper write --dir {ws_rel}` goes on")
         return 0
     meta = package(d, st, cfg, ws, name, bin_)
     write_status(d, ws_rel, status="done", pid=None, finished=now())
@@ -682,7 +682,7 @@ def cmd_write(a):
     S.log(d2, st2, f"writer: ScientistCrew finished {ws_rel}/paper ({meta['name']}.pdf)")
     S.save(d2, st2)
     print(f"ScientistCrew wrote {ws_rel}/paper/{meta['name']}.pdf; register it with "
-          f"`labcrew paper register --dir {ws_rel}/paper`")
+          f"`researchrsi paper register --dir {ws_rel}/paper`")
     return 0
 
 
@@ -697,13 +697,13 @@ def detach(a, d, ws_rel):
     plugin = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     env = dict(os.environ, PYTHONPATH=plugin + os.pathsep + os.environ.get("PYTHONPATH", ""))
     with open(log, "a", encoding="utf-8") as f:
-        f.write(f"\n== {now()} labcrew paper write (detached)\n")
+        f.write(f"\n== {now()} researchrsi paper write (detached)\n")
         f.flush()
         p = subprocess.Popen(argv, stdout=f, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=env,
                              start_new_session=(os.name != "nt"))
     write_status(d, ws_rel, status="running", pid=p.pid, started=now(), log=rel(os.path.dirname(d), log))
     print(f"ScientistCrew started in the background (pid {p.pid}); log {log}. "
-          f"`labcrew paper write --dir {ws_rel} --wait 9` waits for it (at most 9 minutes per call)")
+          f"`researchrsi paper write --dir {ws_rel} --wait 9` waits for it (at most 9 minutes per call)")
     return 0
 
 
@@ -733,7 +733,7 @@ def wait(d, ws_rel, minutes):
     print(f"ScientistCrew in {ws_rel}: {status}")
     if status in ("done", "paused", "copied", "revised"):
         if status == "done":
-            print(f"register it with `labcrew paper register --dir {ws_rel}/paper`")
+            print(f"register it with `researchrsi paper register --dir {ws_rel}/paper`")
         return 0
     return EXIT_RUNNING if status == "running" else 1
 

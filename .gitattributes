@@ -1,4 +1,6 @@
 * text=auto
 *.cmd text eol=crlf
-bin/gs text eol=lf
+bin/researchrsi text eol=lf
+bin/rsi text eol=lf
 bin/labcrew text eol=lf
+bin/gs text eol=lf

@@ -21,7 +21,7 @@ def sets():
 
 
 def sealed():
-    """Splits that `labcrew exp seal` has sealed for this project. They are never written again."""
+    """Splits that `researchrsi exp seal` has sealed for this project. They are never written again."""
     card = ROOT.parent / ".gs" / "task_card.json"
     if not card.exists():
         return set()

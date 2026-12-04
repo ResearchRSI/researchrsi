@@ -1,8 +1,8 @@
 """Hook gate G5: every number written into a paper's .tex files must recompute from the repository's data.
 
 This is PaperAnchor (vendor/paperanchor, MIT) wired into the gs dispatcher. As in PaperAnchor, the gate is active only
-where `paper/sources.py` exists under the project root (`labcrew paper anchor --init` creates it). It covers every .tex
-file under paper/, including the version folders that `labcrew paper init` makes (paper/<version>/main.tex,
+where `paper/sources.py` exists under the project root (`researchrsi paper anchor --init` creates it). It covers every .tex
+file under paper/, including the version folders that `researchrsi paper init` makes (paper/<version>/main.tex,
 paper/<version>/sections/*.tex), but not the copied analysis in inputs/, the build/ folder or reviews/.
 
 The dispatcher calls four functions; each returns quietly when the gate is off, and none raises:
@@ -190,7 +190,7 @@ def writer_ws(root, p):
 def writer_messages(root, tool, inp, cwd):
     """An edit of a ScientistCrew paper (the paper-enhancer revising it) is checked with ScientistCrew's own PaperAnchor
     bridge, `scientistcrew check <file>`, since its recipes import ScientistCrew's recipe library. Feedback only: the
-    edit stays, and `labcrew paper register` refuses the paper while a number does not recompute."""
+    edit stays, and `researchrsi paper register` refuses the paper while a number does not recompute."""
     if tool not in EDIT_TOOLS:
         return []
     s = inp.get("file_path")
@@ -247,7 +247,7 @@ def _post_messages(root, st, tool, inp, cwd, mode):
             if old == text:
                 continue
             if old is None:
-                # a file a command created (labcrew paper init or bump): adopted, and its numbers are checked from scratch
+                # a file a command created (researchrsi paper init or bump): adopted, and its numbers are checked from scratch
                 _put(d, "approved", root, p, text)
                 if _get(d, "original", root, p) is None:
                     _put(d, "original", root, p, "")
@@ -259,7 +259,7 @@ def _post_messages(root, st, tool, inp, cwd, mode):
             bad = [c for c in sources.check(old, text, Path(root), sources_path(root), baseline=base) if not c.ok]
             if bad and mode == "gate":
                 # a shell change that adds or changes a number that does not recompute is undone; one that touches
-                # no number (labcrew paper build rewriting mode.tex) is kept
+                # no number (researchrsi paper build rewriting mode.tex) is kept
                 p.write_text(old)
                 reverted.append(_rel(root, p))
                 continue

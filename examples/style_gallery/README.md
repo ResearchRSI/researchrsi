@@ -19,5 +19,5 @@ Regenerate (matplotlib and numpy for the plots, a TeX engine for the TikZ figure
 
 ```bash
 python tools/style_gallery.py --session <project with research/experiments and .gs/>
-labcrew fig tikz examples/style_gallery/src/*.tex --out examples/style_gallery
+researchrsi fig tikz examples/style_gallery/src/*.tex --out examples/style_gallery
 ```

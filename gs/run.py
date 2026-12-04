@@ -1,19 +1,19 @@
-"""Headless runner: `labcrew run` drives the scientist with `claude -p` until the loop is done or stopped.
+"""Headless runner: `researchrsi run` drives the scientist with `claude -p` until the loop is done or stopped.
 
-  labcrew run [--dir .] [--model sonnet] [--max-sessions 8] [--session-timeout-h 8] [--wait-on-limit]
+  researchrsi run [--dir .] [--model sonnet] [--max-sessions 8] [--session-timeout-h 8] [--wait-on-limit]
          [--prompt-file problem.txt] [--prompt-extra "..."] [--until STAGE] [--dry-run]
 
 Each session is one `claude -p --agent researchrsi:scientist` process with stream-json output. All state is on
 disk, so when a session ends while the stage is not terminal (a timeout, a crash, a model that stopped early), the
-next session resumes from `labcrew next`. The runner stops when:
+next session resumes from `researchrsi next`. The runner stops when:
 
   the stage is done or stopped                          exit 0
-  the loop reached the --until stage                    exit 0 (the Stop hook and `labcrew advance` hold it there)
+  the loop reached the --until stage                    exit 0 (the Stop hook and `researchrsi advance` hold it there)
   the usage limit was hit, without --wait-on-limit      exit 3 (with it: sleep until the reset time, then resume)
   two sessions in a row made no progress (state seq)    exit 4
   --max-sessions sessions ran                           exit 5
-  a protocol question waits for a person                exit 6 (`labcrew note list --kind protocol`; answer it
-                                                        with `labcrew note answer`, then rerun)
+  a protocol question waits for a person                exit 6 (`researchrsi note list --kind protocol`; answer it
+                                                        with `researchrsi note answer`, then rerun)
 
 Per session it keeps .researchrsi/runs/<n>/session.jsonl (.labcrew/ or .gs/ in a project made under an earlier name), stderr.txt and prompt.txt, and adds the session's token usage per
 model (input, cache read, cache write, output) to runs/summary.json there. ANTHROPIC_API_KEY is removed from the
@@ -42,12 +42,12 @@ MONTHS = {m: i + 1 for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "ju
 EXIT_DONE, EXIT_LIMIT, EXIT_STALLED, EXIT_MAX, EXIT_PERSON = 0, 3, 4, 5, 6
 RETRY_PAST_RESET_S = 1800
 
-START_PROMPT = ("Run the research loop in this repository with labcrew. If there is no session yet, start with `labcrew init` "
-                "and fill the task card. Then follow `labcrew next` through every stage until it reports that the loop is "
+START_PROMPT = ("Run the research loop in this repository with researchrsi. If there is no session yet, start with `researchrsi init` "
+                "and fill the task card. Then follow `researchrsi next` through every stage until it reports that the loop is "
                 "done or stopped. Work autonomously; there is no one to ask.")
 RESUME_PROMPT = ("Resume the research loop in this repository. A previous session ended before the loop finished; the "
-                 "state on disk is the truth. Run `labcrew status` and `labcrew next --json`, check what the last agents left "
-                 "in their folders, and continue through every stage until `labcrew next` reports that the loop is done "
+                 "state on disk is the truth. Run `researchrsi status` and `researchrsi next --json`, check what the last agents left "
+                 "in their folders, and continue through every stage until `researchrsi next` reports that the loop is done "
                  "or stopped. Work autonomously; there is no one to ask.")
 
 # Injectable for tests.
@@ -199,10 +199,10 @@ def build_command(a):
 def session_env(until=None):
     env = {k: v for k, v in os.environ.items() if k != "ANTHROPIC_API_KEY"}
     env["CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS"] = "0"
-    bindir = os.path.join(PLUGIN_ROOT, "bin")   # agents call `labcrew`; put this plugin's launcher first on PATH
+    bindir = os.path.join(PLUGIN_ROOT, "bin")   # agents call `researchrsi`; put this plugin's launcher first on PATH
     env["PATH"] = bindir + os.pathsep + env.get("PATH", "")
     env.pop("GS_UNTIL", None)
-    if until:   # the Stop hook, `labcrew next` and `labcrew advance` read it, so the session ends at that stage
+    if until:   # the Stop hook, `researchrsi next` and `researchrsi advance` read it, so the session ends at that stage
         env["GS_UNTIL"] = until
     return env
 
@@ -219,7 +219,7 @@ def run_session(cmd, prompt, cwd, out_dir, timeout_s, until=None):
             p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=out, stderr=err, cwd=cwd, env=session_env(until),
                                  text=True, start_new_session=(os.name != "nt"))
         except OSError as e:
-            err.write(f"labcrew run: could not start {cmd[0]}: {e}\n")
+            err.write(f"researchrsi run: could not start {cmd[0]}: {e}\n")
             return "error", None, 0.0
         try:
             p.stdin.write(prompt)
@@ -311,11 +311,11 @@ def next_index(runs_dir):
 # ---------------------------------------------------------------- the loop
 
 def say(msg):
-    print(f"[labcrew run {dt.datetime.fromtimestamp(NOW()).strftime('%H:%M:%S')}] {msg}", flush=True)
+    print(f"[researchrsi run {dt.datetime.fromtimestamp(NOW()).strftime('%H:%M:%S')}] {msg}", flush=True)
 
 
 def set_writer(root, writer):
-    """`labcrew run --writer`: record the paper writer in the session's config, or, before `labcrew init`, ask the
+    """`researchrsi run --writer`: record the paper writer in the session's config, or, before `researchrsi init`, ask the
     scientist to pass it to init. Returns text for the prompt ("" when the config was set)."""
     from . import state as ST
     d = ST.find_session(None, root)
@@ -328,7 +328,7 @@ def set_writer(root, writer):
             ST.write_json(cfg_path, cfg)
             say(f"paper writer set to {writer}")
         return ""
-    return f"When you run `labcrew init`, pass `--writer {writer}`."
+    return f"When you run `researchrsi init`, pass `--writer {writer}`."
 
 
 def run(a):
@@ -363,8 +363,8 @@ def run(a):
         waiting = open_protocol(root) if st else []
         if waiting:
             say(f"protocol question(s) {', '.join(f'[{x}]' for x in waiting)} wait for a person: read them with "
-                "`labcrew note list --kind protocol`, answer with `labcrew note answer <seq> --text \"...\"`, then "
-                "rerun `labcrew run`")
+                "`researchrsi note list --kind protocol`, answer with `researchrsi note answer <seq> --text \"...\"`, then "
+                "rerun `researchrsi run`")
             return EXIT_PERSON
         if sessions >= a.max_sessions:
             say(f"stopping after {sessions} sessions (--max-sessions); the loop is at stage {st.get('stage')}")
@@ -373,7 +373,7 @@ def run(a):
         resumed = bool(st) or bool(summary["sessions"])
         prompt = (RESUME_PROMPT if resumed else first_prompt) + (("\n\n" + a.prompt_extra) if a.prompt_extra else "")
         if a.until:
-            prompt += (f"\n\nThis run ends at stage {a.until}: when `labcrew next` reports that stage, stop without "
+            prompt += (f"\n\nThis run ends at stage {a.until}: when `researchrsi next` reports that stage, stop without "
                        "starting its work.")
         before = progress_key(st)
         out_dir = os.path.join(runs_dir, str(n))
@@ -402,7 +402,7 @@ def run(a):
         if lim:
             reset = reset_time(lim)
             if not a.wait_on_limit:
-                say(f"usage limit: {lim}. Rerun `labcrew run` after the reset, or pass --wait-on-limit.")
+                say(f"usage limit: {lim}. Rerun `researchrsi run` after the reset, or pass --wait-on-limit.")
                 return EXIT_LIMIT
             if reset is None:
                 say(f"usage limit: {lim}. The reset time did not parse, so the runner stops.")

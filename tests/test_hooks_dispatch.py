@@ -57,11 +57,12 @@ class HookReplay(unittest.TestCase):
         return subprocess.run(cmd, shell=True, cwd=self.root, env=self.env, capture_output=True, text=True)
 
     def test_person_only_commands_denied(self):
-        for cmd in ("labcrew resume --reason fixed", "cd x && labcrew note answer 3 --text 'use the private one'",
-                    "/opt/labcrew/bin/gs resume --reason x"):
+        for cmd in ("researchrsi resume --reason fixed", "cd x && researchrsi note answer 3 --text 'use the private one'",
+                    "/opt/researchrsi/bin/rsi resume --reason x", "labcrew note answer 3 --text x",
+                    "/opt/labcrew/bin/gs resume --reason x"):            # the older names are caught too
             self.assertTrue(self.denied(self.pre("Bash", {"command": cmd})), cmd)
-        for cmd in ("labcrew note add --kind protocol --text 'x' --evidence f", "labcrew note list --kind protocol",
-                    "cat <<EOF > notes.md\nrun labcrew resume when fixed\nEOF"):
+        for cmd in ("researchrsi note add --kind protocol --text 'x' --evidence f", "researchrsi note list --kind protocol",
+                    "cat <<EOF > notes.md\nrun researchrsi resume when fixed\nEOF"):
             self.assertFalse(self.denied(self.pre("Bash", {"command": cmd})), cmd)
 
     # sealed split
@@ -187,7 +188,7 @@ if __name__ == "__main__":
 
 
 class GsProfile(unittest.TestCase):
-    """A project set up by `labcrew init` (no ./lab): generic messages, and Stop held while the loop is open."""
+    """A project set up by `researchrsi init` (no ./lab): generic messages, and Stop held while the loop is open."""
 
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
@@ -196,7 +197,7 @@ class GsProfile(unittest.TestCase):
         (self.root / "data").mkdir()
         (self.root / "data" / "train.csv").write_text("a,b\n1,2\n")
         (self.root / "eval.py").write_text("print(1)\n")
-        card = {"profile": "gs", "eval_cmd": "labcrew exp final", "sealed": ["sealed/test.csv"],
+        card = {"profile": "gs", "eval_cmd": "researchrsi exp final", "sealed": ["sealed/test.csv"],
                 "protected": ["eval.py", "data"], "test_eval_limit": 1}
         (self.root / ".researchrsi" / "task_card.json").write_text(json.dumps(card))
         self.env = {**os.environ, "GS_MODE": "gate", "GS_STATE": str(self.tmp / "state"),
@@ -215,7 +216,7 @@ class GsProfile(unittest.TestCase):
     def test_start_rules_are_generic(self):
         out = self.hook("start", {})
         text = out["hookSpecificOutput"]["additionalContext"]
-        self.assertIn("labcrew exp final", text)
+        self.assertIn("researchrsi exp final", text)
         self.assertNotIn("./lab", text)
         self.assertNotIn("method/", text)
 
@@ -224,7 +225,7 @@ class GsProfile(unittest.TestCase):
         out = self.hook("pre", {"tool_name": "Edit", "tool_input": {"file_path": str(self.root / "eval.py"),
                                                                      "old_string": "1", "new_string": "2"}})
         reason = out["hookSpecificOutput"]["permissionDecisionReason"]
-        self.assertIn("labcrew commands", reason)
+        self.assertIn("researchrsi commands", reason)
         self.assertNotIn("./lab", reason)
 
     def test_no_lab_report_check_and_stop_free_without_session(self):
@@ -242,7 +243,7 @@ class SealedFolder(unittest.TestCase):
         (self.root / "data" / "test").mkdir(parents=True)
         (self.root / "data" / "test" / "a.csv").write_text("x\n")
         (self.root / ".researchrsi" / "task_card.json").write_text(json.dumps(
-            {"profile": "gs", "eval_cmd": "labcrew exp final", "sealed": ["data/test"], "protected": []}))
+            {"profile": "gs", "eval_cmd": "researchrsi exp final", "sealed": ["data/test"], "protected": []}))
         self.env = {**os.environ, "GS_MODE": "gate", "GS_STATE": str(self.tmp / "state")}
 
     def tearDown(self):
@@ -255,8 +256,8 @@ class SealedFolder(unittest.TestCase):
         return bool(p.stdout.strip())
 
     def test_bare_word_passes(self):
-        for cmd in ["python3 -m pytest tests -q", "labcrew ideas limitations verify x --reason 'covers the test split'",
-                    "labcrew exp final baseline", "echo latest"]:
+        for cmd in ["python3 -m pytest tests -q", "researchrsi ideas limitations verify x --reason 'covers the test split'",
+                    "researchrsi exp final baseline", "echo latest"]:
             self.assertFalse(self.pre(cmd), cmd)
 
     def test_path_denied(self):
@@ -264,7 +265,7 @@ class SealedFolder(unittest.TestCase):
             self.assertTrue(self.pre(cmd), cmd)
 
     def test_moved_by_seal(self):
-        """After `labcrew exp seal` moves data/test out, naming the old path is harmless except through git history."""
+        """After `researchrsi exp seal` moves data/test out, naming the old path is harmless except through git history."""
         shutil.rmtree(self.root / "data" / "test")
         for cmd in ["ls data data/*; cat benchmark.json", "grep -rn 'data/test\\|test-dir' research/experiments",
                     "git diff --stat HEAD~1 -- src eval; ls data data/test",

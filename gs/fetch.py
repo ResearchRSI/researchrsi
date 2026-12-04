@@ -1,4 +1,4 @@
-"""Fetch one paper's metadata and full text: `labcrew fetch <paper>`. Standard library only.
+"""Fetch one paper's metadata and full text: `researchrsi fetch <paper>`. Standard library only.
 
 Input: an arXiv id or URL, a DOI, an OpenReview URL, a direct PDF URL, a local PDF path, or an exact title.
 
@@ -12,7 +12,7 @@ PDF text extraction uses `pdftotext` (poppler) when it is on the PATH, else the 
 neither, paper.pdf is still saved and a warning says how to get the text; nothing fails.
 
 Prints a one-line JSON summary. Exit code 3 when no full text could be obtained (metadata and abstract only).
-Optional env: S2_API_KEY, LABCREW_MAILTO (see gs/lit_http.py).
+Optional env: S2_API_KEY, RESEARCHRSI_MAILTO (see gs/lit_http.py).
 """
 import difflib
 import html
@@ -450,7 +450,7 @@ def fetch(paper, out_dir="research/papers", slug=None, ident=None, no_pdf=False)
             v, requested_version = m.group(1), int(m.group(2))
     meta = resolve(kind, v) if kind in ("arxiv", "doi", "title") else None
     if kind == "title" and not meta:
-        sys.exit(f"labcrew fetch: could not verify a paper with this title: {v!r}. Give an arXiv id, DOI or URL.")
+        sys.exit(f"researchrsi fetch: could not verify a paper with this title: {v!r}. Give an arXiv id, DOI or URL.")
     if kind == "arxiv" and meta and not meta.get("arxiv"):
         meta["arxiv"] = v
     arxiv_matched_by_title = False

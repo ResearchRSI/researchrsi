@@ -1,4 +1,4 @@
-"""Tests for `labcrew run` (gs/run.py), the headless runner, with a fake `claude` executable.
+"""Tests for `researchrsi run` (gs/run.py), the headless runner, with a fake `claude` executable.
 
 Run:  python3 -m unittest discover -s plugin/tests -p test_run.py
 The fake reads a plan (one entry per call) from $FAKE_PLAN, changes .gs/state.json the way a session would, and

@@ -80,7 +80,7 @@ class NetCase(unittest.TestCase):
                         mock.patch.dict(os.environ, {}, clear=False)]
         for p in self.patches:
             p.start()
-        for k in ("S2_API_KEY", "OPENALEX_MAILTO", "LABCREW_MAILTO"):
+        for k in ("S2_API_KEY", "OPENALEX_MAILTO", "RESEARCHRSI_MAILTO", "LABCREW_MAILTO"):
             os.environ.pop(k, None)
         lit_http.reset()
         cite._CSL.clear()  # doi.org answers are cached per process; each test has its own world
@@ -142,15 +142,20 @@ class TestSearch(NetCase):
         self.gs("lit", "search", "--block", "conformal", "--out", os.path.join(self.tmp, "a.jsonl"))
         self.assertTrue(self.net.calls)
         for url, headers in self.net.calls:
-            self.assertEqual(headers["User-Agent"], "labcrew/0.1")
+            self.assertEqual(headers["User-Agent"], "researchrsi/0.1")
             self.assertNotIn("x-api-key", headers)
             self.assertNotIn("mailto", url)
 
-    def test_labcrew_mailto_is_the_contact_variable(self):
-        os.environ["LABCREW_MAILTO"] = "contact-from-env"
-        self.gs("lit", "search", "--block", "conformal", "--source", "openalex", "--out", os.path.join(self.tmp, "a.jsonl"))
-        oa = [u for u, _ in self.net.calls if "openalex" in u]
-        self.assertTrue(oa and all("mailto=contact-from-env" in u for u in oa))
+    def test_researchrsi_mailto_is_the_contact_variable(self):
+        for var in ("RESEARCHRSI_MAILTO", "LABCREW_MAILTO"):          # LABCREW_MAILTO: the older name
+            with self.subTest(var):
+                self.net.calls.clear()
+                os.environ.pop("RESEARCHRSI_MAILTO", None)
+                os.environ[var] = "contact-from-env"
+                self.gs("lit", "search", "--block", "conformal", "--source", "openalex", "--out",
+                        os.path.join(self.tmp, var + ".jsonl"))
+                oa = [u for u, _ in self.net.calls if "openalex" in u]
+                self.assertTrue(oa and all("mailto=contact-from-env" in u for u in oa))
 
     def test_contact_and_key_only_from_env(self):
         os.environ["OPENALEX_MAILTO"] = "contact-from-env"

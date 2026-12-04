@@ -1,4 +1,4 @@
-"""The dashboard page for `labcrew dash`: one HTML document with inline CSS, JS and SVG (no network).
+"""The dashboard page for `researchrsi dash`: one HTML document with inline CSS, JS and SVG (no network).
 
 __DATA__ is the embedded view for a snapshot, or null for the live page, which polls /api/state.json.
 """
@@ -284,7 +284,7 @@ function header() {
                             : '<span class="live"><i class="dot pulse"></i>live</span>')
                   : '<span class="live"><i class="dot off"></i>snapshot ' + esc(fmtTime(V.now)) + "</span>";
   var round = isNum(p.round) ? p.round + (isNum(p.max_rounds) ? " of " + p.max_rounds : "") : "";
-  return '<header class="top"><div class="brand">' + seal() + '<div style="min-width:0"><div class="eyebrow">LabCrew</div><h1>' + esc(p.slug || "Research session") +
+  return '<header class="top"><div class="brand">' + seal() + '<div style="min-width:0"><div class="eyebrow">ResearchRSI</div><h1>' + esc(p.slug || "Research session") +
     '</h1><div class="problem">' + esc(p.problem || "") + "</div></div></div>" +
     '<div class="facts">' +
     fact("Stage", esc(stageName(p.stage))) +
@@ -650,7 +650,7 @@ function figuresPanel() {
 function logPanel() {
   var L = V.log || [];
   if (!L.length) return "";
-  var h = '<section class="panel"><h2>Session log</h2><div class="sub">The most recent decisions recorded by labcrew.</div><div class="log">';
+  var h = '<section class="panel"><h2>Session log</h2><div class="sub">The most recent decisions recorded by researchrsi.</div><div class="log">';
   L.forEach(function (e) {
     h += '<div class="l"><span class="w">' + esc(e.when) + '</span><span class="s">' + esc(stageName(e.stage)) + '</span><span class="t">' + esc(e.text) + "</span></div>";
   });
@@ -663,7 +663,7 @@ function render() {
   var mid = hyp && nb ? '<div class="grid g2">' + hyp + nb + "</div>" : (hyp || nb ? '<div class="grid">' + (hyp || nb) + "</div>" : "");
   var html = header() + stageMap() + activity() + ideasPanel() + tournamentPanel() + mid +
     '<div class="grid">' + experimentsPanel() + "</div>" + verdictsPanel() + figuresPanel() + '<div class="grid">' + logPanel() + "</div>" +
-    "<footer>LabCrew · " + (LIVE ? "updates every few seconds" : "static snapshot") + " · state seq " + esc((V.project || {}).seq) + "</footer>";
+    "<footer>ResearchRSI · " + (LIVE ? "updates every few seconds" : "static snapshot") + " · state seq " + esc((V.project || {}).seq) + "</footer>";
   var y = window.scrollY;
   document.getElementById("app").innerHTML = html;
   window.scrollTo(0, y);

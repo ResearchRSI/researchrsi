@@ -1,4 +1,4 @@
-"""The lab notebook: one shared record of what the team learned. `labcrew note add`, `labcrew note list`. Standard library only.
+"""The lab notebook: one shared record of what the team learned. `researchrsi note add`, `researchrsi note list`. Standard library only.
 
 Analysts, diagnosticians and critics write a note when a run teaches something ("temperature alone helps; spending
 calibration data on a fold hurts"). Proposers, the idea-evolver and the referee read the notebook before they write,
@@ -6,9 +6,9 @@ so a failed idea informs the next round. Notes are appended to <session>/noteboo
 {"seq", "when", "kind", "idea", "text", "evidence", "author"}, and rendered to research/notebook.md (the config's
 paths.notebook). Appends take a lock file, so agents working in parallel can write without losing a note.
 
-  labcrew note add --kind finding|failure|mechanism|question|protocol --text "..." [--idea <id>] [--evidence <file>] [--author <agent>]
-  labcrew note answer <seq> --text "..."      a person's answer to a protocol question (agents may not run it)
-  labcrew note list [--kind ...] [--idea <id>] [--json]
+  researchrsi note add --kind finding|failure|mechanism|question|protocol --text "..." [--idea <id>] [--evidence <file>] [--author <agent>]
+  researchrsi note answer <seq> --text "..."      a person's answer to a protocol question (agents may not run it)
+  researchrsi note list [--kind ...] [--idea <id>] [--json]
 """
 import json
 import os
@@ -19,7 +19,7 @@ from . import state as ST
 KINDS = ("finding", "failure", "mechanism", "question", "protocol")
 # A protocol question is one the team may not settle itself: the baseline or the protocol seems to break a rule of the
 # task card (a privacy or fairness requirement, a wrong split, a metric that rewards the wrong thing). It holds the
-# loop until a person answers it with `labcrew note answer`.
+# loop until a person answers it with `researchrsi note answer`.
 TITLES = {"mechanism": "Mechanisms", "protocol": "Protocol questions (a person decides)"}
 FILE = "notebook.jsonl"
 LOCK = "notebook.lock"
@@ -88,7 +88,7 @@ class Lock:
 def render(d, cfg, notes=None):
     notes = read_notes(d) if notes is None else notes
     L = ["# Lab notebook", "",
-         "What the team learned, newest last. Written by `labcrew note add`; do not edit by hand.", ""]
+         "What the team learned, newest last. Written by `researchrsi note add`; do not edit by hand.", ""]
     ans = answers(notes)
     for kind in KINDS:
         ks = [n for n in notes if n.get("kind") == kind]
@@ -108,7 +108,7 @@ def render(d, cfg, notes=None):
             if n["seq"] in ans:
                 L.append(f"  - Answer ({ans[n['seq']]['when']}): {ans[n['seq']]['text']}")
             elif kind == "protocol":
-                L.append("  - Open: the loop waits for a person's answer (`labcrew note answer "
+                L.append("  - Open: the loop waits for a person's answer (`researchrsi note answer "
                          f"{n['seq']} --text \"...\"`).")
         L.append("")
     ST.write(md_path(cfg), "\n".join(L).rstrip("\n") + "\n")

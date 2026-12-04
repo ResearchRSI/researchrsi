@@ -1,5 +1,5 @@
 {
-  "description": "Medical imaging venues that `labcrew cite` adds to its built-in list when this pack is active.",
+  "description": "Medical imaging venues that `researchrsi cite` adds to its built-in list when this pack is active.",
   "venues": {
     "MICCAI": "\\bmiccai\\b|medical image computing and computer.assisted",
     "TMI": "\\btmi\\b|transactions on medical imaging",

@@ -1,4 +1,4 @@
-"""Regression tests for `labcrew exp` (gs/exp.py), ported with the tool.
+"""Regression tests for `researchrsi exp` (gs/exp.py), ported with the tool.
 
 Run:  python3 -m unittest tests.test_exp, or python3 tests/test_exp.py [-k <substring of a scenario name>]
 Each scenario works in a temporary copy of tests/fixtures (a small frozen plan and toy.py, a stand-in trainer whose
@@ -469,7 +469,7 @@ def t_tamper():
     claims = open(os.path.join(w, "plan", "claims.csv"), encoding="utf-8").read().replace(",3.0,seeds", ",1.0,seeds")
     open(os.path.join(w, "plan", "claims.csv"), "w", encoding="utf-8").write(claims)
     r = exp(w, "check")
-    ok(r.returncode == 1 and "the plan itself fails `labcrew design check`" in r.out,
+    ok(r.returncode == 1 and "the plan itself fails `researchrsi design check`" in r.out,
        "a plan changed after its freeze is a problem", r.out)
 
 
@@ -967,7 +967,7 @@ print("scored", len(rows), "rows")
 
 
 class SealedEvaluator(unittest.TestCase):
-    """`labcrew init` writes the hooks' card; `labcrew exp seal` moves the test split out and locks it; `labcrew exp final` scores
+    """`researchrsi init` writes the hooks' card; `researchrsi exp seal` moves the test split out and locks it; `researchrsi exp final` scores
     the promoted method once; the hooks read the card that these commands write."""
 
     def setUp(self):
@@ -1028,7 +1028,7 @@ class SealedEvaluator(unittest.TestCase):
             self.assertIn(k, c)
         self.assertFalse(c["locked"])
         self.assertEqual(c["sealed"], [])
-        self.assertEqual(c["eval_cmd"], "labcrew exp final")
+        self.assertEqual(c["eval_cmd"], "researchrsi exp final")
         self.assertEqual(c["test_eval_limit"], 1)
         for p in (".researchrsi/config.json", ".researchrsi/state.json", "research/experiments/*/runs/**",
                   "research/experiments/*/results.csv", "research/experiments/*/ledger.csv",
@@ -1089,7 +1089,7 @@ class SealedEvaluator(unittest.TestCase):
         self.assertFalse([k for k in ref if k in c["script_written"] or "/runs/" in k], ref)
         self.assertNotIn("data/test.csv", ref)
         self.assertEqual(self.gs("exp", "card").returncode, 0)
-        self.assertEqual(self.card()["protected_sha256"], ref, "a later `labcrew exp card` keeps the seal's hashes")
+        self.assertEqual(self.card()["protected_sha256"], ref, "a later `researchrsi exp card` keeps the seal's hashes")
 
     def test_hooks_read_the_card(self):
         self.fill_card()
@@ -1105,7 +1105,7 @@ class SealedEvaluator(unittest.TestCase):
         self.assertFalse(edit("research/experiments/e1/analysis/report.md"))   # written by the analyst
         self.assertTrue(self.denied("Read", {"file_path": "data/test.csv"}))
         self.assertTrue(self.denied("Bash", {"command": "head data/test.csv"}))
-        self.assertFalse(self.denied("Bash", {"command": "labcrew exp final i1"}))
+        self.assertFalse(self.denied("Bash", {"command": "researchrsi exp final i1"}))
         # a gs command rewrites state.json through the shell: kept; a shell edit of eval.py: restored in gate mode
         self.set_state(round=1)
         with open(os.path.join(self.root, "eval.py"), "a") as f:

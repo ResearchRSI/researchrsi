@@ -13,13 +13,13 @@
         "fancyhdr.sty": "b56ec4434b9f4607529a4b23dc68ad8d4b94f1f631c8cddaf7da78140d53a5ea",
         "natbib.sty": "88bc70c0e48461934cab5b2accef06b74a8b3ac45ad03ccd3f2a6b7e0d6d530d",
         "math_commands.tex": "90473c4d0542070db244cea73ef962d6cddc5b2a746757e6a40ddf5fdfb90ba9"}}},
-    "notes": "the ICLR 2025 format of ScientistTwo (App. A.2): 10 pages of main text at submission, references extra; single column, 5.5 in text width. The style files carry no license, so they are downloaded at use time (labcrew paper kit --fetch iclr2025), never shipped."
+    "notes": "the ICLR 2025 format of ScientistTwo (App. A.2): 10 pages of main text at submission, references extra; single column, 5.5 in text width. The style files carry no license, so they are downloaded at use time (researchrsi paper kit --fetch iclr2025), never shipped."
   },
   "article": {
     "format": "article", "conf": "Preprint", "year": 2025, "page_limit": 10, "text_width_in": 6.5,
     "main": "main-article.tex", "bibstyle": "plainnat",
     "modes": {"review": "% draft", "final": "% final"},
     "kit": {"dir": "kits/article"},
-    "notes": "a plain article fallback for offline work and tests; it is not the ICLR 2025 format, so labcrew paper register refuses it in a session whose paper_format is iclr2025"
+    "notes": "a plain article fallback for offline work and tests; it is not the ICLR 2025 format, so researchrsi paper register refuses it in a session whose paper_format is iclr2025"
   }
 }

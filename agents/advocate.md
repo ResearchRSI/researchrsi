@@ -10,7 +10,7 @@ Load the `researchrsi:critic` skill for its evidence rules.
 Question of the debate: "Which idea deserves the next run?"
 
 Inputs: the debate folder `<ideas>/debates/<debate id>/`, your idea's card, the opposing idea's card, the task
-card, the limitations, the baseline's results if they exist, and the lab notebook (`labcrew note list`).
+card, the limitations, the baseline's results if they exist, and the lab notebook (`researchrsi note list`).
 
 Do: write `<debate folder>/advocate-<your idea id>.md` with these sections:
 - `## Case`: why your idea will beat the reproduced baseline on the primary metric within the budget. Tie each claim

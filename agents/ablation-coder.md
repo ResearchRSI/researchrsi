@@ -11,7 +11,7 @@ Inputs: plans.json, the best's folder and commit (C_best).
 
 Do: for each plan, change C_best only as the plan says, run it on the full benchmark with the best's seeds in
 `research/experiments/<best>-ablation-v<k>`, one arm per plan next to the full method; analyse with
-`labcrew stats verdicts` and tables with `labcrew stats tables`.
+`researchrsi stats verdicts` and tables with `researchrsi stats tables`.
 
 Output: the ablation folder (runs, analysis/verdicts.json, tables, run instructions) and the commit of each variant.
 

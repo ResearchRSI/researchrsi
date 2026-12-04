@@ -12,7 +12,7 @@ sota.json (the original SOTA result).
 
 Do: adapt C_sub to the full benchmark without changing the method; run it with the baseline's seeds in
 `research/experiments/<id>-full`; analyse and write compare.json against the original SOTA result:
-`labcrew stats compare --baseline sota.json --candidate <your runs> --metric <primary> --out <folder>/compare.json`.
+`researchrsi stats compare --baseline sota.json --candidate <your runs> --metric <primary> --out <folder>/compare.json`.
 
 Validation mode: when asked to validate a folder (a full-set run or an h_new), follow the skill's validation filter
 section.
@@ -20,4 +20,4 @@ section.
 Output: the folder with runs, analysis, compare.json, run instructions, and the commit.
 
 Record (the scientist runs it, after the validation filter):
-`labcrew validate --experiments <folder> --status pass|fail --evidence <folder>/validation.json`
+`researchrsi validate --experiments <folder> --status pass|fail --evidence <folder>/validation.json`

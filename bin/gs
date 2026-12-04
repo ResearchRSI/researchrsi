@@ -1,5 +1,5 @@
 #!/bin/sh
-# `gs`: the older name of the LabCrew command, kept as an alias of bin/labcrew.
+# `gs`: an older name of the command, kept as an alias of bin/researchrsi.
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 root=$(dirname -- "$here")
 PYTHONPATH="$root${PYTHONPATH:+:$PYTHONPATH}"

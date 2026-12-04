@@ -1,5 +1,5 @@
 #!/bin/sh
-# LabCrew launcher: runs the package from this plugin with the first Python 3 on the PATH.
+# `labcrew`: an older name of the command, kept as an alias of bin/researchrsi.
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 root=$(dirname -- "$here")
 PYTHONPATH="$root${PYTHONPATH:+:$PYTHONPATH}"

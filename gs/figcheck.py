@@ -1,5 +1,5 @@
-"""Lint a folder of paper figures before they go into the manuscript: `labcrew fig check`. Standard library only (pypdf
-or poppler's pdffonts used when present). `labcrew fig tikz` (gs/tikzbuild.py) compiles TikZ figures.
+"""Lint a folder of paper figures before they go into the manuscript: `researchrsi fig check`. Standard library only (pypdf
+or poppler's pdffonts used when present). `researchrsi fig tikz` (gs/tikzbuild.py) compiles TikZ figures.
 
 Checks, per PDF in the folder (recursively, skipping src/, data/ and build/):
   fonts      every font is embedded and none is a Type 3 font (matplotlib: set pdf.fonttype 42); with --fonts, every
@@ -11,7 +11,7 @@ Checks, per PDF in the folder (recursively, skipping src/, data/ and build/):
   png        a PNG preview with the same stem exists (a warning)
 Exit 1 on any problem; warnings do not fail.
 
-  labcrew fig check <figures dir> [--allow-raster fig_qualitative] [--max-width 5.5] [--fonts Times] [--json out.json]
+  researchrsi fig check <figures dir> [--allow-raster fig_qualitative] [--max-width 5.5] [--fonts Times] [--json out.json]
 """
 import argparse
 import json

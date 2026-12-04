@@ -1,4 +1,4 @@
-"""The hypothesis ledger: `labcrew hyp list` and `labcrew hyp set`. Standard library only.
+"""The hypothesis ledger: `researchrsi hyp list` and `researchrsi hyp set`. Standard library only.
 
 In scientist mode every idea card states its hypotheses before any code runs, in a `## Hypotheses` section:
 
@@ -7,15 +7,15 @@ In scientist mode every idea card states its hypotheses before any code runs, in
       - prediction: risk objective, lower, by at least 0.002, on the dev seeds of the subset
       - falsifier: the paired gain interval includes zero, or coverage drops below 1 - alpha
 
-A heading form (`### H1: <statement>` with `Prediction:` and `Falsifier:` lines) is read the same way. `labcrew idea add`
+A heading form (`### H1: <statement>` with `Prediction:` and `Falsifier:` lines) is read the same way. `researchrsi idea add`
 copies the hypotheses into the state with status `untested`. After each run the analyst marks each one supported,
 refuted or open with the file that shows it; in scientist mode a critic's label needs a status recorded for every
 hypothesis of the idea since its previous label.
 
-  labcrew hyp list [--idea <id>] [--json]
-  labcrew hyp sync <idea>      re-read a card revised before any of its hypotheses was tested
-  labcrew hyp set <idea> <H> --status supported|refuted|open --evidence <file> --reason "..." [--experiments <folder>]
-  labcrew hyp set <idea> --file <folder>/analysis/hypotheses.json
+  researchrsi hyp list [--idea <id>] [--json]
+  researchrsi hyp sync <idea>      re-read a card revised before any of its hypotheses was tested
+  researchrsi hyp set <idea> <H> --status supported|refuted|open --evidence <file> --reason "..." [--experiments <folder>]
+  researchrsi hyp set <idea> --file <folder>/analysis/hypotheses.json
       {"idea": id, "experiments": folder, "hypotheses": [{"id": "H1", "status", "evidence", "reason"}, ...]}
 """
 import json
@@ -130,7 +130,7 @@ def cmd_sync(a):
         ST.die(f"unknown idea {a.idea}")
     if tested(x):
         ST.die(f"{a.idea} already has a tested hypothesis or a critic label: its hypotheses are fixed. A changed idea "
-               "is a new card (`labcrew idea add <id> --source evolved`)")
+               "is a new card (`researchrsi idea add <id> --source evolved`)")
     hyps, probs = from_card(ST.resolve(cfg, x["card"]))
     if probs:
         ST.die(f"{x['card']}: " + "; ".join(probs))
@@ -207,7 +207,7 @@ def set_one(d, st, cfg, idea, hid, status, evidence, reason, experiments):
 def cmd_set(a):
     d, st, cfg = ST.load(a.session)
     if a.file:
-        rec = ST.evidence_json(cfg, a.file, "labcrew hyp set --file")
+        rec = ST.evidence_json(cfg, a.file, "researchrsi hyp set --file")
         if rec.get("idea") not in (None, a.idea):
             ST.die(f"{a.file} is about idea {rec.get('idea')}, not {a.idea}")
         rows = rec.get("hypotheses")

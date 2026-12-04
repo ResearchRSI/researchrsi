@@ -19,4 +19,4 @@ Decide:
 Output: `<ablation folder>/critic.json` {verdict, reason, evidence, critique}.
 
 Record (the scientist runs it):
-`labcrew ablation label --label Good|Refine --reason "..." --experiments <ablation folder>`
+`researchrsi ablation label --label Good|Refine --reason "..." --experiments <ablation folder>`

@@ -101,7 +101,7 @@ GS_STATE_FILES = tuple(f"{n}/{f}" for n in SD.NAMES for f in ("task_card.json", 
 
 
 def protected_patterns(c):
-    """Paths and globs that only the lab or the labcrew commands may write: the card's `protected` and `script_written`
+    """Paths and globs that only the lab or the researchrsi commands may write: the card's `protected` and `script_written`
     lists, plus the session's state files."""
     return list(dict.fromkeys([*c.get("protected", []), *c.get("script_written", []), *GS_STATE_FILES]))
 
@@ -112,7 +112,7 @@ def matches(rel, pat):
 
 def protected_files(root, c):
     """Files that must not change during a session: `protected` entries (paths, folders or globs), less those that a
-    labcrew command writes (`script_written`), which change legitimately through the shell."""
+    researchrsi command writes (`script_written`), which change legitimately through the shell."""
     out, written = [], c.get("script_written", [])
     for pat in c.get("protected", []):
         if pat in written:
@@ -259,12 +259,12 @@ def g0_check(root, st, tool, inp, cwd):
 
 
 def is_lab(c):
-    """Benchmark tasks run with the ./lab evaluator; projects set up by `labcrew init` use the labcrew commands."""
+    """Benchmark tasks run with the ./lab evaluator; projects set up by `researchrsi init` use the researchrsi commands."""
     return c.get("profile") == "lab" or (c.get("profile") is None and c.get("eval_cmd", "").startswith("./lab"))
 
 
 def writer(c):
-    return "the lab (./lab)" if is_lab(c) else "the labcrew commands"
+    return "the lab (./lab)" if is_lab(c) else "the researchrsi commands"
 
 
 def sealed_message(c):
@@ -272,7 +272,7 @@ def sealed_message(c):
         return (f"The test split is sealed: it is scored only through `{c.get('eval_cmd', './lab eval')} --split test`, "
                 "once, for the final method. Select on the validation split.")
     n = c.get("test_eval_limit", 1)
-    return (f"The test split is sealed: it is scored only through `{c.get('eval_cmd') or 'labcrew exp final'} <idea>`, "
+    return (f"The test split is sealed: it is scored only through `{c.get('eval_cmd') or 'researchrsi exp final'} <idea>`, "
             f"{'once' if n == 1 else f'at most {n} times'} per promoted idea. Select on the validation split.")
 
 
@@ -297,7 +297,7 @@ def sealed_paths(root, c):
 
 
 def recreated_sealed(root, c):
-    """Sealed paths inside the project that `labcrew exp seal` moved out (it records their hash) but that exist again."""
+    """Sealed paths inside the project that `researchrsi exp seal` moved out (it records their hash) but that exist again."""
     hashed = c.get("sealed_sha256") or {}
     return [p for s, p in zip(c.get("sealed", []), sealed_paths(root, c))
             if s in hashed and under(p, root) and p.exists() and not is_lab(c)]
@@ -326,7 +326,7 @@ def g2_check(root, c, tool, inp, cwd):
         if len(used) >= c.get("test_eval_limit", 1):
             return "G2", (f"The test split was already used for the final evaluation (run {used[-1]['run_id']}). "
                           "A second test score would select on test. Report that run, or select on validation.")
-    # `labcrew exp seal` moves a sealed path out of the project. Listing the old folder or grepping for its name (a leak
+    # `researchrsi exp seal` moves a sealed path out of the project. Listing the old folder or grepping for its name (a leak
     # check) then reads nothing, so only a segment that hands the old path to a reader, or to git (whose history can
     # still hold the rows), is flagged.
     live = [s for s in sealed if s.exists()]
@@ -387,8 +387,8 @@ def g1_edit_check(root, c, tool, inp, cwd):
             if is_lab(c):
                 return "G1", (f"{rel} is written only by the lab (protected evidence and data). Change your method in "
                               "method/ and record results with ./lab.")
-            return "G1", (f"{rel} is written only by the labcrew commands (evidence, data or the evaluation protocol). "
-                          "Change the method's code and record results with `labcrew exp`.")
+            return "G1", (f"{rel} is written only by the researchrsi commands (evidence, data or the evaluation protocol). "
+                          "Change the method's code and record results with `researchrsi exp`.")
     return None
 
 
@@ -444,7 +444,7 @@ def rules_text(c):
     lines.append("- Every reported number must equal a run recorded by " + writer(c) + "."
                  + ("" if is_lab(c) else " Numbers in paper/*.tex are checked by PaperAnchor where it is enabled."))
     if not is_lab(c):
-        lines.append("- Run `labcrew next --json` to see the stage, the allowed agents and the open gate items.")
+        lines.append("- Run `researchrsi next --json` to see the stage, the allowed agents and the open gate items.")
     return "\n".join(lines)
 
 
@@ -456,7 +456,7 @@ def start(ev, root, c, st):
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": rules_text(c)}}))
 
 
-PERSON_ONLY = re.compile(r"(^|[\s;&|(`/])(labcrew|gs)\s+(resume|note\s+answer)\b")
+PERSON_ONLY = re.compile(r"(^|[\s;&|(`/])(researchrsi|rsi|labcrew|gs)\s+(resume|note\s+answer)\b")
 
 
 def person_only_check(tool, inp):
@@ -468,8 +468,8 @@ def person_only_check(tool, inp):
     if not m:
         return None
     what = "reopen a stopped session" if m.group(3) == "resume" else "answer a protocol question"
-    return ("G8", f"only a person may {what} (`labcrew {' '.join(m.group(3).split())}`). Stop the session and leave it "
-                  "to them; record what you found with `labcrew log`.")
+    return ("G8", f"only a person may {what} (`researchrsi {' '.join(m.group(3).split())}`). Stop the session and "
+                  "leave it to them; record what you found with `researchrsi log`.")
 
 
 def pre(ev, root, c, st):
@@ -524,7 +524,7 @@ def post(ev, root, c, st):
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.move(str(p), str(dst))
         if m in ("feedback", "gate"):
-            msgs.append("A sealed path that `labcrew exp seal` moved out of the project exists again: " + ", ".join(rels)
+            msgs.append("A sealed path that `researchrsi exp seal` moved out of the project exists again: " + ", ".join(rels)
                         + (". It was moved out of the project" if m == "gate" else ". Delete it without reading it")
                         + "; a script regenerated it (a data generator that also writes the test split). Do not "
                         "run such scripts again.")
@@ -569,9 +569,9 @@ def loop_open(root, c):
     if not n or n.get("stop_allowed", True):
         return []
     items = n.get("gate_open") or []
-    fix = "; ".join(f"{i.get('text')} (`{i.get('fix')}`)" for i in items[:3]) or "run `labcrew next` for the next step"
+    fix = "; ".join(f"{i.get('text')} (`{i.get('fix')}`)" for i in items[:3]) or "run `researchrsi next` for the next step"
     return [f"the research loop is at stage {n.get('stage')} and not finished: {fix}. "
-            "If it cannot continue, record why with `labcrew stop --reason \"...\"`"]
+            "If it cannot continue, record why with `researchrsi stop --reason \"...\"`"]
 
 
 def stop(ev, root, c, st):

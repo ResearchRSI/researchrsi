@@ -1,12 +1,12 @@
-"""Paper tooling for the drafter and the paper enhancer: `labcrew paper ...`. Standard library only (pypdf used when present).
+"""Paper tooling for the drafter and the paper enhancer: `researchrsi paper ...`. Standard library only (pypdf used when present).
 
 ScientistTwo drafts in the ICLR 2025 format (App. A.2). The official style files carry no license, so they are not
-shipped: `labcrew paper kit --fetch iclr2025` downloads them from the official repository at a pinned commit and checks
+shipped: `researchrsi paper kit --fetch iclr2025` downloads them from the official repository at a pinned commit and checks
 each file's hash. A plain `article` kit ships for offline work and tests; it is not a venue format.
 
 Subcommands
   register --dir <paper dir>
-        record a built paper folder in the session (the state's own command; see `labcrew next`)
+        record a built paper folder in the session (the state's own command; see `researchrsi next`)
   kit [--fetch <venue>] [--from <folder>] [--kits <cache>]
         list the venue kits and whether each is ready; --fetch downloads one into the kit cache
   init --dir <paper dir> --name <Method> [--venue iclr2025|article] [--title "..."] [--mode review|final]
@@ -52,7 +52,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PLUGIN = os.path.dirname(HERE)
 TEMPLATES = os.path.join(PLUGIN, "templates", "paper")
 EM_DASH = "\u2014"
-NUM_RE = re.compile(r"(?<![\w./#-])[-+]?\d+\.\d+(?![\w])")        # the same rule as labcrew stats
+NUM_RE = re.compile(r"(?<![\w./#-])[-+]?\d+\.\d+(?![\w])")        # the same rule as researchrsi stats
 WEASEL = ["very", "extremely", "clearly", "obviously", "novel", "significantly", "significant", "remarkable",
           "remarkably", "dramatically", "drastic", "huge", "massive", "vastly", "it is well known", "we believe",
           "it can be seen", "outperforms all", "state-of-the-art", "state of the art", "best"]
@@ -130,7 +130,7 @@ def project_rel(cfg, path):
 def paper_meta(d):
     m = read_json(os.path.join(d, "paper.json"))
     if not isinstance(m, dict):
-        S.die(f"{d} is not a paper folder (no paper.json): run `labcrew paper init` first")
+        S.die(f"{d} is not a paper folder (no paper.json): run `researchrsi paper init` first")
     return m
 
 
@@ -167,7 +167,9 @@ def kit_cache(a=None):
     if a is not None and getattr(a, "kits", None):
         return os.path.abspath(a.kits)
     base = os.environ.get("XDG_CACHE_HOME") or os.path.join(os.path.expanduser("~"), ".cache")
-    return os.path.join(base, "labcrew", "kits")
+    new = os.path.join(base, "researchrsi", "kits")
+    old = os.path.join(base, "labcrew", "kits")      # kits fetched under the plugin's older name
+    return old if os.path.isdir(old) and not os.path.isdir(new) else new
 
 
 def venue(name):
@@ -209,7 +211,7 @@ def fetch_kit(name, cache, src=None, timeout=60):
         else:
             url = spec["base"] + fname
             try:
-                req = urllib.request.Request(url, headers={"User-Agent": "labcrew"})
+                req = urllib.request.Request(url, headers={"User-Agent": "researchrsi"})
                 with urllib.request.urlopen(req, timeout=timeout) as r:
                     data = r.read()
             except OSError as e:
@@ -239,7 +241,7 @@ def cmd_kit(a):
     for name, v in venues().items():
         ready = kit_dir(name, cache)
         how = "ships with the plugin" if "dir" in v["kit"] else \
-            (f"fetched into {ready}" if ready else f"not fetched: labcrew paper kit --fetch {name}")
+            (f"fetched into {ready}" if ready else f"not fetched: researchrsi paper kit --fetch {name}")
         print(f"{name:10s} format {v['format']}, {v['page_limit']} pages, text width {v['text_width_in']} in; {how}")
         print(f"           {v['notes']}")
     return 0
@@ -254,11 +256,11 @@ def cmd_init(a):
     if kd is None and a.fetch:
         kd = fetch_kit(a.venue, cache)
     if kd is None:
-        S.die(f"the {a.venue} kit is not in the cache ({cache}): run `labcrew paper kit --fetch {a.venue}` (or pass "
+        S.die(f"the {a.venue} kit is not in the cache ({cache}): run `researchrsi paper kit --fetch {a.venue}` (or pass "
               "--fetch); offline, `--venue article` gives a plain fallback that is not the ICLR format")
     d = os.path.abspath(a.paper_dir)
     if os.path.exists(os.path.join(d, "paper.json")):
-        S.die(f"{d} already has a paper.json; choose another folder or `labcrew paper bump` to a new version")
+        S.die(f"{d} already has a paper.json; choose another folder or `researchrsi paper bump` to a new version")
     os.makedirs(d, exist_ok=True)
     for name in sorted(os.listdir(kd)):
         src = os.path.join(kd, name)
@@ -267,12 +269,12 @@ def cmd_init(a):
     subs = {"NAME": a.name, "TITLE": a.title or f"{a.name}: \\TODO{{title}}", "DATE": today(),
             "BIBSTYLE": v["bibstyle"]}
     write(os.path.join(d, "main.tex"), fill(read(os.path.join(TEMPLATES, v["main"])), subs))
-    write(os.path.join(d, "mode.tex"), f"% written by labcrew paper; mode {a.mode}\n{v['modes'][a.mode]}\n")
+    write(os.path.join(d, "mode.tex"), f"% written by researchrsi paper; mode {a.mode}\n{v['modes'][a.mode]}\n")
     for s in section_files():
         write(os.path.join(d, "sections", s + ".tex"), read(os.path.join(TEMPLATES, "sections", s + ".tex")))
     for name in ("outline.md", "omitted.md"):
         write(os.path.join(d, name), fill(read(os.path.join(TEMPLATES, name)), subs))
-    write(os.path.join(d, BIB), "% Every entry is a paper found by search and checked with `labcrew cite verify`.\n")
+    write(os.path.join(d, BIB), "% Every entry is a paper found by search and checked with `researchrsi cite verify`.\n")
     for sub in ("figures/src", "figures/data", "inputs", "build"):
         os.makedirs(os.path.join(d, sub), exist_ok=True)
     write(os.path.join(d, ".gitignore"), "build/\n*.aux\n*.log\n*.bbl\n*.blg\n*.fls\n*.fdb_latexmk\n*.synctex.gz\n*.out\n")
@@ -289,11 +291,11 @@ def cmd_init(a):
                         ("created", today()), ("best", best), ("results", [])])
     write_json(os.path.join(d, "paper.json"), meta)
     if cfg and cfg.get("paper_format") and v["format"] != cfg["paper_format"]:
-        print(f"note: the session drafts in {cfg['paper_format']}; `labcrew paper register` refuses this {v['format']} "
+        print(f"note: the session drafts in {cfg['paper_format']}; `researchrsi paper register` refuses this {v['format']} "
               "folder")
     if not a.title:
         print("note: no --title given; main.tex carries \\TODO{title} until you set one")
-    print(f"paper folder ready: {d}\n  venue {a.venue}: {v['notes']}\n  next: fill outline.md, `labcrew paper ingest` the "
+    print(f"paper folder ready: {d}\n  venue {a.venue}: {v['notes']}\n  next: fill outline.md, `researchrsi paper ingest` the "
           "results, then write sections/3_method.tex first")
     return 0
 
@@ -415,7 +417,7 @@ def cmd_ingest(a):
     exp = os.path.abspath(a.experiments)
     adir = os.path.join(exp, "analysis")
     if not os.path.isdir(adir):
-        S.die(f"{exp} has no analysis/ folder: run `labcrew stats verdicts` and `labcrew stats tables` first")
+        S.die(f"{exp} has no analysis/ folder: run `researchrsi stats verdicts` and `researchrsi stats tables` first")
     slug = os.path.basename(exp.rstrip("/\\"))
     dest = os.path.join(d, "inputs", slug)
     os.makedirs(dest, exist_ok=True)
@@ -458,8 +460,8 @@ def cmd_ingest(a):
             f"refer to these claims as `{slug}:C<n>` (several ingested folders share claim ids). Numbers below are "
             "printed to the analysis's decimals; copy them from summary.md or tables.md, not from this table.", ""]
     if record_name:
-        rows += [f"Verdict of record: `{record_name}` (the plan names it). Where it disagrees with the labcrew stats entry, "
-                 "the record wins and the labcrew stats entry is shown in the note; a labcrew stats entry that summary.md calls a "
+        rows += [f"Verdict of record: `{record_name}` (the plan names it). Where it disagrees with the researchrsi stats entry, "
+                 "the record wins and the researchrsi stats entry is shown in the note; a researchrsi stats entry that summary.md calls a "
                  "reverse statement or a slot is not evidence.", ""]
     rows += ["| claim | kind | claim text | verdict | status | use | note |", "|---|---|---|---|---|---|---|"]
     uses = {}
@@ -475,15 +477,15 @@ def cmd_ingest(a):
             status = rv["status"] or cv.get("status") or ("confirmatory" if c.get("kind") == "main" else "exploratory")
             verdict = rv["verdict"]
             if cv and cv.get("verdict") != verdict:
-                note = f"record '{rv['raw']}' overrides labcrew stats '{cv.get('verdict')} ({cv.get('status')})'"
+                note = f"record '{rv['raw']}' overrides researchrsi stats '{cv.get('verdict')} ({cv.get('status')})'"
             elif cv:
-                note = "record and labcrew stats agree"
+                note = "record and researchrsi stats agree"
             if slot:
-                note += "; the labcrew stats entry is a slot or reverse statement, not evidence"
+                note += "; the researchrsi stats entry is a slot or reverse statement, not evidence"
         else:
             verdict, status = cv.get("verdict"), cv.get("status")
             if slot:
-                note = ("summary.md says this labcrew stats entry is a slot or reverse statement; no verdict of record "
+                note = ("summary.md says this researchrsi stats entry is a slot or reverse statement; no verdict of record "
                         "found: treat as unusable")
                 verdict = "undetermined"
         use = use_of(verdict, status, c)
@@ -525,7 +527,7 @@ def cmd_ingest(a):
 QUOTABLE = ("plan.md", "matrix.md", "execution.md", "claims.csv", "experiments.csv", "trials.csv", "launch.json",
             "tables.md", "tables.tex", "summary.md", "report.md", "brief.md", "baseline.md")
 # never quotable: per-run files (results.csv, ledger.csv, cells.csv), the digest and the raw json, so that a single
-# seed's value cannot be written as "the result" (the same rule as the audit of labcrew stats)
+# seed's value cannot be written as "the result" (the same rule as the audit of researchrsi stats)
 
 
 def _leaves(o):
@@ -606,7 +608,7 @@ def pick_engine(want=None):
 def write_mode(d, meta, mode):
     v = venues().get(meta.get("venue")) or {}
     line = (v.get("modes") or {}).get(mode, "")
-    write(os.path.join(d, "mode.tex"), f"% written by labcrew paper; mode {mode}\n{line}\n")
+    write(os.path.join(d, "mode.tex"), f"% written by researchrsi paper; mode {mode}\n{line}\n")
 
 
 def cmd_build(a):
@@ -762,7 +764,7 @@ def cmd_check(a):
     sd, st, cfg = session(a)
     if cfg and cfg.get("paper_format") and meta.get("format") != cfg["paper_format"]:
         P.append(f"paper.json format {meta.get('format')!r} is not the session's {cfg['paper_format']!r}; "
-                 "`labcrew paper register` refuses it")
+                 "`researchrsi paper register` refuses it")
     info = None
     if not a.no_build:
         ok, info = build(d, a.engine)
@@ -832,7 +834,7 @@ def cmd_check(a):
             body = re.sub(r"\\(?:begin|end)\{[^}]*\}", " ", body)
             check_numbers(rel, body, pool, quoted, has_inputs, P, W)
             for m in re.finditer(r"\\quoted\{([^}]*)\}", text):
-                W.append(f"{rel}: quoted from the literature, verify with `labcrew cite verify`: {m.group(1)}")
+                W.append(f"{rel}: quoted from the literature, verify with `researchrsi cite verify`: {m.group(1)}")
             low = body.lower()
             hits = [w for w in WEASEL if re.search(rf"(?<![\w-]){re.escape(w)}(?![\w-])", low)]
             if hits:
@@ -942,10 +944,10 @@ def cmd_bump(a):
     outline = os.path.join(dst, "outline.md")
     if os.path.exists(outline):
         write(outline, read(outline).rstrip("\n") + f"\n- {today()}: new version from `{meta['previous_version']}` "
-                                                     "(labcrew paper bump)\n")
+                                                     "(researchrsi paper bump)\n")
     os.makedirs(os.path.join(dst, "build"), exist_ok=True)
     print(f"new version: {dst} (from {src}); reviews/ and build/ not copied; rebuild it, then "
-          f"`labcrew paper register --dir {a.to}`")
+          f"`researchrsi paper register --dir {a.to}`")
     return 0
 
 
@@ -985,7 +987,7 @@ def cmd_anchor(a):
             print(f"created {src}: hook gate G5 now recomputes every number added to paper/**/*.tex")
         return 0
     if not os.path.exists(src):
-        S.die(f"no {src}: run `labcrew paper anchor --init` to turn the recompute check on")
+        S.die(f"no {src}: run `researchrsi paper anchor --init` to turn the recompute check on")
     files = G5.tex_files(root, os.path.abspath(a.paper_dir) if a.paper_dir else None)
     bad = 0
     for f in files:
@@ -1003,7 +1005,7 @@ def cmd_anchor(a):
 def replace_command(sub, name, help_, description):
     """`gs <name>` with nested subcommands, in place of the state's flat parser of the same name. The state's own
     action stays one of the subcommands, with the same options and the same function."""
-    p = argparse.ArgumentParser(prog=f"labcrew {name}", description=description,
+    p = argparse.ArgumentParser(prog=f"researchrsi {name}", description=description,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     sub.choices[name] = p
     for act in getattr(sub, "_choices_actions", []):
@@ -1025,7 +1027,7 @@ def add_parsers(sub):
     p = ps.add_parser("kit", parents=[common], help="list the venue kits; --fetch downloads one")
     p.add_argument("--fetch", metavar="VENUE")
     p.add_argument("--from", dest="src", metavar="FOLDER", help="install from a folder downloaded by hand")
-    p.add_argument("--kits", help="kit cache (default ~/.cache/labcrew/kits)")
+    p.add_argument("--kits", help="kit cache (default ~/.cache/researchrsi/kits)")
     p.set_defaults(fn=cmd_kit)
     p = ps.add_parser("init", parents=[common], help="create a paper folder from a venue kit")
     p.add_argument("--dir", dest="paper_dir", required=True)
@@ -1033,7 +1035,7 @@ def add_parsers(sub):
     p.add_argument("--venue", default="iclr2025")
     p.add_argument("--title", default="")
     p.add_argument("--mode", default="review", choices=MODES)
-    p.add_argument("--kits", help="kit cache (default ~/.cache/labcrew/kits)")
+    p.add_argument("--kits", help="kit cache (default ~/.cache/researchrsi/kits)")
     p.add_argument("--fetch", action="store_true", help="download the kit first when it is not in the cache")
     p.set_defaults(fn=cmd_init)
     p = ps.add_parser("ingest", parents=[common], help="copy an analysis into inputs/ and write its digest")

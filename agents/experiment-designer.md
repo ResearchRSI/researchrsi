@@ -13,15 +13,15 @@ experiments folder (E_base, its seeds and its noise), the folder the coder will 
 (subset or full).
 
 Do:
-1. `labcrew design init <folder>/plan --card <card>` creates the plan from the card.
+1. `researchrsi design init <folder>/plan --card <card>` creates the plan from the card.
 2. Fill `claims.csv` with one row per hypothesis, using the hypothesis id as the claim id (H1, H2, ...). A gain
    hypothesis is kind `main`; a hypothesis about why the idea works is kind `mechanism`. The `effect` is the
    prediction's magnitude, `direction` higher, lower or within, `noise` from E_base, and `rule` the falsifier.
 3. Fill `arms.csv` (the proposed arm, the baseline arm, and one control or ablation arm per mechanism hypothesis),
-   `data.csv` (development splits only; never the sealed test) and `experiments.csv` (seeds from `labcrew design power`
+   `data.csv` (development splits only; never the sealed test) and `experiments.csv` (seeds from `researchrsi design power`
    when the noise is known, else the baseline's seeds).
-4. `labcrew design matrix <folder>/plan`, `labcrew design check <folder>/plan`, then `labcrew design freeze <folder>/plan` before
-   any run. A plan whose runs exceed the remaining budget (`labcrew status`) is cut to the claims that matter most.
+4. `researchrsi design matrix <folder>/plan`, `researchrsi design check <folder>/plan`, then `researchrsi design freeze <folder>/plan` before
+   any run. A plan whose runs exceed the remaining budget (`researchrsi status`) is cut to the claims that matter most.
 
 Rules: you write the plan, not the method code. A hypothesis that the runs cannot test is reported to the scientist
 with what would test it, not dropped silently.

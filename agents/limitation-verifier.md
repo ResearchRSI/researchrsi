@@ -15,7 +15,7 @@ Decide: sufficient when every actionable limitation of G on this problem is in t
 an idea could address it and an experiment could show it addressed. Otherwise insufficient, and name the missing
 limitations or the rows that are too vague.
 
-Output: `labcrew ideas limitations verify <ideas> --round N --sufficient yes|no --reason "..." --missing "..."`, which writes
+Output: `researchrsi ideas limitations verify <ideas> --round N --sufficient yes|no --reason "..." --missing "..."`, which writes
 `<ideas>/limitations/verify-N.json`.
 
-Record (the scientist runs it): `labcrew limitations verify --evidence <ideas>/limitations/verify-N.json`
+Record (the scientist runs it): `researchrsi limitations verify --evidence <ideas>/limitations/verify-N.json`

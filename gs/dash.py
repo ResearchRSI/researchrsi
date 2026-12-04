@@ -1,8 +1,8 @@
-"""Live dashboard of a research session: `labcrew dash`. Standard library only.
+"""Live dashboard of a research session: `researchrsi dash`. Standard library only.
 
-  labcrew dash [--dir .] [--port 8765] [--host 127.0.0.1]     serve the page; it polls /api/state.json
-  labcrew dash --once out.html [--dir .]                       write a self-contained snapshot (figures inlined)
-  labcrew dash --json [--dir .]                                print the aggregated view
+  researchrsi dash [--dir .] [--port 8765] [--host 127.0.0.1]     serve the page; it polls /api/state.json
+  researchrsi dash --once out.html [--dir .]                       write a self-contained snapshot (figures inlined)
+  researchrsi dash --json [--dir .]                                print the aggregated view
 
 The page reads the session folder (.researchrsi/, or .gs/ in a pre-rename project) read-only: state.json and
 config.json, activity.jsonl (written by the activity hook, gs/hooks/activity.py), notebook.jsonl, final.jsonl, each experiment's compare.json and validation
@@ -81,7 +81,7 @@ def find_project(start):
     """(root, session dir) for the nearest session state.json (.researchrsi/, or an older .labcrew/ or .gs/) at or above `start`."""
     d = S.find_session(None, start)
     if not os.path.isfile(os.path.join(d, "state.json")):
-        raise SystemExit(f"labcrew dash: no session (.researchrsi/state.json) at or above {os.path.abspath(start)}")
+        raise SystemExit(f"researchrsi dash: no session (.researchrsi/state.json) at or above {os.path.abspath(start)}")
     return os.path.dirname(d), d
 
 
@@ -452,7 +452,7 @@ def thumb_png(root, relpdf, sealed, width=900):
         raise Refused("pdftoppm not found")
     st = os.stat(src)
     key = hashlib.sha256(f"{src}|{st.st_mtime}|{st.st_size}|{width}".encode()).hexdigest()[:20]
-    cache = os.path.join(os.path.expanduser("~"), ".cache", "labcrew", "dash")
+    cache = os.path.join(os.path.expanduser("~"), ".cache", "researchrsi", "dash")
     os.makedirs(cache, exist_ok=True)
     out = os.path.join(cache, key)
     if not os.path.isfile(out + ".png"):
@@ -606,13 +606,13 @@ def strip_root(x, root):
 
 # ---------------------------------------------------------------- page and server
 
-def page(view=None, title="LabCrew"):
+def page(view=None, title="ResearchRSI"):
     """The HTML page. With `view`, the data is embedded and the page does not poll (a snapshot)."""
     from .dash_page import PAGE
     data = "null" if view is None else json.dumps(view).replace("</", "<\\/")
     t = html.escape(title)
     if view is not None:
-        t = html.escape(f"LabCrew · {view['project'].get('slug') or 'session'}")
+        t = html.escape(f"ResearchRSI · {view['project'].get('slug') or 'session'}")
     return PAGE.replace("__TITLE__", t).replace("__DATA__", data)
 
 
@@ -675,14 +675,14 @@ def cmd_dash(a):
         root, _ = find_project(start)
         if _under(os.path.realpath(out), os.path.realpath(root)) and any(
                 _under(os.path.realpath(out), os.path.join(os.path.realpath(root), n)) for n in SD.NAMES):
-            raise SystemExit("labcrew dash: write the snapshot outside the session folder")
+            raise SystemExit("researchrsi dash: write the snapshot outside the session folder")
         os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
         with open(out, "w", encoding="utf-8") as f:
             f.write(page(view))
         print(f"snapshot: {out}")
         return 0
     srv = make_server(start, a.host, a.port)
-    print(f"labcrew dash: http://{a.host}:{srv.server_address[1]}/  (Ctrl-C to stop)")
+    print(f"researchrsi dash: http://{a.host}:{srv.server_address[1]}/  (Ctrl-C to stop)")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

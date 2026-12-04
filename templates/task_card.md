@@ -1,7 +1,7 @@
 # Task card: @@SLUG@@
 
 The contract for this session, created @@DATE@@. The scientist (or you) fills it before anything runs, and
-`labcrew check` refuses placeholders in the sections marked (required). Critics label against it, the writer reports
+`researchrsi check` refuses placeholders in the sections marked (required). Critics label against it, the writer reports
 against it, and the auditor's `spec` item checks that it was held.
 
 ## Problem (required)

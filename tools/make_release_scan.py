@@ -24,7 +24,7 @@ def _b(s):
 
 # (rule, regex, flags, allowed: path prefixes where the rule does not apply)
 RULES = [
-    ("windows py launcher", r"\bpy -3\b", 0, ("bin/gs.cmd", "bin/labcrew.cmd")),
+    ("windows py launcher", r"\bpy -3\b", 0, ("bin/researchrsi.cmd", "bin/rsi.cmd", "bin/labcrew.cmd", "bin/gs.cmd")),
     ("windows drive path", r"\b[Hh]:\\", 0, ()),
     ("PowerShell", r"powershell", re.I, ()),
     ("home path", r"/home/", 0, ()),

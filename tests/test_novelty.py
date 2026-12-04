@@ -1,5 +1,5 @@
 """Tests of gs/novelty.py: the reference-paper check of ScientistTwo (App. A.2: two reference papers), the novelty
-score and its agreement with the verdict, and the score reaching the card and `labcrew ideas rank`. Offline: searches go
+score and its agreement with the verdict, and the score reaching the card and `researchrsi ideas rank`. Offline: searches go
 through FakeNet and the fixtures of test_lit.py."""
 import csv
 import json
@@ -162,7 +162,7 @@ class TestPaperDepth(NoveltyCase):
         self.assertIn("novelty_score: 4", report)
         self.assertIn("reference_papers: 2", report)
         self.assertIn("compared with 2 reference papers", report)
-        # novelty.json is what gs/state.py reads with `labcrew idea add --novelty`: a numeric score, at least
+        # novelty.json is what gs/state.py reads with `researchrsi idea add --novelty`: a numeric score, at least
         # novelty_refs reference papers, the idea's id, and a verdict other than already-done.
         with open(os.path.join(self.d, "novelty.json"), encoding="utf-8") as f:
             rec = json.load(f)

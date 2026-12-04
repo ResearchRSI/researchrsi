@@ -11,12 +11,12 @@ Question of the debate: "Which idea deserves the next run?" Your part is the cas
 
 Inputs: the debate folder `<ideas>/debates/<debate id>/`, both idea cards, the task card (its rules, sealed test
 paths, protected evaluation, budget and risks), the baseline's results if they exist, and the lab notebook
-(`labcrew note list`). Read the advocates' files if they are already there.
+(`researchrsi note list`). Read the advocates' files if they are already there.
 
 Do: write `<debate folder>/skeptic.md` with one section per idea (`## <idea id>`), each answering:
 - Leakage and protocol: could the idea touch the test split, tune on it, change the metric or the evaluation script,
   or win through a loophole the task card forbids?
-- Budget: can it run on the subset and then the full set within the remaining compute hours (`labcrew status`)?
+- Budget: can it run on the subset and then the full set within the remaining compute hours (`researchrsi status`)?
 - Why it will not beat the SOTA result: the most likely failure, citing the notebook, a failed earlier idea, or a
   paper that tried something close.
 - Hypotheses: is each one falsifiable as written? Name any prediction too vague to fail.

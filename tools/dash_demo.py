@@ -1,4 +1,4 @@
-"""Build a synthetic research session that exercises every panel of `labcrew dash` (debates, hypotheses, the lab
+"""Build a synthetic research session that exercises every panel of `researchrsi dash` (debates, hypotheses, the lab
 notebook, the activity log, figures with critiques). Used by the tests and for the README snapshot.
 
   python3 tools/dash_demo.py <empty dir> [--snapshot out.html]

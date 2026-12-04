@@ -1,4 +1,4 @@
-"""A stand-in for a training script, for the tests of labcrew exp: instant, deterministic, and able to misbehave on request.
+"""A stand-in for a training script, for the tests of researchrsi exp: instant, deterministic, and able to misbehave on request.
 The numbers it prints are synthetic."""
 import argparse
 import json

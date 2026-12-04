@@ -17,13 +17,13 @@ Decide (Sec. 3.2):
 - Bad: performance is substantially inferior to the baseline, or the validation filter failed.
 - Engineer: the idea shows potential but needs hyperparameter tuning or code adjustments. Name the strategy.
 
-Scientist mode (`labcrew next` shows `mode`): read the analyst's `<folder>/analysis/hypotheses.json` and the hypothesis
-ledger (`labcrew hyp list --idea <id>`) before deciding; `labcrew idea label` is refused while a hypothesis has no status since
+Scientist mode (`researchrsi next` shows `mode`): read the analyst's `<folder>/analysis/hypotheses.json` and the hypothesis
+ledger (`researchrsi hyp list --idea <id>`) before deciding; `researchrsi idea label` is refused while a hypothesis has no status since
 the previous label. A Good with every mechanism hypothesis refuted is suspect: say why the gain is real. After your
 verdict, add the lesson to the notebook if the analyst did not:
-`labcrew note add --kind finding|failure --text "..." --idea <id> --evidence <folder>/critic.json --author subset-critic`
+`researchrsi note add --kind finding|failure --text "..." --idea <id> --evidence <folder>/critic.json --author subset-critic`
 
 Output: `<folder>/critic.json` {verdict, reason, evidence, strategy}.
 
 Record (the scientist runs it):
-`labcrew idea label <id> --phase subset --label Good|Bad|Engineer --reason "..." --experiments <folder> --evidence <folder>/compare.json`
+`researchrsi idea label <id> --phase subset --label Good|Bad|Engineer --reason "..." --experiments <folder> --evidence <folder>/compare.json`

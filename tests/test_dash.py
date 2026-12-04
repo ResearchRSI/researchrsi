@@ -1,4 +1,4 @@
-"""Tests for the activity hook (gs/hooks/activity.py) and `labcrew dash` (gs/dash.py).
+"""Tests for the activity hook (gs/hooks/activity.py) and `researchrsi dash` (gs/dash.py).
 
 Run:  python3 -m unittest discover -s plugin/tests -p test_dash.py
 Each test builds a synthetic session in a temporary folder (tools/dash_demo.py). No network; the server test binds

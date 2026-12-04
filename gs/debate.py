@@ -1,4 +1,4 @@
-"""The idea tournament: `labcrew tourney pair|status` and `labcrew debate record`. Standard library only.
+"""The idea tournament: `researchrsi tourney pair|status` and `researchrsi debate record`. Standard library only.
 
 In scientist mode the seed pool is ranked by argument, not by arrival order. Each round pairs the ideas Swiss-style
 by Elo rating (closest ratings meet, never the same pair twice; with an odd pool the lowest-rated idea without a bye
@@ -6,7 +6,7 @@ sits out). Each pair meets in one debate, in the folder <ideas>/debates/<debate 
 
   advocate-<a>.md, advocate-<b>.md   one advocate per idea argues for it and rebuts the other
   skeptic.md                          attacks both: leakage, budget, why neither will beat the SOTA result
-  verdict.json                        the referee's decision, recorded with `labcrew debate record --file`
+  verdict.json                        the referee's decision, recorded with `researchrsi debate record --file`
 
 verdict.json:
   {"debate": "<id>", "a": "<idea>", "b": "<idea>", "winner": "<a>|<b>|draw",
@@ -16,12 +16,12 @@ verdict.json:
    "synthesis": null | {"title": "...", "rationale": "..."}}
 
 A win moves the ratings by Elo (K = elo_k, start elo_start). A synthesis the referee proposes may be written as a card
-by a proposer and registered with `labcrew idea add <id> --source synthesis --debate <debate id>`; it enters the pool at
+by a proposer and registered with `researchrsi idea add <id> --source synthesis --debate <debate id>`; it enters the pool at
 the mean rating of the two ideas it came from. Leaving the stage ranks the seed pool by rating (seed_order elo).
 
-  labcrew tourney pair             pair the next round (state["tournament"]["rounds"])
-  labcrew tourney status [--json]  the ladder, the rounds and the open debates
-  labcrew debate record --file <debates>/<id>/verdict.json
+  researchrsi tourney pair             pair the next round (state["tournament"]["rounds"])
+  researchrsi tourney status [--json]  the ladder, the rounds and the open debates
+  researchrsi debate record --file <debates>/<id>/verdict.json
 """
 import json
 import os

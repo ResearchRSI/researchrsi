@@ -1,4 +1,4 @@
-"""Citation checking for manuscripts: `labcrew cite ...`. Standard library only.
+"""Citation checking for manuscripts: `researchrsi cite ...`. Standard library only.
 
 Paper lookup is gs/lit.py's resolve(), called in-process.
 
@@ -18,7 +18,7 @@ Sources. Identity comes from Semantic Scholar, OpenAlex, arXiv and doi.org; venu
 NeurIPS Datasets and Benchmarks, ...) are dated from DBLP, Semantic Scholar, OpenAlex and arXiv journal references.
 Rate limits (HTTP 429) are waited out with Retry-After and backoff, within a budget of a few minutes per run.
 
-Optional env: S2_API_KEY, LABCREW_MAILTO (see gs/lit_http.py). No contact address is sent by default.
+Optional env: S2_API_KEY, RESEARCHRSI_MAILTO (see gs/lit_http.py). No contact address is sent by default.
 """
 import json
 import os
