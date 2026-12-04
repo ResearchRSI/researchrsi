@@ -58,7 +58,10 @@ every debate recorded) are enforced by labcrew.
   diagrammer, plotter and table-setter in parallel, one per planned figure or table, then the visual-critic on each
   render (`labcrew fig critique record`), sending a failed figure back to its maker, at most 3 rounds. Then the drafter
   writes around the figures, and the visual-critic checks the rendered pages. `labcrew paper register` refuses a paper
-  whose planned figures lack a passing critique. With the figure team off: drafter only.
+  whose planned figures lack a passing critique. With the figure team off: drafter only. When `labcrew next` reports
+  `writer: scientistcrew` (ScientistCrew is installed), you run `labcrew paper write --dir writer/v1 --detach` and
+  `labcrew paper write --dir writer/v1 --wait 9` until it reports done instead: ScientistCrew's own teams make the
+  figures and write, check and review the paper, with PaperAnchor on every number. The built-in team is the fallback.
 - review (3.5): peer-reviewer (`labcrew review record`). Below the threshold: rebuttal-planner, a rebuttal-coder per
   task, paper-enhancer (`labcrew paper register`), then the peer-reviewer again.
 - meta (3.6): meta-reviewer (`labcrew meta`). Refine: fullset-engineer, fullset-coder validation, result-comparison

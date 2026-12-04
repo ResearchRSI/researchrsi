@@ -71,7 +71,7 @@ hypotheses with predictions, a shared lab notebook, failure diagnosis, and a fig
 | Read the field | limitation extractor, limitation verifier, novelty checker | the method's verified limitations, the closest prior work for every idea |
 | Argue the ideas | proposers (theorist, empiricist, domain expert, contrarian, cross-field), advocate, skeptic, referee, idea generator | idea cards with falsifiable hypotheses, debate transcripts, an Elo ladder that decides what runs first, synthesis ideas from the debates |
 | Test the hypotheses | experiment designer, baseline, subset and full-set coders, critics, engineers, analyst, diagnostician, idea evolver, selector, ablation planner, coder and critic, result comparison | reproduced baseline, experiments with paired statistics, each hypothesis marked supported or refuted with its evidence, a lab notebook of what was learned, the best method and its ablations |
-| Write and defend | figure planner, diagrammer, plotter, table setter, visual critic, drafter, peer reviewer, rebuttal planner and coder, paper enhancer, meta-reviewer, auditor | a paper with figures, reviewed and revised with new experiments, then audited against the code and the logs |
+| Write and defend | ScientistCrew when installed (else figure planner, diagrammer, plotter, table setter, visual critic, drafter), peer reviewer, rebuttal planner and coder, paper enhancer, meta-reviewer, auditor | a paper built only from the evidence the loop registered, every number recomputed by PaperAnchor, reviewed and revised with new experiments, then audited against the code and the logs |
 
 A scientist agent conducts the whole team. It asks `labcrew next` what the loop needs, starts the right agents (in
 parallel where the work allows), and records their results with `labcrew`. The coders, engineers, diagnostician,
@@ -204,6 +204,16 @@ stopped. To run it interactively instead:
 claude --plugin-dir ../labcrew --agent labcrew:scientist
 ```
 
+**Who writes the paper.** With [ScientistCrew](https://github.com/ScientistCrew/scientistcrew) installed
+(`pip install git+https://github.com/ScientistCrew/scientistcrew`, Python 3.11 or newer), the writing team uses it:
+`labcrew paper write` exports what the loop registered (runs, sealed test scores, hypotheses, notebook, idea cards,
+the code at the selected commit, the task card; never the sealed split) into a workspace such as `writer/v1` and runs
+ScientistCrew headless on it, with PaperAnchor recomputing every number at each edit. `labcrew paper register` reruns
+that check. Without ScientistCrew, the built-in figure team and drafter write the paper, under the vendored
+PaperAnchor hook. `labcrew init --writer` or `labcrew run --writer` picks `auto` (the default), `scientistcrew` or
+`builtin`; `labcrew paper writer` shows the choice. The papers of the runs described above were written by the
+built-in drafter, before the ScientistCrew path existed.
+
 `examples/toy-benchmark` is a small CPU-only problem to try first. `bin/gs` is kept as an alias of `bin/labcrew`, and
 sessions made under the old name (in `.gs/`) keep working.
 
@@ -261,6 +271,7 @@ labcrew note list                     # the lab notebook
 labcrew note answer <seq> --text ...  # your answer to a protocol question
 labcrew dash                          # the live dashboard
 labcrew run                           # the headless runner
+labcrew paper write --dir writer/v1   # the paper, written by ScientistCrew from the registered evidence
 labcrew resume                        # reopen a stopped run once its cause is fixed
 ```
 

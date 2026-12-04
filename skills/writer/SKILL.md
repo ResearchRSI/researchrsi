@@ -5,6 +5,14 @@ description: Shared method of the labcrew writing agents (drafter, paper enhance
 
 # Writer method
 
+## Writer
+`labcrew paper writer` says which writer the session uses. With ScientistCrew installed (`pip install
+git+https://github.com/ScientistCrew/scientistcrew`) the default (`auto`) is ScientistCrew: `labcrew paper write`
+exports the evidence the loop registered and ScientistCrew's teams write the paper, with PaperAnchor recomputing every
+number at each edit. The steps below are the built-in drafter, used when ScientistCrew is not installed, when the
+session sets `--writer builtin`, or as the fallback when a ScientistCrew run fails. A ScientistCrew paper is revised
+in a new workspace (`labcrew paper write --dir <new> --from <old>`, edit, `--package`); see the paper-enhancer.
+
 ## Format
 The ICLR 2025 LaTeX template, unmodified (App. A.2). A paper folder holds main.tex, references.bib, figures/, the
 built PDF and paper.json:

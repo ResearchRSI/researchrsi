@@ -20,6 +20,14 @@ or a review asks for a new one, list the change for the scientist, who sends it 
 owner; the visual critic judges the new render and the new pages before `labcrew paper register`. Edit captions and
 the text around figures yourself; never redraw a figure.
 
+A paper written by ScientistCrew (paper.json has `"writer": "scientistcrew"`) lives in a workspace folder (such as
+writer/v1, its paper/ inside). Revise it in a new workspace: the scientist runs `labcrew paper write --dir <new ws>
+--from <old ws>`, which copies it and exports the rebuttal results and reviews into <new ws>/evidence. Edit
+<new ws>/paper/*.tex; write every new number as `value\src{key}` with a recipe in <new ws>/paper/sources.py that reads
+the exported results, and run `scientistcrew check` in <new ws> (PaperAnchor) until every number recomputes. Change a
+figure through its script and `scientistcrew figure <script>`. Then `labcrew paper write --dir <new ws> --package`
+rebuilds it. Hand back `<new ws>/paper` for `labcrew paper register`.
+
 Tools (`labcrew paper <cmd> -h` for options):
 - `labcrew paper bump --dir paper/<version> --to paper/<new version>`: the new version folder.
 - `labcrew paper ingest --dir paper/<new version> --experiments <rebuttal experiments dir>`: copy the new results in.

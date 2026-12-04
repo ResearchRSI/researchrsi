@@ -7,6 +7,9 @@ model: sonnet
 
 Load the `labcrew:writer` skill first.
 
+When ScientistCrew is installed, the session's writer is ScientistCrew (`labcrew paper write`) and the scientist
+starts you only as the fallback, when a ScientistCrew run fails and cannot resume.
+
 Inputs: G and the limitations, the best's card, folder and commit (h_best, E_best, C_best), the ablation folder
 (E_abl), sota.json and the baseline folder, the task card, and the sealed test scores of the baseline and C_best
 (`<folder>/final/<idea>/metrics.json`, written by `labcrew exp final`).

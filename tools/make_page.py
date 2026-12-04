@@ -44,9 +44,11 @@ TEAMS = [
      "A reproduced baseline, experiments with paired statistics, every hypothesis marked with the file that "
      "settles it."),
     ("Write and defend", P4, "pen", 12,
-     "Figure planner, diagrammer, plotter, table setter, visual critic, drafter, peer reviewer, the rebuttal team, "
-     "paper enhancer, meta-reviewer, auditor.",
-     "A paper with figures, reviewed and revised with new experiments, then audited against the code and the logs."),
+     "ScientistCrew writes the paper when it is installed (else the figure planner, diagrammer, plotter, table "
+     "setter, visual critic and drafter), then the peer reviewer, the rebuttal team, paper enhancer, meta-reviewer, "
+     "auditor.",
+     "A paper built only from the evidence the loop registered, every number recomputed by PaperAnchor, reviewed and "
+     "revised with new experiments, then audited against the code and the logs."),
 ]
 STEPS = [
     ("Proposed", "Proposers with different stances write idea cards. Each card states what should change, on which "
