@@ -1,6 +1,6 @@
 cff-version: 1.2.0
-message: "If you use LabCrew, please cite it as below."
-title: "LabCrew: A Multi-Agent Crew of AI Scientists That Argues, Tests, and Audits Its Own Research"
+message: "If you use ResearchRSI, please cite it as below."
+title: "ResearchRSI: Recursive Self-Improvement of Autonomous Scientific Research Under Independent Checks"
 type: software
 authors:
   - family-names: Nguyen
@@ -12,26 +12,30 @@ authors:
 version: 0.1.0
 date-released: 2026-12-03
 license: MIT
-repository-code: "https://github.com/LabCrewAI/labcrew"
-url: "https://labcrewai.github.io/labcrew/"
+repository-code: "https://github.com/ResearchRSI/researchrsi"
+url: "https://researchrsi.github.io/researchrsi/"
 abstract: >-
-  LabCrew is a Claude Code plugin that runs research as a lab. Given a published method, its code and its
-  benchmark, 36 agents in four teams and a conducting scientist read the field, argue over ideas in a debate
-  tournament, test each idea's hypotheses, and write and defend a paper. A person answers protocol questions, and an
-  audit reruns a sample of the runs before the loop closes.
+  ResearchRSI is an autonomous AI scientist that improves its research round by round, under checks it does not
+  grade. It is a Claude Code plugin: given a published method, its code and its benchmark, 36 agents in four teams
+  and a conducting scientist read the field, debate ideas in a tournament, test each idea's hypotheses, refine the
+  best method, and write and defend a paper. A lab notebook carries each round's findings into the next round's
+  ideas. A command-line tool outside the agents refuses any step the files on disk do not carry, the test split is
+  sealed before any idea runs, a person answers protocol questions, and an audit reruns a sample of the runs before
+  the loop closes.
 keywords:
   - AI scientist
   - agentic science
+  - recursive self-improvement
+  - autonomous research
   - multi-agent systems
   - LLM agents
   - research automation
   - reproducibility
   - human-in-the-loop
-  - AI for science
   - scientific discovery
 preferred-citation:
   type: report
-  title: "LabCrew: A Multi-Agent Crew of AI Scientists That Argues, Tests, and Audits Its Own Research"
+  title: "ResearchRSI: Recursive Self-Improvement of Autonomous Scientific Research Under Independent Checks"
   authors:
     - family-names: Nguyen
       given-names: Thanh-Huy
@@ -40,7 +44,7 @@ preferred-citation:
   year: 2026
   institution:
     name: Northwestern University
-  url: "https://github.com/LabCrewAI/labcrew"
+  url: "https://github.com/ResearchRSI/researchrsi"
 references:
   - type: article
     title: "ScientistCrew: A Multi-Agent Crew of AI Scientists That Writes, Checks, and Polishes Your Paper"

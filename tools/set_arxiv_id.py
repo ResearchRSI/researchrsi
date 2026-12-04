@@ -1,4 +1,4 @@
-"""Point LabCrew's paper links and citations at arXiv, once the paper has an identifier.
+"""Point ResearchRSI's paper links and citations at arXiv, once the paper has an identifier.
 
     python tools/set_arxiv_id.py 2612.01234
 
@@ -12,8 +12,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-TITLE = "LabCrew: A Multi-Agent Crew of AI Scientists That Argues, Tests, and Audits Its Own Research"
-PAPER = r'(?:docs/labcrew\.pdf|https://arxiv\.org/abs/[\d.]+)'       # where the paper link points before and after
+TITLE = "ResearchRSI: Recursive Self-Improvement of Autonomous Scientific Research Under Independent Checks"
+PAPER = r'(?:docs/researchrsi\.pdf|https://arxiv\.org/abs/[\d.]+)'       # where the paper link points before and after
 
 
 def sub(path, pattern, new, count=1):
@@ -32,8 +32,8 @@ def main(aid):
     sub("README.md", rf'<a href="{PAPER}"><img alt="[^"]*" src="https://img\.shields\.io/badge/[^"]*-8E2332"></a>',
         f'<a href="{url}"><img alt="arXiv {aid}" src="https://img.shields.io/badge/arXiv-{aid}-8E2332"></a>')
     sub("README.md", rf'<a href="{PAPER}">Paper</a>', f'<a href="{url}">Paper</a>')
-    sub("README.md", r"```bibtex\n@\w+\{nguyen2026labcrew,.*?```",
-        "```bibtex\n@article{nguyen2026labcrew,\n"
+    sub("README.md", r"```bibtex\n@\w+\{nguyen2026researchrsi,.*?```",
+        "```bibtex\n@article{nguyen2026researchrsi,\n"
         f"  title   = {{{TITLE}}},\n  author  = {{Nguyen, Thanh-Huy and Bagci, Ulas}},\n"
         f"  journal = {{arXiv preprint arXiv:{aid}}},\n  year    = {{2026}},\n  url     = {{{url}}}\n}}\n```")
     sub("CITATION.cff", r"preferred-citation:\n(?:  [^\n]*\n)+",

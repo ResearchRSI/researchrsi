@@ -1,9 +1,9 @@
 <p align="center">
-  <a href="https://labcrewai.github.io/labcrew/"><img src="assets/banner.png" width="100%" alt="LabCrew: a multi-agent crew of AI scientists that argues, tests, and audits its own research. Four teams hand off to an audited lab record."></a>
+  <a href="https://researchrsi.github.io/researchrsi/"><img src="assets/banner.png" width="100%" alt="ResearchRSI: an autonomous AI scientist that improves its research round by round, under checks it does not grade. Three rounds climb a staircase that stands on independent checks, up to a sealed lab record."></a>
 </p>
 
-**LabCrew takes a published method, its code and its benchmark, and runs a lab on it: agents argue the ideas, test
-them, and audit the paper they write.**
+**ResearchRSI is an autonomous AI scientist that improves its research round by round, under checks it does not
+grade.**
 
 <p align="center">
   <img src="assets/researchrsi.gif" width="900" alt="Animation: a terminal follows researchrsi run and the decision log of a real run while a map of the thirteen stages lights up in step. An agent files a protocol question and a person answers it. The meta-review sends the method back once. The end audit fails its rerun check and the run stops: 109 of 119 reruns exact, 0 different, 10 could not start.">
@@ -11,25 +11,27 @@ them, and audit the paper they write.**
 
 <p align="center"><sub>One real run (PMSVM, described below), nine days in sixteen seconds. Every log line is from the run; most are left out and long ones are cut.</sub></p>
 
-- Ideas meet in a debate tournament before any of them costs compute.
+- Each round debates ideas, tests their hypotheses and refines the best one; a lab notebook carries what the round
+  learned into the next round's ideas.
 - Every idea states what it predicts, and each hypothesis ends as supported or refuted with the file that settles it.
-- The test split is sealed when the task is framed and scored only after selection.
-- A person answers protocol questions; the crew does not rule on its own baseline.
+- The checks sit outside the agents: the test split is sealed when the task is framed and scored only after selection,
+  and gains are read from files that scripts wrote.
+- A person answers protocol questions; the agents do not rule on their own baseline.
 - Before the loop closes, an audit reruns a sample of the runs from clean checkouts and checks the paper against the code.
 
 <p align="center">
-  <a href="docs/labcrew.pdf"><img alt="Paper (PDF)" src="https://img.shields.io/badge/paper-PDF-8E2332"></a>
+  <a href="docs/researchrsi.pdf"><img alt="Paper (PDF)" src="https://img.shields.io/badge/paper-PDF-8E2332"></a>
   <a href="#quickstart"><img alt="Claude Code plugin" src="https://img.shields.io/badge/Claude%20Code-plugin-4E2A84"></a>
   <img alt="36 agents in four teams" src="https://img.shields.io/badge/agents-36%20in%204%20teams-5A3592">
   <a href="https://github.com/ScientistCrew/paperanchor"><img alt="Numbers checked by PaperAnchor" src="https://img.shields.io/badge/numbers-PaperAnchor-9A7A36"></a>
-  <a href="https://github.com/LabCrewAI/labcrew/actions/workflows/tests.yml"><img alt="tests" src="https://github.com/LabCrewAI/labcrew/actions/workflows/tests.yml/badge.svg"></a>
+  <a href="https://github.com/ResearchRSI/researchrsi/actions/workflows/tests.yml"><img alt="tests" src="https://github.com/ResearchRSI/researchrsi/actions/workflows/tests.yml/badge.svg"></a>
   <img alt="Python 3.9+" src="https://img.shields.io/badge/python-3.9%2B-2D4B73">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-3B1D6B"></a>
 </p>
 
 <p align="center">
-  <a href="https://labcrewai.github.io/labcrew/">Website</a> ·
-  <a href="docs/labcrew.pdf">Paper</a> ·
+  <a href="https://researchrsi.github.io/researchrsi/">Website</a> ·
+  <a href="docs/researchrsi.pdf">Paper</a> ·
   <a href="#quickstart">Quickstart</a> ·
   <a href="#what-a-real-run-looks-like">A real run</a> ·
   <a href="#what-is-enforced-and-how">Integrity</a> ·
@@ -39,25 +41,31 @@ them, and audit the paper they write.**
 <p align="center"><sub>Siblings: <a href="https://github.com/ScientistCrew/scientistcrew">ScientistCrew</a> (<a href="https://arxiv.org/abs/2611.39546">arXiv 2611.39546</a>) writes the paper from a finished repository ·
 <a href="https://github.com/ScientistCrew/paperanchor">PaperAnchor</a> (<a href="https://arxiv.org/abs/2611.39561">arXiv 2611.39561</a>) recomputes every number</sub></p>
 
-<p align="center"><sub>Topics: AI scientist · agentic science · multi-agent systems · LLM agents · research automation ·
-reproducibility · human-in-the-loop · AI for science · scientific discovery</sub></p>
+<p align="center"><sub>Topics: AI scientist · agentic science · recursive self-improvement · autonomous research ·
+multi-agent systems · LLM agents · research automation · reproducibility · human-in-the-loop · scientific discovery</sub></p>
 
-## Why a crew
+## Self-improvement that someone else grades
 
 One model asked to "improve this method" tries the first idea that comes to mind and grades its own result. A lab
-does something else: people with different instincts propose ideas, argue about them before spending compute, state
-what each idea predicts, run the experiments, and learn from the ideas that fail. LabCrew runs that lab as 36
-specialist agents in four teams and a scientist agent that conducts them (the five proposer stances share one agent
-definition). A small command-line tool, `labcrew`, records every hand-off and refuses a step that the files on disk
-do not carry.
+improves its research in rounds instead. People with different instincts propose ideas, argue about them before
+spending compute, state what each idea predicts, run the experiments, and write down why the failures failed. The
+next round starts from those notes. ResearchRSI runs that lab as 36 specialist agents in four teams and a scientist
+agent that conducts them (the five proposer stances share one agent definition). The lab notebook carries each
+round's findings into the next round's ideas, and the idea evolver and the meta-review refine the method from them.
+What improves is the research: the agents' instructions and the tool's code stay fixed during a run.
 
-A run returns a new method or an honest negative result, with a paper the crew has reviewed and audited. The loop
-follows ScientistTwo (arXiv 2609.19644) and adds the parts of a lab it leaves out: a debate tournament over ideas,
-hypotheses with predictions, a shared lab notebook, failure diagnosis, and a figure team.
+The judging happens outside the agents. A small command-line tool, `researchrsi`, records every hand-off and refuses
+a step that the files on disk do not carry. The test split is sealed before any idea runs, gains are read from files
+that scripts wrote, and an end audit reruns the work from clean checkouts. Hooks watch the agents in between and, by
+default, flag a broken rule right after it happens.
+
+A run returns a new method or an honest negative result, with a paper its own reviewers have scored and the audit has
+checked. The loop follows ScientistTwo (arXiv 2609.19644) and adds the parts of a lab it leaves out: a debate
+tournament over ideas, hypotheses with predictions, a shared lab notebook, failure diagnosis, and a figure team.
 
 <!-- figures:start -->
 <p align="center">
-  <img src="assets/fig1.png" width="88%" alt="Figure 1 of the paper. Top: one agent follows its first idea, and a broken baseline, a tuned test split and an unsupported number pass an LLM reviewer. Bottom: LabCrew&#x27;s four teams argue, test and audit, a lab notebook feeds the next round, and a protocol question goes to a person.">
+  <img src="assets/fig1.png" width="88%" alt="Figure 1 of the paper. Top: one agent follows its first idea, and a broken baseline, a tuned test split and an unsupported number pass an LLM reviewer. Bottom: ResearchRSI&#x27;s four teams argue, test and audit, a lab notebook feeds the next round, and a protocol question goes to a person.">
 </p>
 <p align="center">
   <img src="assets/fig2.png" width="88%" alt="Figure 2 of the paper: the thirteen stages of the loop in four teams, the lab notebook above them, and the integrity layer below.">
@@ -73,8 +81,8 @@ hypotheses with predictions, a shared lab notebook, failure diagnosis, and a fig
 | Test the hypotheses | experiment designer, baseline, subset and full-set coders, critics, engineers, analyst, diagnostician, idea evolver, selector, ablation planner, coder and critic, result comparison | reproduced baseline, experiments with paired statistics, each hypothesis marked supported or refuted with its evidence, a lab notebook of what was learned, the best method and its ablations |
 | Write and defend | ScientistCrew when installed (else figure planner, diagrammer, plotter, table setter, visual critic, drafter), peer reviewer, rebuttal planner and coder, paper enhancer, meta-reviewer, auditor | a paper built only from the evidence the loop registered, every number recomputed by PaperAnchor, reviewed and revised with new experiments, then audited against the code and the logs |
 
-A scientist agent conducts the whole team. It asks `labcrew next` what the loop needs, starts the right agents (in
-parallel where the work allows), and records their results with `labcrew`. The coders, engineers, diagnostician,
+A scientist agent conducts the whole team. It asks `researchrsi next` what the loop needs, starts the right agents (in
+parallel where the work allows), and records their results with `researchrsi`. The coders, engineers, diagnostician,
 diagrammer, paper enhancer and visual critic run on Opus; the rest, the scientist included, run on Sonnet.
 
 ## How an idea earns its compute
@@ -93,7 +101,7 @@ diagrammer, paper enhancer and visual critic run on Opus; the rest, the scientis
 ## Watch it work
 
 ```bash
-labcrew dash        # live dashboard at http://127.0.0.1:8765
+researchrsi dash        # live dashboard at http://127.0.0.1:8765
 ```
 
 <p align="center">
@@ -103,16 +111,16 @@ labcrew dash        # live dashboard at http://127.0.0.1:8765
 The dashboard shows the stage map, the agents working now and how long each run took, the ideas with their
 lineage, the debates and the ladder, every hypothesis with its status, the lab notebook, the experiments with their
 gains and intervals, the review scores, the audit, and the paper's figures with their critiques.
-`labcrew dash --once page.html` saves the page as one self-contained file. The screenshots here are from the run
+`researchrsi dash --once page.html` saves the page as one self-contained file. The screenshots here are from the run
 described next.
 
 ## What a real run looks like
 
-We gave LabCrew a published method, the private multi-class SVM (PMSVM, arXiv 2510.04027), with its official code
+We gave ResearchRSI a published method, the private multi-class SVM (PMSVM, arXiv 2510.04027), with its official code
 and a benchmark of six small datasets at four privacy budgets, and let it run unattended. The run is worth reading
-less for its final accuracy than for what the crew caught on the way.
+less for its final accuracy than for what the agents caught on the way.
 
-**The crew questioned the baseline before trying to beat it.** In a first run, the diagnostician found that the
+**The agents questioned the baseline before trying to beat it.** In a first run, the diagnostician found that the
 official code is not differentially private: the paper's noise is calibrated for feature rows of norm at most 1,
 but the code trains on min-max scaled rows whose norm reaches sqrt(d), so the noise is too small by about the row
 norm. We corrected the task (the baseline now scales rows to unit norm) and started a second run. There the
@@ -125,7 +133,7 @@ version of it, each with a paired interval above zero.
 **Four ideas cleared that bar, and the reviewers still said no.** The four ideas that passed on the full benchmark
 hold three distinct methods (one reproduced another's arm), and they share one observation: nonnegative feature
 rows point in a common direction, and removing a private estimate of it before scaling rows to unit length makes
-the privacy noise cost less accuracy. The crew wrote a paper on the best of them and its own reviewers rated it
+the privacy noise cost less accuracy. The writing team wrote a paper on the best of them and its own reviewers rated it
 3 of 10. Their rebuttal experiments showed that tuned private gradient descent beat the proposed classifier, so the
 meta-review sent the method back. The refined method and the rewritten paper were rated 3 and then 4 of 10.
 
@@ -191,56 +199,55 @@ You need [Claude Code](https://claude.com/claude-code), Python 3.9 or newer, and
 `conda install -c conda-forge tectonic poppler`).
 
 ```bash
-git clone https://github.com/LabCrewAI/labcrew labcrew
+git clone https://github.com/ResearchRSI/researchrsi researchrsi
 cd your-problem/                 # next to the clone: the SOTA paper, its code, its benchmark
-../labcrew/bin/labcrew run --wait-on-limit
+../researchrsi/bin/researchrsi run --wait-on-limit
 ```
 
-`labcrew run` drives the scientist headless with `claude -p`, loading the plugin from the clone. All state lives in
-`.labcrew/`, so when a session ends early (a usage limit, a time limit, a crash) the next one picks up where it
+`researchrsi run` drives the scientist headless with `claude -p`, loading the plugin from the clone. All state lives in
+`.researchrsi/`, so when a session ends early (a usage limit, a time limit, a crash) the next one picks up where it
 stopped. To run it interactively instead:
 
 ```bash
-claude --plugin-dir ../labcrew --agent labcrew:scientist
+claude --plugin-dir ../researchrsi --agent researchrsi:scientist
 ```
 
 **Who writes the paper.** With [ScientistCrew](https://github.com/ScientistCrew/scientistcrew) installed
 (`pip install git+https://github.com/ScientistCrew/scientistcrew`, Python 3.11 or newer), the writing team uses it:
-`labcrew paper write` exports what the loop registered (runs, sealed test scores, hypotheses, notebook, idea cards,
+`researchrsi paper write` exports what the loop registered (runs, sealed test scores, hypotheses, notebook, idea cards,
 the code at the selected commit, the task card; never the sealed split) into a workspace such as `writer/v1` and runs
-ScientistCrew headless on it, with PaperAnchor recomputing every number at each edit. `labcrew paper register` reruns
+ScientistCrew headless on it, with PaperAnchor recomputing every number at each edit. `researchrsi paper register` reruns
 that check. Without ScientistCrew, the built-in figure team and drafter write the paper, under the vendored
-PaperAnchor hook. `labcrew init --writer` or `labcrew run --writer` picks `auto` (the default), `scientistcrew` or
-`builtin`; `labcrew paper writer` shows the choice. The papers of the runs described above were written by the
+PaperAnchor hook. `researchrsi init --writer` or `researchrsi run --writer` picks `auto` (the default), `scientistcrew` or
+`builtin`; `researchrsi paper writer` shows the choice. The papers of the runs described above were written by the
 built-in drafter, before the ScientistCrew path existed.
 
-`examples/toy-benchmark` is a small CPU-only problem to try first. `bin/gs` is kept as an alias of `bin/labcrew`, and
-sessions made under the old name (in `.gs/`) keep working.
+`examples/toy-benchmark` is a small CPU-only problem to try first. `bin/rsi` is a short alias of `bin/researchrsi`.
 
 ## What is enforced, and how
 
 Two mechanisms sit outside the agents, and they differ in strength.
 
-**The `labcrew` tool refuses a step that the files on disk do not carry.** This holds in every mode.
+**The `researchrsi` tool refuses a step that the files on disk do not carry.** This holds in every mode.
 
-- **The test split is sealed.** `labcrew exp seal` moves it out of the project when the task card is locked. It is
-  scored once per promoted method by `labcrew exp final`, after selection is over.
+- **The test split is sealed.** `researchrsi exp seal` moves it out of the project when the task card is locked. It is
+  scored once per promoted method by `researchrsi exp final`, after selection is over.
 - **Numbers come from files.** A gain is read from the comparison file a script wrote, never typed by an agent.
   Every label, verdict, hypothesis status and notebook finding names its evidence file. Numbers in the paper's
   `.tex` files must recompute from the repository's data (the vendored PaperAnchor check).
 - **The protocol is fingerprinted.** The metric and the evaluation script are hashed when the task card is locked,
   and the audit fails if they changed.
 - **Protocol questions go to you.** When an agent finds that the baseline or the protocol breaks a rule of the task
-  card, it files a protocol question. The loop holds, and `labcrew run` exits, until you answer it with
-  `labcrew note answer`.
+  card, it files a protocol question. The loop holds, and `researchrsi run` exits, until you answer it with
+  `researchrsi note answer`.
 - **The paper is audited before the loop ends.** The auditor reruns a sample of the runs behind the paper from clean
   checkouts (I1), checks the protocol and the sealed split (I2), verifies every reference (I3), and matches the
   method section to the code (I4). A failed check sends the paper back or stops the run with the reason in the log.
-- **Every decision is recorded.** Decisions go to `.labcrew/log.md`, and every agent run to `.labcrew/activity.jsonl`.
+- **Every decision is recorded.** Decisions go to `.researchrsi/log.md`, and every agent run to `.researchrsi/activity.jsonl`.
 
 **The hooks watch what agents do in between, and by default they do not block.** They check each tool call against
 the task card: reads of the sealed split, writes to evidence files that only scripts may write, changes to the
-protected protocol, and the commands kept for a person (`labcrew note answer`, `labcrew resume`).
+protected protocol, and the commands kept for a person (`researchrsi note answer`, `researchrsi resume`).
 
 | Mode | What happens when an agent breaks a rule |
 |---|---|
@@ -255,38 +262,38 @@ permission deny rules.
 
 ## Modes
 
-`labcrew init` starts in `scientist` mode, with the full team. `labcrew init --mode scientisttwo` runs the loop exactly
+`researchrsi init` starts in `scientist` mode, with the full team. `researchrsi init --mode scientisttwo` runs the loop exactly
 as the ScientistTwo paper describes it (no debate, no hypothesis gate, no figure team), which is useful as a reference.
 Domain packs add required sections to the task card; `packs/medai` is the first.
 
 ## Commands
 
 ```bash
-labcrew init --problem "<the task>"   # the task card, config, state and log in .labcrew/
-labcrew next [--json]                 # what the loop needs now, and which agents may do it
-labcrew status                        # stage, ideas, Elo, hypotheses, budget
-labcrew tourney status                # the debate ladder
-labcrew hyp list                      # hypotheses and their outcomes
-labcrew note list                     # the lab notebook
-labcrew note answer <seq> --text ...  # your answer to a protocol question
-labcrew dash                          # the live dashboard
-labcrew run                           # the headless runner
-labcrew paper write --dir writer/v1   # the paper, written by ScientistCrew from the registered evidence
-labcrew resume                        # reopen a stopped run once its cause is fixed
+researchrsi init --problem "<the task>"   # the task card, config, state and log in .researchrsi/
+researchrsi next [--json]                 # what the loop needs now, and which agents may do it
+researchrsi status                        # stage, ideas, Elo, hypotheses, budget
+researchrsi tourney status                # the debate ladder
+researchrsi hyp list                      # hypotheses and their outcomes
+researchrsi note list                     # the lab notebook
+researchrsi note answer <seq> --text ...  # your answer to a protocol question
+researchrsi dash                          # the live dashboard
+researchrsi run                           # the headless runner
+researchrsi paper write --dir writer/v1   # the paper, written by ScientistCrew from the registered evidence
+researchrsi resume                        # reopen a stopped run once its cause is fixed
 ```
 
-`labcrew --help` lists the rest. Tests: `python -m unittest discover -s tests`. The core (the `gs` package) uses only
+`researchrsi --help` lists the rest. Tests: `python -m unittest discover -s tests`. The core (the `gs` package) uses only
 the standard library.
 
 ## Citation
 
 ```bibtex
-@misc{nguyen2026labcrew,
-  title  = {LabCrew: A Multi-Agent Crew of AI Scientists That Argues, Tests, and Audits Its Own Research},
+@misc{nguyen2026researchrsi,
+  title  = {ResearchRSI: Recursive Self-Improvement of Autonomous Scientific Research Under Independent Checks},
   author = {Nguyen, Thanh-Huy and Bagci, Ulas},
   year   = {2026},
   note   = {Technical report},
-  url    = {https://github.com/LabCrewAI/labcrew}
+  url    = {https://github.com/ResearchRSI/researchrsi}
 }
 ```
 

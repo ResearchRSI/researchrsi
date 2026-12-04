@@ -3,8 +3,8 @@
 Run: python tools/make_page.py      (needs Pillow and fontTools; fonts are in tools/fonts)
 
 Before it builds, the script picks up the latest paper figures and PDF when the technical report sits next to the
-plugin (../report, or the folder named by LABCREW_REPORT): figures/fig1.png and figures/fig2.png go to assets/ and
-docs/assets/, main.pdf goes to docs/labcrew.pdf. It also rewrites the figure block of README.md to match.
+plugin (../report, or the folder named by RESEARCHRSI_REPORT): figures/fig1.png and figures/fig2.png go to assets/
+and docs/assets/, main.pdf goes to docs/researchrsi.pdf. It also rewrites the figure block of README.md to match.
 """
 import html
 import os
@@ -14,14 +14,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
-REPORT = Path(os.environ.get("LABCREW_REPORT", ROOT.parent / "report"))
+REPORT = Path(os.environ.get("RESEARCHRSI_REPORT", ROOT.parent / "report"))
 
 ARXIV_ID = ""                          # filled by tools/set_arxiv_id.py once arXiv assigns the identifier
-TITLE = "LabCrew: A Multi-Agent Crew of AI Scientists That Argues, Tests, and Audits Its Own Research"
-REPO = "https://github.com/LabCrewAI/labcrew"
-URL = "https://labcrewai.github.io/labcrew/"
-KEYWORDS = ["AI scientist", "agentic science", "multi-agent systems", "LLM agents", "research automation",
-            "reproducibility", "human-in-the-loop", "AI for science", "scientific discovery"]
+TITLE = "ResearchRSI: Recursive Self-Improvement of Autonomous Scientific Research Under Independent Checks"
+REPO = "https://github.com/ResearchRSI/researchrsi"
+URL = "https://researchrsi.github.io/researchrsi/"
+KEYWORDS = ["AI scientist", "agentic science", "recursive self-improvement", "autonomous research", "multi-agent systems",
+            "LLM agents", "research automation", "reproducibility", "human-in-the-loop", "scientific discovery"]
 SIBLINGS = {
     "ScientistCrew": ("https://github.com/ScientistCrew/scientistcrew", "2611.39546", "nguyen2026scientistcrew",
                       "ScientistCrew: A Multi-Agent Crew of AI Scientists That Writes, Checks, and Polishes Your "
@@ -63,24 +63,24 @@ STEPS = [
                      "every proposer reads before the next round."),
 ]
 WHAT = [
+    ("Improves", "Each round starts from the lab notebook: what earlier rounds found, and why the failed ideas failed. "
+                 "The idea evolver and the meta-review refine the method from it, round after round."),
     ("Argues", "Ideas meet in a debate tournament before any of them costs compute. An advocate, a skeptic and a "
                "referee decide what runs first, and the referee can merge two ideas into a better one."),
     ("Tests", "Every idea states what it predicts and what would prove it wrong. Scripts write the comparison "
               "files, and each hypothesis ends as supported or refuted with the file that settles it."),
-    ("Audits", "The crew's own reviewers score the paper and ask for new experiments. Before the loop closes, an "
-               "auditor reruns a sample of the runs from clean checkouts and checks the paper against the code."),
-    ("Asks", "When an agent doubts the baseline or the protocol, it files a protocol question. The run waits "
-             "until a person answers, and only a person reopens a stopped run."),
+    ("Audits", "Its own reviewers score the paper and ask for new experiments. Before the loop closes, an auditor "
+               "reruns a sample of the runs from clean checkouts and checks the paper against the code."),
 ]
 TOOL_RULES = [
-    ("A sealed test split", "When the task card is locked, <code>labcrew exp seal</code> moves the test split out "
+    ("A sealed test split", "When the task card is locked, <code>researchrsi exp seal</code> moves the test split out "
      "of the project and hashes the metric and the evaluation script. The split is scored once per promoted method, "
      "after selection is over."),
     ("Hand-offs that need a file", "A stage advances only when the evidence file it needs is on disk. A gain is "
      "read from the comparison file a script wrote, never typed by an agent, and numbers in the paper must recompute "
      "from the repository's data."),
-    ("Protocol questions go to a person", "A filed protocol question holds the loop, and <code>labcrew run</code> "
-     "exits until you answer it with <code>labcrew note answer</code>."),
+    ("Protocol questions go to a person", "A filed protocol question holds the loop, and <code>researchrsi run</code> "
+     "exits until you answer it with <code>researchrsi note answer</code>."),
     ("An audit before the loop closes", "Four checks compare the finished paper with the repository. A failed check "
      "sends the paper back for a fix, or stops the run with the reason in the log."),
 ]
@@ -91,7 +91,7 @@ MODES = [
      "to evidence files are reverted, and the session cannot end while the loop is unfinished (three times at most, "
      "by default)."),
     ("log", "Log", "record only", "The hook records what each check would have done and tells the agent nothing."),
-    ("off", "Off", "no hooks", "The hooks do nothing. The <code>labcrew</code> tool still refuses a hand-off that "
+    ("off", "Off", "no hooks", "The hooks do nothing. The <code>researchrsi</code> tool still refuses a hand-off that "
      "lacks its evidence file."),
 ]
 AUDIT = [
@@ -108,14 +108,14 @@ STATS = [("8", "idea cards: a first idea, five stances, a synthesis and an evolu
          ("9", "debates in 3 rounds set the order of the runs"),
          ("27", "experiment folders, 37.8 of 60 budgeted compute hours"),
          ("13", "headless sessions, resumed from the state on disk"),
-         ("3 to 4", "out of 10 from the crew's own reviewers, four rounds"),
+         ("3 to 4", "out of 10 from its own reviewers, four rounds"),
          ("109", "of 119 audit reruns exact; none gave a different number")]
 # kind: problem (something found), person (a person's decision), pass (evidence passed), move (the loop moves on)
 TIMELINE = [
     ("Nov 24", "15:27, first run", "Diagnostician", "problem", "The official code is not private",
      "Noise is calibrated for rows of norm 1 while the code trains on rows of norm up to the square root of the "
      "feature count. We corrected the task: the baseline now scales rows to unit norm."),
-    ("Nov 24", "19:43", "labcrew", "move", "Second run starts on the corrected task",
+    ("Nov 24", "19:43", "researchrsi", "move", "Second run starts on the corrected task",
      "The test split is sealed and the task card locked, with six protocol files hashed."),
     ("Nov 24", "19:56", "Limitation verifier", "problem", "The first list of limitations is sent back",
      "It missed that the baseline takes its class list from the training rows, so its weights depend on rows a "
@@ -167,7 +167,7 @@ GALLERY = [
      "First page of the final PMSVM paper: Centering Helps Private Linear Classifiers, Much of It for "
      "Free",
      "PMSVM run, the paper",
-     "The first page of the final paper, written, reviewed and revised by the crew."),
+     "The first page of the final paper, written, reviewed and revised by the agents."),
     ("pmsvm_teaser.png",
      "PMSVM teaser: noise on weights against recenter-then-descend, and accuracy bars on development "
      "and unused datasets",
@@ -191,43 +191,49 @@ GALLERY = [
      "gain."),
 ]
 FAQ = [
-    ("Does LabCrew return a publishable paper?",
-     "Not by itself. In the PMSVM run the crew's own reviewers rated the paper 3 to 4 of 10, and the paper shrank "
+    ("Does ResearchRSI return a publishable paper?",
+     "Not by itself. In the PMSVM run its own reviewers rated the paper 3 to 4 of 10, and the paper shrank "
      "to a component study that adds no new method. What a run returns is a new method or an honest negative "
      "result, with a paper whose numbers trace to recorded runs."),
+    ("What does recursive self-improvement mean here?",
+     "The research improves from round to round. The lab notebook carries each round's findings, failures and "
+     "diagnoses into the next round's ideas, and the debates, tests and refinements build on them. The agents' "
+     "instructions and the tool's code stay fixed during a run, and the checks that judge the work are not graded by "
+     "the agents whose work they check."),
     ("Can an agent get around the rules?",
-     "The <code>labcrew</code> tool refuses a hand-off that lacks its evidence file, whatever the agent says. The "
+     "The <code>researchrsi</code> tool refuses a hand-off that lacks its evidence file, whatever the agent says. The "
      "hooks are softer: in the default feedback mode they flag a broken rule right after the action and do not "
      "block it, and in gate mode they deny it before it runs. Neither is a security boundary against a process "
      "running as the same user. Add Claude Code's sandbox and permission deny rules where that matters."),
     ("When does a person step in?",
      "When an agent files a protocol question, and when a run has stopped. Answering a question "
-     "(<code>labcrew note answer</code>) and reopening a stopped run (<code>labcrew resume</code>) are a person's "
+     "(<code>researchrsi note answer</code>) and reopening a stopped run (<code>researchrsi resume</code>) are a person's "
      "commands, and the hooks flag any agent that runs them."),
     ("What happens at a usage limit or a crash?",
-     "All state lives in <code>.labcrew/</code>, so the next session picks up where the last one stopped. With "
+     "All state lives in <code>.researchrsi/</code>, so the next session picks up where the last one stopped. With "
      "<code>--wait-on-limit</code> the runner waits for the limit to reset. The PMSVM run took 13 sessions, with "
      "two waits for usage limits."),
     ("What do I need to run it?",
      "Claude Code, Python 3.9 or newer, and a TeX engine for the paper (tectonic works). The core of the tool uses "
      "only the standard library. <code>examples/toy-benchmark</code> is a small CPU-only problem to try first."),
     ("How does it relate to ScientistTwo?",
-     "The research loop follows ScientistTwo (arXiv 2609.19644), which released no code. LabCrew is an independent "
+     "The research loop follows ScientistTwo (arXiv 2609.19644), which released no code. ResearchRSI is an independent "
      "reimplementation for Claude Code that adds a debate tournament, hypotheses with predictions, a lab notebook, "
-     "failure diagnosis and a figure team. <code>labcrew init --mode scientisttwo</code> runs the loop as that "
+     "failure diagnosis and a figure team. <code>researchrsi init --mode scientisttwo</code> runs the loop as that "
      "paper describes it."),
 ]
 TABS = [
-    ("Headless", [("git clone " + REPO + " labcrew", ""),
+    ("Headless", [("git clone " + REPO + " researchrsi", ""),
                   ("cd your-problem/", "next to the clone: the SOTA paper, its code, its benchmark"),
-                  ("../labcrew/bin/labcrew run --wait-on-limit", "drives the scientist with claude -p")]),
-    ("Interactive", [("claude --plugin-dir ../labcrew --agent labcrew:scientist", "the scientist in your session")]),
-    ("While it runs", [("labcrew dash", "the live dashboard at http://127.0.0.1:8765"),
-                       ("labcrew status", "stage, ideas, Elo, hypotheses, budget"),
-                       ("labcrew next", "what the loop needs now"),
-                       ("labcrew note list", "the lab notebook"),
-                       ("labcrew note answer <seq> --text \"...\"", "your answer to a protocol question"),
-                       ("labcrew resume", "reopen a stopped run once its cause is fixed")]),
+                  ("../researchrsi/bin/researchrsi run --wait-on-limit", "drives the scientist with claude -p")]),
+    ("Interactive", [("claude --plugin-dir ../researchrsi --agent researchrsi:scientist",
+                      "the scientist in your session")]),
+    ("While it runs", [("researchrsi dash", "the live dashboard at http://127.0.0.1:8765"),
+                       ("researchrsi status", "stage, ideas, Elo, hypotheses, budget"),
+                       ("researchrsi next", "what the loop needs now"),
+                       ("researchrsi note list", "the lab notebook"),
+                       ("researchrsi note answer <seq> --text \"...\"", "your answer to a protocol question"),
+                       ("researchrsi resume", "reopen a stopped run once its cause is fixed")]),
 ]
 FONTS = {"F_DISP_SB": "CormorantGaramond-SemiBold.ttf", "F_DISP_B": "CormorantGaramond-Bold.ttf",
          "F_DISP_I": "CormorantGaramond-SemiBoldItalic.ttf", "F_BODY": "SourceSerif4-Regular.ttf",
@@ -247,15 +253,15 @@ def esc(s):
 
 
 def bibtex():
-    """name -> (BibTeX, link). LabCrew's entry points to arXiv once ARXIV_ID is set."""
+    """name -> (BibTeX, link). ResearchRSI's entry points to arXiv once ARXIV_ID is set."""
     out = {}
     if ARXIV_ID:
-        out["LabCrew"] = ("@article{nguyen2026labcrew,\n"
+        out["ResearchRSI"] = ("@article{nguyen2026researchrsi,\n"
                           f"  title   = {{{TITLE}}},\n  author  = {{Nguyen, Thanh-Huy and Bagci, Ulas}},\n"
                           f"  journal = {{arXiv preprint arXiv:{ARXIV_ID}}},\n  year    = {{2026}},\n"
                           f"  url     = {{https://arxiv.org/abs/{ARXIV_ID}}}\n}}", f"https://arxiv.org/abs/{ARXIV_ID}")
     else:
-        out["LabCrew"] = ("@misc{nguyen2026labcrew,\n"
+        out["ResearchRSI"] = ("@misc{nguyen2026researchrsi,\n"
                           f"  title  = {{{TITLE}}},\n  author = {{Nguyen, Thanh-Huy and Bagci, Ulas}},\n"
                           f"  year   = {{2026}},\n  note   = {{Technical report}},\n  url    = {{{REPO}}}\n}}", REPO)
     for name, (repo, aid, key, title) in SIBLINGS.items():
@@ -277,8 +283,8 @@ def sync_report():
                 shutil.copy2(src, dst)
             got.append(name)
     if (REPORT / "main.pdf").is_file():
-        shutil.copy2(REPORT / "main.pdf", DOCS / "labcrew.pdf")
-        got.append("labcrew.pdf")
+        shutil.copy2(REPORT / "main.pdf", DOCS / "researchrsi.pdf")
+        got.append("researchrsi.pdf")
     return got
 
 
@@ -286,13 +292,13 @@ def figures():
     """The paper figures the README and the page show: Fig. 1 and Fig. 2 when present, else the older overview."""
     if (ROOT / "assets" / "fig1.png").is_file() and (ROOT / "assets" / "fig2.png").is_file():
         return [("fig1.png", "Figure 1 of the paper. Top: one agent follows its first idea, and a broken baseline, a "
-                 "tuned test split and an unsupported number pass an LLM reviewer. Bottom: LabCrew's four teams "
+                 "tuned test split and an unsupported number pass an LLM reviewer. Bottom: the four teams "
                  "argue, test and audit, a lab notebook feeds the next round, and a protocol question goes to a "
                  "person.", "Figure 1", "The usual way, and a lab that argues, tests, and audits."),
                 ("fig2.png", "Figure 2 of the paper: the thirteen stages of the loop in four teams, the lab "
                  "notebook above them, and the integrity layer below.", "Figure 2",
                  "Thirteen stages in four teams, with the integrity layer that sits outside the agents.")]
-    return [("hero.png", "LabCrew in one picture: a paper, its code and its benchmark go in; four teams read the "
+    return [("hero.png", "ResearchRSI in one picture: a paper, its code and its benchmark go in; four teams read the "
              "field, argue the ideas, test hypotheses, and write and defend the paper; a paper, code and a full log "
              "come out.", "Overview", "Four teams between a published method and an audited paper.")]
 
@@ -390,8 +396,8 @@ def build():
         if (ROOT / "assets" / fn).is_file():
             shutil.copy2(ROOT / "assets" / fn, DOCS / "assets" / fn)
     update_readme(figs)
-    have_pdf = (DOCS / "labcrew.pdf").is_file()
-    paper = f"https://arxiv.org/abs/{ARXIV_ID}" if ARXIV_ID else "labcrew.pdf" if have_pdf else REPO
+    have_pdf = (DOCS / "researchrsi.pdf").is_file()
+    paper = f"https://arxiv.org/abs/{ARXIV_ID}" if ARXIV_ID else "researchrsi.pdf" if have_pdf else REPO
     page = (ROOT / "tools" / "page_template.html").read_text(encoding="utf-8")
     gw, gh = img_size("researchrsi.gif")
     values = {"TITLE": TITLE, "REPO": REPO, "URL": URL, "PAPER": paper,
