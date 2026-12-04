@@ -65,7 +65,7 @@ tournament over ideas, hypotheses with predictions, a shared lab notebook, failu
 
 <!-- figures:start -->
 <p align="center">
-  <img src="assets/fig1.png" width="88%" alt="Figure 1 of the paper. Top: one agent follows its first idea, and a broken baseline, a tuned test split and an unsupported number pass an LLM reviewer. Bottom: ResearchRSI&#x27;s four teams argue, test and audit, a lab notebook feeds the next round, and a protocol question goes to a person.">
+  <img src="assets/fig1.png" width="88%" alt="Figure 1 of the paper. Top: one agent follows its first idea, and a broken baseline, a tuned test split and an unsupported number pass an LLM reviewer. Bottom: the four teams argue, test and audit, a lab notebook feeds the next round, and a protocol question goes to a person.">
 </p>
 <p align="center">
   <img src="assets/fig2.png" width="88%" alt="Figure 2 of the paper: the thirteen stages of the loop in four teams, the lab notebook above them, and the integrity layer below.">
