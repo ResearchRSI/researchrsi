@@ -181,6 +181,8 @@ nav .links a:not(.star):hover::after,nav .links a.cur::after{transform:rotate(45
 .plateimg img{width:100%}
 .cap2{font-style:italic;color:var(--muted);font-size:16px;margin:18px auto 0;text-align:center;max-width:780px}
 .cap2 b{font:700 16px var(--disp);font-style:normal;letter-spacing:.2em;text-transform:uppercase;color:var(--brass-ink);margin-right:6px}
+.wtitle{font:600 clamp(28px,3.4vw,40px)/1.15 var(--disp);color:var(--ink);margin:0 0 14px}
+.wgif{max-width:1000px;margin:34px auto 0}.wgif img{width:100%;height:auto;display:block;border:1px solid var(--edge);border-radius:8px;box-shadow:0 30px 70px rgba(40,25,10,.22)}
 .plates{display:grid;gap:64px;margin:64px auto 0;max-width:1000px}
 .gal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:54px 44px;margin:84px auto 0;max-width:1100px}
 @media(max-width:820px){.gal{grid-template-columns:minmax(0,1fr)}}
@@ -469,6 +471,11 @@ footer .base{margin-top:46px;padding-top:24px;border-top:1px solid var(--rule)}
     <div class="rv" style="--d:.1s"><b>What it does not show</b>Strong science. Neither showcase paper reached its own reviewers' bar, and the main finding is a careful measurement of a published step, not a new method. ResearchRSI makes the work trustworthy; it does not yet make it important.</div>
   </div>
   <p class="pdfs rv">Both final papers are in the repository: <a href="showcase/centering-private-linear-classifiers.pdf">the PMSVM component study</a> (38 pages) and <a href="showcase/modemix.pdf">ModeMix</a>, from a smaller run on the CPU toy benchmark.</p>
+  <div class="head rv" style="margin-top:96px">
+    <h3 class="wtitle">How the paper gets written</h3>
+    <p class="sub">We then handed the finished PMSVM session to the writing path. <code>researchrsi paper write</code> exports what the loop registered (runs, sealed test scores, hypotheses, notebook, code) and ScientistCrew writes the paper from it unattended, stage by stage, while PaperAnchor recomputes every number at each edit. The animation shows the real log on the left and the paper as it stood after each stage on the right.</p>
+  </div>
+  <figure class="wgif rv"><img loading="lazy" src="assets/writing.gif" width="{{WGIF_W}}" height="{{WGIF_H}}" alt="Animation: the ScientistCrew log scrolls on the left while the pages of the paper change on the right, through discovery, venue study, literature, story, visuals, writing, checking, review and finish. A badge reports that all 106 tagged numbers recompute."><figcaption class="cap2">Thirty-three stages in 86 minutes, from the exported evidence to <a href="showcase/spend-privacy-budget-on-gradients.pdf">an 11-page paper</a> whose 106 printed numbers all recompute from the run records. Its own reviewers scored it 4 of 10; it is narrower than the hand-guided version above.</figcaption></figure>
 </div></section>
 
 <section id="figures" class="parch2"><div class="wrap">

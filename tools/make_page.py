@@ -291,10 +291,11 @@ def sync_report():
 def figures():
     """The paper figures the README and the page show: Fig. 1 and Fig. 2 when present, else the older overview."""
     if (ROOT / "assets" / "fig1.png").is_file() and (ROOT / "assets" / "fig2.png").is_file():
-        return [("fig1.png", "Figure 1 of the paper. Top: one agent follows its first idea, and a broken baseline, a "
-                 "tuned test split and an unsupported number pass an LLM reviewer. Bottom: the four teams "
-                 "argue, test and audit, a lab notebook feeds the next round, and a protocol question goes to a "
-                 "person.", "Figure 1", "The usual way, and a lab that argues, tests, and audits."),
+        return [("fig1.png", "Figure 1 of the paper: a task card enters a loop of six steps (read the field, argue "
+                 "the ideas, test in code, learn in a lab notebook, select and ablate, write and defend) that repeats "
+                 "in rounds. An audited paper and a dashboard come out, a person answers protocol questions, and a "
+                 "band of five independent checks runs under the whole loop.", "Figure 1",
+                 "An autonomous loop that improves round by round, above checks it does not grade."),
                 ("fig2.png", "Figure 2 of the paper: the thirteen stages of the loop in four teams, the lab "
                  "notebook above them, and the integrity layer below.", "Figure 2",
                  "Thirteen stages in four teams, with the integrity layer that sits outside the agents.")]
@@ -392,7 +393,7 @@ def fragments(figs):
 def build():
     got = sync_report()
     figs = figures()
-    for fn in [f[0] for f in figs] + ["researchrsi.gif", "social_preview.png"]:
+    for fn in [f[0] for f in figs] + ["researchrsi.gif", "writing.gif", "social_preview.png"]:
         if (ROOT / "assets" / fn).is_file():
             shutil.copy2(ROOT / "assets" / fn, DOCS / "assets" / fn)
     update_readme(figs)
@@ -400,9 +401,11 @@ def build():
     paper = f"https://arxiv.org/abs/{ARXIV_ID}" if ARXIV_ID else "researchrsi.pdf" if have_pdf else REPO
     page = (ROOT / "tools" / "page_template.html").read_text(encoding="utf-8")
     gw, gh = img_size("researchrsi.gif")
+    ww, wh = img_size("writing.gif")
     values = {"TITLE": TITLE, "REPO": REPO, "URL": URL, "PAPER": paper,
               "PAPER_LABEL": f"arXiv {ARXIV_ID}" if ARXIV_ID else "Paper",
               "KEYWORDS": ", ".join(KEYWORDS), "GIF_W": gw, "GIF_H": gh, "GIF_ALT": esc(GIF_ALT), "GIF_CAP": GIF_CAP,
+              "WGIF_W": ww, "WGIF_H": wh,
               "SAME_AS": f',"sameAs":["https://arxiv.org/abs/{ARXIV_ID}"]' if ARXIV_ID else "",
               "SCIENTISTCREW": SIBLINGS["ScientistCrew"][0], "PAPERANCHOR": SIBLINGS["PaperAnchor"][0],
               **subset_fonts(), **fragments(figs)}

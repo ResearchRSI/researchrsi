@@ -65,7 +65,7 @@ tournament over ideas, hypotheses with predictions, a shared lab notebook, failu
 
 <!-- figures:start -->
 <p align="center">
-  <img src="assets/fig1.png" width="88%" alt="Figure 1 of the paper. Top: one agent follows its first idea, and a broken baseline, a tuned test split and an unsupported number pass an LLM reviewer. Bottom: the four teams argue, test and audit, a lab notebook feeds the next round, and a protocol question goes to a person.">
+  <img src="assets/fig1.png" width="88%" alt="Figure 1 of the paper: a task card enters a loop of six steps (read the field, argue the ideas, test in code, learn in a lab notebook, select and ablate, write and defend) that repeats in rounds. An audited paper and a dashboard come out, a person answers protocol questions, and a band of five independent checks runs under the whole loop.">
 </p>
 <p align="center">
   <img src="assets/fig2.png" width="88%" alt="Figure 2 of the paper: the thirteen stages of the loop in four teams, the lab notebook above them, and the integrity layer below.">
@@ -176,6 +176,26 @@ science, and neither reached its own reviewers' bar.
 <p align="center">
   <img src="assets/dashboard_evidence.png" width="100%" alt="Dashboard panels of the PMSVM run: the experiment folders with verdicts and gains, the review scores per round, the meta-review and the four audit checks, and the sealed test scores">
 </p>
+
+## How the paper gets written
+
+`researchrsi paper write` hands a finished session to [ScientistCrew](https://github.com/ScientistCrew/scientistcrew).
+It exports what the loop registered (the runs behind every label, the sealed test scores, the hypothesis ledger, the
+notebook, the idea cards and the code at the selected commit) and writes a brief that says what the paper may claim.
+ScientistCrew then writes the paper unattended, one stage at a time, while PaperAnchor recomputes every number at
+each edit. We ran this path on the finished PMSVM session.
+
+<p align="center">
+  <img src="assets/writing.gif" width="900" alt="Animation: the ScientistCrew log scrolls on the left while the pages of the paper change on the right, through discovery, venue study, literature, story, visuals, writing, checking, review and finish. A badge reports that all 106 tagged numbers recompute.">
+</p>
+
+<p align="center"><sub>Thirty-three stages in 86 minutes. The log lines and pages are the real ones, one snapshot per stage.</sub></p>
+
+The result, [*Spend the privacy budget on gradients, not warm starts*](docs/showcase/spend-privacy-budget-on-gradients.pdf),
+is an 11-page paper whose 106 printed numbers all recompute from the run records. Reading the code, ScientistCrew
+concluded that the best idea is private gradient descent on recentered rows and wrote a component study with no new
+algorithm. It is narrower than the hand-guided version above because it left out the rebuttal experiments, and its
+own reviewers scored it 4 of 10.
 
 ## The figure team
 
