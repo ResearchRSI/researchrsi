@@ -214,7 +214,7 @@ earlier session on risk-optimal conformal prediction (`examples/style_gallery`).
 
 ## Quickstart
 
-You need [Claude Code](https://claude.com/claude-code), Python 3.9 or newer, and a TeX engine for the paper
+You need Linux or macOS, [Claude Code](https://claude.com/claude-code), Python 3.9 or newer, and a TeX engine for the paper
 ([tectonic](https://tectonic-typesetting.github.io) works; without admin rights,
 `conda install -c conda-forge tectonic poppler`).
 
